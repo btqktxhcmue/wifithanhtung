@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Package, Plus, Save, Trash2, Edit3, Zap, Clock, DollarSign, Tag, Info, Loader2 } from 'lucide-react';
+import { Package, Plus, Save, Trash2, Edit3, Zap, Clock, DollarSign, Tag, Info, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, serverTimestamp } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 export default function PlanManagement() {
   const { toast } = useToast();
@@ -21,6 +22,7 @@ export default function PlanManagement() {
   const [plans, setPlans] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [showForm, setShowForm] = useState(false);
 
   const initialForm = {
     id: '',
@@ -66,6 +68,21 @@ export default function PlanManagement() {
     setForm(prev => ({ ...prev, [id]: value }));
   };
 
+  const handleAddNew = () => {
+    setForm(initialForm);
+    setShowForm(true);
+  };
+
+  const handleEdit = (p: any) => {
+    setForm(p);
+    setShowForm(true);
+  };
+
+  const handleCancel = () => {
+    setShowForm(false);
+    setForm(initialForm);
+  };
+
   const handleSave = async () => {
     if (!db || !user) return;
     if (!form.name || !form.price || !form.mikrotikProfile) {
@@ -86,6 +103,7 @@ export default function PlanManagement() {
     setDoc(planRef, data, { merge: true })
       .then(() => {
         toast({ title: "Thành công", description: `Đã lưu gói cước ${form.name}.` });
+        setShowForm(false);
         setForm(initialForm);
       })
       .catch(async (serverError) => {
@@ -115,111 +133,131 @@ export default function PlanManagement() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
-      <div className="flex justify-between items-start">
+      <div className="flex justify-between items-center">
         <div>
           <h2 className="text-3xl font-bold font-headline">Quản Lý Gói Cước</h2>
-          <p className="text-muted-foreground">Tùy chỉnh các gói hiển thị cho khách và profile MikroTik tương ứng</p>
+          <p className="text-muted-foreground text-sm">Tùy chỉnh các gói hiển thị cho khách và profile MikroTik tương ứng</p>
         </div>
-        <Button onClick={() => setForm(initialForm)} variant="outline" className="gap-2">
-          <Plus className="w-4 h-4" /> Tạo Gói Mới
-        </Button>
+        {!showForm && (
+          <Button onClick={handleAddNew} className="gap-2 shadow-lg shadow-primary/20">
+            <Plus className="w-4 h-4" /> Tạo Gói Mới
+          </Button>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className={cn("grid gap-8", showForm ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1")}>
         {/* Form Card */}
-        <Card className="bg-card/40 border-white/5 h-fit">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Package className="w-5 h-5 text-primary" /> {form.id ? 'Chỉnh Sửa Gói' : 'Thêm Gói Cước Mới'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Tên Gói Cước (Ví dụ: Gói Tuần Pro)</Label>
-              <Input id="name" value={form.name} onChange={handleInputChange} className="bg-white/5 border-white/10" placeholder="Tên hiển thị cho khách" />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
+        {showForm && (
+          <Card className="bg-card/40 border-white/5 h-fit sticky top-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <div className="space-y-1">
+                <CardTitle className="flex items-center gap-2">
+                  <Package className="w-5 h-5 text-primary" /> {form.id ? 'Chỉnh Sửa Gói' : 'Thêm Gói Cước Mới'}
+                </CardTitle>
+                <CardDescription>Cấu hình thông số kỹ thuật và giá cả</CardDescription>
+              </div>
+              <Button variant="ghost" size="icon" onClick={handleCancel}>
+                <X className="w-4 h-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="price">Giá Tiền (VNĐ)</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input id="price" value={form.price} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="10.000" />
+                <Label htmlFor="name">Tên Gói Cước (Ví dụ: Gói Tuần Pro)</Label>
+                <Input id="name" value={form.name} onChange={handleInputChange} className="bg-white/5 border-white/10" placeholder="Tên hiển thị cho khách" />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="price">Giá Tiền (VNĐ)</Label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input id="price" value={form.price} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="10.000" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="mikrotikProfile">MikroTik Profile (Quan trọng)</Label>
+                  <div className="relative">
+                    <Tag className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input id="mikrotikProfile" value={form.mikrotikProfile} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="7day_profile" />
+                  </div>
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="mikrotikProfile">MikroTik Profile (Quan trọng)</Label>
-                <div className="relative">
-                  <Tag className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input id="mikrotikProfile" value={form.mikrotikProfile} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="7day_profile" />
-                </div>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="duration">Thời hạn hiển thị</Label>
-                <div className="relative">
-                  <Clock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input id="duration" value={form.duration} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="24 Giờ" />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="duration">Thời hạn hiển thị</Label>
+                  <div className="relative">
+                    <Clock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input id="duration" value={form.duration} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="24 Giờ" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="speed">Tốc độ hiển thị</Label>
+                  <div className="relative">
+                    <Zap className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input id="speed" value={form.speed} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="20 Mbps" />
+                  </div>
                 </div>
               </div>
+
               <div className="space-y-2">
-                <Label htmlFor="speed">Tốc độ hiển thị</Label>
-                <div className="relative">
-                  <Zap className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input id="speed" value={form.speed} onChange={handleInputChange} className="pl-10 bg-white/5 border-white/10" placeholder="20 Mbps" />
-                </div>
+                <Label htmlFor="description">Mô tả ngắn</Label>
+                <Textarea id="description" value={form.description} onChange={handleInputChange} className="bg-white/5 border-white/10 min-h-[100px]" placeholder="Gói cước dành cho..." />
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="description">Mô tả ngắn</Label>
-              <Textarea id="description" value={form.description} onChange={handleInputChange} className="bg-white/5 border-white/10" placeholder="Gói cước dành cho..." />
-            </div>
-
-            <div className="flex items-center space-x-2 pt-2">
-              <Switch id="popular" checked={form.popular} onCheckedChange={(val) => setForm(f => ({...f, popular: val}))} />
-              <Label htmlFor="popular">Đánh dấu là gói Phổ Biến</Label>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button className="w-full gap-2" onClick={handleSave} disabled={isSaving}>
-              <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Gói Cước"}
-            </Button>
-          </CardFooter>
-        </Card>
+              <div className="flex items-center space-x-2 pt-2">
+                <Switch id="popular" checked={form.popular} onCheckedChange={(val) => setForm(f => ({...f, popular: val}))} />
+                <Label htmlFor="popular">Đánh dấu là gói Phổ Biến</Label>
+              </div>
+            </CardContent>
+            <CardFooter className="flex gap-2">
+              <Button className="flex-1 gap-2" onClick={handleSave} disabled={isSaving}>
+                <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Gói Cước"}
+              </Button>
+              <Button variant="outline" onClick={handleCancel}>Hủy</Button>
+            </CardFooter>
+          </Card>
+        )}
 
         {/* List Card */}
-        <Card className="bg-card/40 border-white/5">
+        <Card className={cn("bg-card/40 border-white/5 h-fit", !showForm && "max-w-4xl mx-auto")}>
           <CardHeader>
-            <CardTitle>Gói Cước Đã Lưu</CardTitle>
+            <CardTitle>Gói Cước Hiện Tại</CardTitle>
+            <CardDescription>Danh sách các gói đang được hiển thị ở trang chủ</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>
+              <div className="flex justify-center p-8"><Loader2 className="animate-spin text-primary" /></div>
             ) : plans.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">Chưa có gói cước nào.</div>
+              <div className="text-center py-12 text-muted-foreground border border-dashed rounded-lg">
+                Chưa có gói cước nào. Hãy tạo gói đầu tiên của bạn.
+              </div>
             ) : (
               <div className="space-y-4">
                 {plans.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all">
+                  <div key={p.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all group">
                     <div className="flex items-center gap-4">
                       <div className={`p-2 rounded-lg ${p.popular ? 'bg-primary/20 text-primary' : 'bg-secondary text-muted-foreground'}`}>
                         <Package className="w-5 h-5" />
                       </div>
                       <div>
                         <h4 className="font-bold flex items-center gap-2">
-                          {p.name} {p.popular && <span className="text-[10px] bg-primary/20 px-1 rounded uppercase">Hot</span>}
+                          {p.name} {p.popular && <span className="text-[10px] bg-primary/20 px-1 rounded uppercase tracking-wider text-primary">Hot</span>}
                         </h4>
-                        <p className="text-xs text-muted-foreground">{p.price} VNĐ • Profile: {p.mikrotikProfile}</p>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="text-accent font-semibold">{p.price} VNĐ</span>
+                          <span>•</span>
+                          <span>{p.duration}</span>
+                          <span>•</span>
+                          <span>{p.mikrotikProfile}</span>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="icon" onClick={() => setForm(p)} className="hover:text-primary">
+                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" onClick={() => handleEdit(p)} className="hover:text-primary h-8 w-8">
                         <Edit3 className="w-4 h-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(p.id)} className="hover:text-red-400">
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(p.id)} className="hover:text-red-400 h-8 w-8">
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
