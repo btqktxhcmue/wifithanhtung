@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -168,7 +167,7 @@ export default function AdminDashboard() {
                       <p className="text-sm text-muted-foreground">{stat.label}</p>
                       <h3 className="text-2xl font-bold mt-1 font-headline">{stat.value}</h3>
                     </CardContent>
-                  </Card>Stat
+                  </Card>
                 ))}
               </div>
 
