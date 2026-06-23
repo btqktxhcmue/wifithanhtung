@@ -20,6 +20,32 @@
         }
       },
       "required": ["email", "role"]
+    },
+    "RouterConfig": {
+      "title": "Router Configuration",
+      "description": "Cấu hình kết nối tới MikroTik RouterOS v7",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "host": { "type": "string" },
+        "port": { "type": "string" },
+        "username": { "type": "string" },
+        "password": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "host", "port", "username"]
+    },
+    "PaymentConfig": {
+      "title": "VietQR Payment Configuration",
+      "description": "Cấu hình thông tin ngân hàng thụ hưởng cho VietQR",
+      "type": "object",
+      "properties": {
+        "bankName": { "type": "string" },
+        "accountNo": { "type": "string" },
+        "accountName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bankName", "accountNo", "accountName"]
     }
   },
   "auth": {
@@ -29,6 +55,14 @@
     "/admins/{userId}": {
       "schema": "AdminProfile",
       "description": "Dữ liệu hồ sơ quản trị viên"
+    },
+    "/admins/{userId}/routers/{routerId}": {
+      "schema": "RouterConfig",
+      "description": "Danh sách các Router MikroTik của admin"
+    },
+    "/admins/{userId}/settings/payment": {
+      "schema": "PaymentConfig",
+      "description": "Cấu hình thanh toán VietQR của admin"
     }
   }
 }
