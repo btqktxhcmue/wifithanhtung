@@ -2,19 +2,20 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cho phép người dùng đã xác thực quản lý dữ liệu trong hồ sơ của chính họ
+    // Cho phép công khai đọc danh sách router và cấu hình thanh toán để khách hàng chọn và thanh toán
+    match /admins/{userId}/routers/{routerId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    match /admins/{userId}/settings/payment {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Hồ sơ admin vẫn bảo mật
     match /admins/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
-      
-      // Cho phép quản lý danh sách router của chính mình
-      match /routers/{routerId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
-      
-      // Cho phép quản lý cài đặt hệ thống (bao gồm VietQR) của chính mình
-      match /settings/{settingId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
     }
   }
 }

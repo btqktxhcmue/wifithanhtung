@@ -1,37 +1,80 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { User, Lock, ChevronLeft, Wifi } from 'lucide-react';
+import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useFirestore } from '@/firebase';
+import { collectionGroup, getDocs } from 'firebase/firestore';
 
 export default function SignupPage() {
   const router = useRouter();
+  const { db } = useFirestore();
   const searchParams = useSearchParams();
   const planId = searchParams.get('planId') || 'plan-daily';
   
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingRouters, setIsFetchingRouters] = useState(true);
+  const [routers, setRouters] = useState<any[]>([]);
+  const [selectedRouterId, setSelectedRouterId] = useState<string>('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+
+  // Lấy danh sách router từ tất cả các admin
+  useEffect(() => {
+    async function fetchRouters() {
+      if (!db) return;
+      try {
+        const querySnapshot = await getDocs(collectionGroup(db, 'routers'));
+        const routerList = querySnapshot.docs.map(doc => {
+          const pathParts = doc.ref.path.split('/');
+          const adminId = pathParts[1]; // /admins/{adminId}/routers/{routerId}
+          return {
+            id: doc.id,
+            adminId,
+            ...doc.data()
+          };
+        });
+        setRouters(routerList);
+        if (routerList.length > 0) {
+          setSelectedRouterId(routerList[0].id);
+        }
+      } catch (error) {
+        console.error("Lỗi lấy danh sách router:", error);
+      } finally {
+        setIsFetchingRouters(false);
+      }
+    }
+    fetchRouters();
+  }, [db]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     
-    // Mô phỏng quá trình tạo tài khoản hotspot trên MikroTik
-    // Trong thực tế, đây sẽ là nơi gọi API để tạo user trong /ip/hotspot/user
+    const selectedRouter = routers.find(r => r.id === selectedRouterId);
+    const amount = planId === 'plan-daily' ? '10000' : planId === 'plan-weekly' ? '50000' : '180000';
+    
+    // Truyền thêm adminId và routerId sang trang thanh toán
+    const query = new URLSearchParams({
+      planId,
+      amount,
+      username,
+      adminId: selectedRouter?.adminId || '',
+      routerId: selectedRouterId
+    }).toString();
+
     setTimeout(() => {
       setIsLoading(false);
-      // Chuyển hướng sang trang thanh toán kèm theo thông tin gói
-      const amount = planId === 'plan-daily' ? '10000' : planId === 'plan-weekly' ? '50000' : '180000';
-      router.push(`/payment?planId=${planId}&amount=${amount}&username=${encodeURIComponent(username)}`);
-    }, 1500);
+      router.push(`/payment?${query}`);
+    }, 1000);
   };
 
   const getPlanName = (id: string) => {
@@ -65,6 +108,29 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Lựa chọn Router nếu có nhiều hơn 1 */}
+            {!isFetchingRouters && routers.length > 1 && (
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-accent" /> Chọn địa điểm của bạn
+                </Label>
+                <RadioGroup value={selectedRouterId} onValueChange={setSelectedRouterId} className="grid gap-2">
+                  {routers.map((router) => (
+                    <div key={router.id} className="flex items-center space-x-2 p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
+                      <RadioGroupItem value={router.id} id={router.id} />
+                      <Label htmlFor={router.id} className="flex-1 cursor-pointer font-medium">{router.name}</Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+            )}
+
+            {isFetchingRouters && (
+              <div className="flex items-center justify-center p-4">
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="username">Tên tài khoản Wi-Fi</Label>
               <div className="relative">
@@ -78,7 +144,6 @@ export default function SignupPage() {
                   required 
                 />
               </div>
-              <p className="text-[10px] text-muted-foreground">Sử dụng tên này để đăng nhập vào trang chào Wi-Fi.</p>
             </div>
             
             <div className="space-y-2">
@@ -97,14 +162,14 @@ export default function SignupPage() {
               </div>
             </div>
 
-            <Button type="submit" className="w-full h-12 font-semibold text-lg" disabled={isLoading}>
-              {isLoading ? "Đang chuẩn bị đơn hàng..." : "Tiếp tục Thanh toán"}
+            <Button type="submit" className="w-full h-12 font-semibold text-lg" disabled={isLoading || isFetchingRouters}>
+              {isLoading ? "Đang chuẩn bị..." : "Tiếp tục Thanh toán"}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
           <p className="text-xs text-muted-foreground">
-            Lưu ý: Bạn cần ghi nhớ thông tin này để đăng nhập sau khi thanh toán thành công.
+            Vui lòng ghi nhớ tài khoản để đăng nhập vào Wi-Fi sau khi thanh toán.
           </p>
         </CardFooter>
       </Card>
