@@ -41,7 +41,11 @@ const PLANS = [
 ];
 
 export default function LandingPage() {
-  const heroImage = PlaceHolderImages.find(img => img.id === 'hero-wifi');
+  const heroImage = PlaceHolderImages.find(img => img.id === 'hero-wifi') || {
+    imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
+    description: 'Wi-Fi Link',
+    imageHint: 'wifi'
+  };
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -100,15 +104,14 @@ export default function LandingPage() {
           
           <div className="absolute top-0 right-0 w-1/2 h-full opacity-20 pointer-events-none hidden lg:block">
             <div className="absolute inset-0 bg-gradient-to-l from-background to-transparent z-10" />
-            {heroImage && (
-              <Image 
-                src={heroImage.imageUrl} 
-                alt={heroImage.description} 
-                fill 
-                className="object-cover"
-                data-ai-hint={heroImage.imageHint}
-              />
-            )}
+            <Image 
+              src={heroImage.imageUrl} 
+              alt={heroImage.description} 
+              fill 
+              priority
+              className="object-cover"
+              data-ai-hint={heroImage.imageHint}
+            />
           </div>
         </section>
 
@@ -117,7 +120,7 @@ export default function LandingPage() {
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline">Chọn Gói Cước Internet</h2>
-              <p className="text-muted-foreground max-xl mx-auto">
+              <p className="text-muted-foreground max-w-xl mx-auto">
                 Giá cả minh bạch, đơn giản cho mọi nhu cầu. Không chi phí ẩn, chỉ có tốc độ.
               </p>
             </div>
