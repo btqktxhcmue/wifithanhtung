@@ -1,4 +1,3 @@
-
 import Link from 'next/link';
 import Image from 'next/image';
 import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -41,7 +40,8 @@ const PLANS = [
 ];
 
 export default function LandingPage() {
-  const heroImage = PlaceHolderImages.find(img => img.id === 'hero-wifi') || {
+  // Sử dụng optional chaining và fallback an toàn cho mảng PlaceHolderImages
+  const heroImage = (PlaceHolderImages || []).find(img => img.id === 'hero-wifi') || {
     imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
     description: 'Wi-Fi Link',
     imageHint: 'wifi'

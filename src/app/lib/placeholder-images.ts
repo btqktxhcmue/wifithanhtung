@@ -7,4 +7,5 @@ export type ImagePlaceholder = {
   imageHint: string;
 };
 
-export const PlaceHolderImages: ImagePlaceholder[] = data.placeholderImages;
+// Đảm bảo PlaceHolderImages luôn là một mảng để tránh lỗi .find() trên đối tượng undefined
+export const PlaceHolderImages: ImagePlaceholder[] = data?.placeholderImages || [];
