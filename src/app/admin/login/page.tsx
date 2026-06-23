@@ -69,14 +69,14 @@ export default function AdminLoginPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#1a1c22]">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#1a1c22]">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="absolute top-8 left-8">
         <Button variant="ghost" asChild>
           <Link href="/" className="flex items-center gap-2">
@@ -87,14 +87,14 @@ export default function AdminLoginPage() {
 
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-10">
-          <div className="w-16 h-16 bg-primary/20 rounded-2xl flex items-center justify-center mb-4">
+          <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-4 border border-primary/20">
             <Wifi className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-3xl font-bold font-headline">WiFiLink <span className="text-accent">Manager</span></h1>
+          <h1 className="text-3xl font-bold font-headline text-foreground">WiFiLink <span className="text-primary">Manager</span></h1>
           <p className="text-muted-foreground">Bảng Điều Khiển Quản Trị</p>
         </div>
 
-        <Card className="bg-card/60 border-white/5 backdrop-blur-xl">
+        <Card className="bg-card shadow-xl border-border">
           <CardHeader>
             <CardTitle className="text-xl font-bold font-headline flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-primary" /> Đăng Nhập Bảo Mật
@@ -143,14 +143,14 @@ export default function AdminLoginPage() {
 
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-white/10"></span>
+                <span className="w-full border-t border-border"></span>
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-[#1a1c22] px-2 text-muted-foreground">Hoặc</span>
+                <span className="bg-card px-2 text-muted-foreground">Hoặc</span>
               </div>
             </div>
 
-            <Button variant="outline" className="w-full border-white/10 hover:bg-white/5" onClick={handleGoogleLogin}>
+            <Button variant="outline" className="w-full border-border hover:bg-accent" onClick={handleGoogleLogin}>
               <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
                 <path
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"

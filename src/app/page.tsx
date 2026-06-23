@@ -50,20 +50,20 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-background">
       {/* Header */}
-      <header className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-white/5">
+      <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-border">
         <div className="container mx-auto px-4 h-20 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-primary/20 rounded-xl">
+            <div className="p-2 bg-primary/10 rounded-xl">
               <Wifi className="w-6 h-6 text-primary" />
             </div>
-            <span className="text-xl font-bold tracking-tight font-headline">WiFiLink <span className="text-accent">Manager</span></span>
+            <span className="text-xl font-bold tracking-tight font-headline text-foreground">WiFiLink <span className="text-primary">Manager</span></span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
-            <Link href="#plans" className="hover:text-primary transition-colors">Gói Cước</Link>
-            <Link href="#how-it-works" className="hover:text-primary transition-colors">Cách Hoạt Động</Link>
-            <Link href="#support" className="hover:text-primary transition-colors">Hỗ Trợ</Link>
+            <Link href="#plans" className="hover:text-primary transition-colors text-muted-foreground">Gói Cước</Link>
+            <Link href="#how-it-works" className="hover:text-primary transition-colors text-muted-foreground">Cách Hoạt Động</Link>
+            <Link href="#support" className="hover:text-primary transition-colors text-muted-foreground">Hỗ Trợ</Link>
           </nav>
           <div className="flex items-center gap-4">
             <Button variant="ghost" asChild>
@@ -78,13 +78,13 @@ export default function LandingPage() {
 
       <main className="flex-grow pt-20">
         {/* Hero Section */}
-        <section className="relative overflow-hidden py-20 lg:py-32">
+        <section className="relative overflow-hidden py-20 lg:py-32 bg-slate-50">
           <div className="container mx-auto px-4 relative z-10">
             <div className="max-w-3xl">
               <Badge variant="outline" className="mb-4 py-1 px-4 border-primary/30 text-primary bg-primary/5">
                 Kết Nối Thế Hệ Mới
               </Badge>
-              <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight font-headline">
+              <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight font-headline text-foreground">
                 Hotspot Tốc Độ Cao <br />
                 <span className="text-primary">Mọi Lúc Mọi Nơi</span>
               </h1>
@@ -96,16 +96,16 @@ export default function LandingPage() {
                 <Button size="lg" className="h-14 px-8 text-lg font-semibold" asChild>
                   <Link href="#plans">Xem Các Gói Cước <ArrowRight className="ml-2 w-5 h-5" /></Link>
                 </Button>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground bg-white/5 p-4 rounded-xl">
-                  <ShieldCheck className="w-5 h-5 text-accent" />
+                <div className="flex items-center gap-4 text-sm text-muted-foreground bg-white p-4 rounded-xl border border-border shadow-sm">
+                  <ShieldCheck className="w-5 h-5 text-primary" />
                   <span>Điểm Truy Cập Đã Xác Thực An Toàn</span>
                 </div>
               </div>
             </div>
           </div>
           
-          <div className="absolute top-0 right-0 w-1/2 h-full opacity-20 pointer-events-none hidden lg:block">
-            <div className="absolute inset-0 bg-gradient-to-l from-background to-transparent z-10" />
+          <div className="absolute top-0 right-0 w-1/2 h-full opacity-30 pointer-events-none hidden lg:block">
+            <div className="absolute inset-0 bg-gradient-to-l from-slate-50 to-transparent z-10" />
             <Image 
               src={heroImage.imageUrl} 
               alt={heroImage.description} 
@@ -118,10 +118,10 @@ export default function LandingPage() {
         </section>
 
         {/* Plans Section */}
-        <section id="plans" className="py-24 bg-black/20">
+        <section id="plans" className="py-24 bg-background">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
-              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline">Chọn Gói Cước Internet</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground">Chọn Gói Cước Internet</h2>
               <p className="text-muted-foreground max-w-xl mx-auto">
                 Giá cả minh bạch, đơn giản cho mọi nhu cầu. Không chi phí ẩn, chỉ có tốc độ.
               </p>
@@ -132,19 +132,19 @@ export default function LandingPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {plans.map((plan) => (
-                  <Card key={plan.id} className={`relative flex flex-col border-white/5 bg-card/50 transition-all hover:translate-y-[-8px] hover:border-primary/20 ${plan.popular ? 'ring-2 ring-primary border-primary/40' : ''}`}>
+                  <Card key={plan.id} className={`relative flex flex-col border-border bg-white transition-all hover:translate-y-[-8px] hover:shadow-xl ${plan.popular ? 'ring-2 ring-primary border-primary' : ''}`}>
                     {plan.popular && (
                       <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                        <Badge className="bg-primary text-primary-foreground font-bold py-1 px-4">PHỔ BIẾN NHẤT</Badge>
+                        <Badge className="bg-primary text-primary-foreground font-bold py-1 px-4 shadow-lg">PHỔ BIẾN NHẤT</Badge>
                       </div>
                     )}
                     <CardHeader>
-                      <CardTitle className="text-2xl font-bold font-headline">{plan.name}</CardTitle>
+                      <CardTitle className="text-2xl font-bold font-headline text-foreground">{plan.name}</CardTitle>
                       <CardDescription>{plan.description}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex-grow">
                       <div className="mb-6 flex items-baseline gap-1">
-                        <span className="text-4xl font-bold text-white">{plan.price}</span>
+                        <span className="text-4xl font-bold text-primary">{plan.price}</span>
                         <span className="text-muted-foreground text-sm">VNĐ</span>
                       </div>
                       <ul className="space-y-4">
@@ -173,7 +173,7 @@ export default function LandingPage() {
             )}
             
             {!isLoadingPlans && plans.length === 0 && (
-              <div className="text-center py-12 border border-dashed rounded-2xl border-white/10 text-muted-foreground">
+              <div className="text-center py-12 border border-dashed rounded-2xl border-border text-muted-foreground">
                 Đang cập nhật các gói cước mới nhất...
               </div>
             )}
@@ -181,11 +181,11 @@ export default function LandingPage() {
         </section>
 
         {/* How it works */}
-        <section id="how-it-works" className="py-24">
+        <section id="how-it-works" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
               <div>
-                <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline">Kết Nối Chỉ Với 3 Bước Đơn Giản</h2>
+                <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline text-foreground">Kết Nối Chỉ Với 3 Bước Đơn Giản</h2>
                 <div className="space-y-8">
                   {[
                     { title: 'Chọn Gói Cước', desc: 'Duyệt qua danh sách các gói cước tốc độ cao được thiết kế cho nhu cầu của bạn.' },
@@ -197,14 +197,14 @@ export default function LandingPage() {
                         {idx + 1}
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold mb-2 font-headline">{step.title}</h3>
+                        <h3 className="text-xl font-bold mb-2 font-headline text-foreground">{step.title}</h3>
                         <p className="text-muted-foreground">{step.desc}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
-              <div className="relative aspect-video rounded-3xl overflow-hidden border border-white/5 shadow-2xl shadow-primary/10">
+              <div className="relative aspect-video rounded-3xl overflow-hidden border border-border shadow-2xl">
                 <Image 
                   src="https://picsum.photos/seed/setup/800/600" 
                   alt="Cách hoạt động" 
@@ -212,11 +212,11 @@ export default function LandingPage() {
                   className="object-cover"
                   data-ai-hint="network setup"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent flex items-end p-8">
-                  <div className="bg-background/80 backdrop-blur-md p-4 rounded-2xl border border-white/5">
+                <div className="absolute inset-0 bg-gradient-to-t from-white/90 to-transparent flex items-end p-8">
+                  <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-border shadow-sm">
                     <div className="flex items-center gap-3 mb-2">
-                      <CheckCircle2 className="w-5 h-5 text-accent" />
-                      <span className="font-semibold">Cấp Phát Tự Động</span>
+                      <CheckCircle2 className="w-5 h-5 text-primary" />
+                      <span className="font-semibold text-foreground">Cấp Phát Tự Động</span>
                     </div>
                     <p className="text-xs text-muted-foreground">Tích hợp MikroTik API thời gian thực đảm bảo truy cập ngay sau khi thanh toán.</p>
                   </div>
@@ -228,20 +228,20 @@ export default function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-black/40 border-t border-white/5 py-12">
+      <footer className="bg-white border-t border-border py-12">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="flex items-center gap-2">
               <Wifi className="w-6 h-6 text-primary" />
-              <span className="text-xl font-bold tracking-tight font-headline">WiFiLink <span className="text-accent">Manager</span></span>
+              <span className="text-xl font-bold tracking-tight font-headline text-foreground">WiFiLink <span className="text-primary">Manager</span></span>
             </div>
             <div className="text-sm text-muted-foreground">
               © {new Date().getFullYear()} WiFiLink Manager. Vận hành bởi MikroTik RouterOS.
             </div>
             <div className="flex gap-6">
-              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Quyền riêng tư</Link>
-              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Điều khoản</Link>
-              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Liên hệ</Link>
+              <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Quyền riêng tư</Link>
+              <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Điều khoản</Link>
+              <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Liên hệ</Link>
             </div>
           </div>
         </div>
