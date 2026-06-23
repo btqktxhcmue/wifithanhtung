@@ -174,6 +174,9 @@ export default function AdminDashboard() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-64 bg-card border-r-white/5">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Menu Quản Trị</SheetTitle>
+                </SheetHeader>
                 <SidebarContent />
               </SheetContent>
             </Sheet>
