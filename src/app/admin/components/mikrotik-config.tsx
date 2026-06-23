@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -53,6 +54,7 @@ export default function MikroTikConfig() {
         setIsLoadingRouters(false);
       },
       async (serverError) => {
+        // Chỉ emit lỗi nếu không phải là lỗi rỗng ban đầu
         const permissionError = new FirestorePermissionError({
           path: routersRef.path,
           operation: 'list',
@@ -76,11 +78,14 @@ export default function MikroTikConfig() {
         }
       })
       .catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
-          path: paymentRef.path,
-          operation: 'get',
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        // Nếu là lỗi phân quyền, mới thông báo cho hệ thống debug
+        if (serverError.code === 'permission-denied') {
+          const permissionError = new FirestorePermissionError({
+            path: paymentRef.path,
+            operation: 'get',
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        }
       });
   }, [db, user]);
 
@@ -100,9 +105,10 @@ export default function MikroTikConfig() {
     
     const routerId = routerForm.id || doc(collection(db, 'unused')).id;
     const routerRef = doc(db, 'admins', user.uid, 'routers', routerId);
+    
+    const { id, ...formData } = routerForm;
     const data = {
-      ...routerForm,
-      id: routerId,
+      ...formData,
       createdAt: routerForm.id ? undefined : serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -147,7 +153,7 @@ export default function MikroTikConfig() {
     const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
     const data = { ...paymentForm, updatedAt: serverTimestamp() };
     
-    setDoc(paymentRef, data)
+    setDoc(paymentRef, data, { merge: true })
       .then(() => {
         toast({ title: "Thành công", description: "Đã cập nhật cấu hình VietQR." });
       })

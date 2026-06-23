@@ -1,0 +1,20 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cho phép người dùng đã xác thực quản lý dữ liệu trong hồ sơ của chính họ
+    match /admins/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Cho phép quản lý danh sách router của chính mình
+      match /routers/{routerId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      
+      // Cho phép quản lý cài đặt hệ thống (bao gồm VietQR) của chính mình
+      match /settings/{settingId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+}
