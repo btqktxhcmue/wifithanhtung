@@ -1,21 +1,53 @@
 "use client";
 
 import { useState } from 'react';
-import { Cpu, Server, Shield, Key, Landmark, User, CreditCard, Save, RefreshCw, Globe } from 'lucide-react';
+import { Cpu, Server, Shield, Key, Landmark, User, CreditCard, Save, RefreshCw, Globe, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
 
 export default function MikroTikConfig() {
+  const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
   const [connectionType, setConnectionType] = useState('rest');
 
   const handleSave = () => {
     setIsSaving(true);
-    setTimeout(() => setIsSaving(false), 1500);
+    // Giả lập lưu cấu hình
+    setTimeout(() => {
+      setIsSaving(false);
+      toast({
+        title: "Đã lưu cấu hình",
+        description: "Thông tin kết nối MikroTik v7 đã được cập nhật thành công.",
+      });
+    }, 1500);
+  };
+
+  const handleTestConnection = () => {
+    setIsTesting(true);
+    // Giả lập kiểm tra kết nối tới RouterOS v7 REST API
+    setTimeout(() => {
+      setIsTesting(false);
+      const isSuccess = Math.random() > 0.3; // Tỷ lệ thành công giả lập
+      
+      if (isSuccess) {
+        toast({
+          title: "Kết nối thành công!",
+          description: "Đã thiết lập liên kết an toàn tới MikroTik RouterOS v7 qua REST API.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Kết nối thất bại",
+          description: "Không thể truy cập REST API. Vui lòng kiểm tra địa chỉ IP, Port và quyền truy cập trong /ip/service.",
+        });
+      }
+    }, 2000);
   };
 
   return (
@@ -87,8 +119,18 @@ export default function MikroTikConfig() {
             </div>
           </CardContent>
           <CardFooter className="border-t border-white/5 pt-6">
-            <Button variant="outline" className="w-full gap-2 border-white/10 hover:bg-white/5">
-              <RefreshCw className="w-4 h-4" /> Kiểm Tra Kết Nối v7
+            <Button 
+              variant="outline" 
+              className="w-full gap-2 border-white/10 hover:bg-white/5"
+              onClick={handleTestConnection}
+              disabled={isTesting}
+            >
+              {isTesting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              Kiểm Tra Kết Nối v7
             </Button>
           </CardFooter>
         </Card>
@@ -134,7 +176,8 @@ export default function MikroTikConfig() {
           </CardContent>
           <CardFooter className="border-t border-white/5 pt-6">
             <Button className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={handleSave} disabled={isSaving}>
-              <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Cấu Hình v7"}
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {isSaving ? "Đang lưu..." : "Lưu Cấu Hình v7"}
             </Button>
           </CardFooter>
         </Card>
