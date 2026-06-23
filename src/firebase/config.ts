@@ -5,12 +5,12 @@ import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "placeholder-key",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyANybOpxJnwNv1hc3sBJYafEwQa4XlBM3U",
+  authDomain: "studio-3883174815-f96c1.firebaseapp.com",
+  projectId: "studio-3883174815-f96c1",
+  storageBucket: "studio-3883174815-f96c1.firebasestorage.app",
+  messagingSenderId: "716960816765",
+  appId: "1:716960816765:web:2bb4705e0d25d218f55b14"
 };
 
 function initializeFirebase(): { app: FirebaseApp; auth: Auth; db: Firestore } {
