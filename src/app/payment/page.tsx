@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark } from 'lucide-react';
+import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -73,12 +73,10 @@ export default function PaymentPage() {
   const calculateExpiry = (baseDurationStr: string, multiplier: number) => {
     const now = new Date();
     
-    // Ưu tiên tính theo số tháng khách chọn tại UI
     if (multiplier > 0) {
       return addMonths(now, multiplier);
     }
 
-    // Fallback về duration của gói nếu không có multiplier
     const val = parseInt(baseDurationStr);
     if (isNaN(val)) return addDays(now, 1);
 
@@ -153,6 +151,66 @@ export default function PaymentPage() {
     }
   };
 
+  const handleDownloadCard = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Background
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Border
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    // Header
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 32px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('WiFiLink PRO - THÔNG TIN TRUY CẬP', canvas.width / 2, 80);
+
+    // Divider
+    ctx.strokeStyle = '#ffffff22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(100, 110);
+    ctx.lineTo(500, 110);
+    ctx.stroke();
+
+    // Data
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '24px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Tên tài khoản:', 100, 180);
+    ctx.fillText('Mật khẩu:', 100, 240);
+    ctx.fillText('Ngày hết hạn:', 100, 300);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px Arial';
+    ctx.fillText(username, 300, 180);
+    ctx.fillText(password, 300, 240);
+    
+    const expiryDate = calculateExpiry(planConfig?.duration, parseInt(months));
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(format(expiryDate, 'dd/MM/yyyy HH:mm'), 300, 300);
+
+    // Footer
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '16px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vui lòng lưu lại ảnh này để đăng nhập Wi-Fi.', canvas.width / 2, 360);
+
+    // Download
+    const link = document.createElement('a');
+    link.download = `WiFiLink_${username}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -183,13 +241,18 @@ export default function PaymentPage() {
               <div className="flex justify-between text-sm pt-2 border-t border-white/10">
                 <span className="text-muted-foreground">Hết hạn:</span> 
                 <span className="text-accent font-bold">
-                  {format(calculateExpiry(planConfig?.duration, parseInt(months)), 'dd/MM/yyyy')}
+                  {format(calculateExpiry(planConfig?.duration, parseInt(months)), 'dd/MM/yyyy HH:mm')}
                 </span>
               </div>
             </div>
-            <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = 'http://10.5.50.1/login'}>
-              Đăng Nhập Wi-Fi
-            </Button>
+            <div className="flex flex-col gap-3">
+              <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = 'http://10.5.50.1/login'}>
+                Đăng Nhập Wi-Fi
+              </Button>
+              <Button variant="outline" className="w-full gap-2" onClick={handleDownloadCard}>
+                <Download className="w-4 h-4" /> Tải Ảnh Thẻ Tài Khoản
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
