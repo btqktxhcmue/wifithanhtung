@@ -1,12 +1,7 @@
-
 'use server';
 /**
- * @fileOverview A Genkit flow for generating MikroTik RouterOS command snippets from natural language descriptions.
- * Now optimized to handle Vietnamese input descriptions.
- *
- * - generateRouterOSCommands - A function that handles the RouterOS command generation process.
- * - GenerateRouterOSCommandsInput - The input type for the generateRouterOSCommands function.
- * - GenerateRouterOSCommandsOutput - The return type for the generateRouterOSCommands function.
+ * @fileOverview A Genkit flow for generating MikroTik RouterOS v7 command snippets from natural language descriptions.
+ * Optimized for RouterOS v7 syntax and Vietnamese language.
  */
 
 import {ai} from '@/ai/genkit';
@@ -15,7 +10,7 @@ import {z} from 'genkit';
 const GenerateRouterOSCommandsInputSchema = z.object({
   description: z
     .string()
-    .describe('A natural language description (English or Vietnamese) of the MikroTik network configuration goal.'),
+    .describe('Mô tả mục tiêu cấu hình mạng MikroTik bằng ngôn ngữ tự nhiên (tiếng Việt hoặc tiếng Anh).'),
 });
 export type GenerateRouterOSCommandsInput = z.infer<typeof GenerateRouterOSCommandsInputSchema>;
 
@@ -23,7 +18,7 @@ const GenerateRouterOSCommandsOutputSchema = z.object({
   commands: z
     .string()
     .describe(
-      'The generated MikroTik RouterOS command snippets as a single string, suitable for direct execution.'
+      'Các đoạn lệnh MikroTik RouterOS v7 được tạo ra, sẵn sàng để thực thi.'
     ),
 });
 export type GenerateRouterOSCommandsOutput = z.infer<typeof GenerateRouterOSCommandsOutputSchema>;
@@ -38,14 +33,16 @@ const prompt = ai.definePrompt({
   name: 'generateRouterOSCommandsPrompt',
   input: {schema: GenerateRouterOSCommandsInputSchema},
   output: {schema: GenerateRouterOSCommandsOutputSchema},
-  prompt: `You are an expert MikroTik network administrator and configuration assistant.
-Your task is to translate a natural language description (which might be in English or Vietnamese) of a network configuration goal into precise and correct MikroTik RouterOS command snippets.
+  prompt: `Bạn là một chuyên gia quản trị mạng MikroTik cấp cao, chuyên về RouterOS v7.
+Nhiệm vụ của bạn là chuyển đổi mô tả mục tiêu cấu hình (có thể bằng tiếng Việt hoặc tiếng Anh) thành các lệnh MikroTik RouterOS v7 chính xác.
 
-The user will provide a description of what they want to achieve. Generate the RouterOS commands required to accomplish this goal. Ensure the syntax is correct and the commands are ready for direct execution on a MikroTik device.
+Lưu ý quan trọng cho RouterOS v7:
+- Sử dụng cú pháp v7 mới nhất (ví dụ: cấu hình WireGuard, các thay đổi trong định tuyến/routing, v.v.).
+- Đảm bảo các lệnh an toàn và sẵn sàng thực thi trực tiếp trên thiết bị MikroTik.
+- Chỉ xuất ra các lệnh RouterOS. 
+- Nếu có ghi chú (comment) bên trong đoạn mã, hãy viết bằng tiếng Việt để người dùng dễ hiểu.
 
-Only output the RouterOS commands. If you add comments within the commands, you can write them in Vietnamese to help the user.
-
-Description: {{{description}}}`,
+Mô tả từ người dùng: {{{description}}}`,
 });
 
 const generateRouterOSCommandsFlow = ai.defineFlow(
