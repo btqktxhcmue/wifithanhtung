@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { User, Mail, Phone, Lock, ChevronLeft, Wifi } from 'lucide-react';
+import { User, Lock, ChevronLeft, Wifi } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,14 +17,20 @@ export default function SignupPage() {
   const planId = searchParams.get('planId') || 'plan-daily';
   
   const [isLoading, setIsLoading] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Mô phỏng lưu trữ dữ liệu người dùng tạm thời
+    
+    // Mô phỏng quá trình tạo tài khoản hotspot trên MikroTik
+    // Trong thực tế, đây sẽ là nơi gọi API để tạo user trong /ip/hotspot/user
     setTimeout(() => {
       setIsLoading(false);
-      router.push(`/payment?planId=${planId}&amount=10000`);
+      // Chuyển hướng sang trang thanh toán kèm theo thông tin gói
+      const amount = planId === 'plan-daily' ? '10000' : planId === 'plan-weekly' ? '50000' : '180000';
+      router.push(`/payment?planId=${planId}&amount=${amount}&username=${encodeURIComponent(username)}`);
     }, 1500);
   };
 
@@ -52,50 +58,53 @@ export default function SignupPage() {
           <div className="mx-auto w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center mb-4">
             <Wifi className="w-6 h-6 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold font-headline">Tạo Tài Khoản Của Bạn</CardTitle>
+          <CardTitle className="text-2xl font-bold font-headline">Đăng Ký Truy Cập</CardTitle>
           <CardDescription>
             Gói đã chọn: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{getPlanName(planId)}</Badge>
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="fullname">Họ và Tên</Label>
+              <Label htmlFor="username">Tên tài khoản Wi-Fi</Label>
               <div className="relative">
                 <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="fullname" placeholder="Nguyễn Văn A" className="pl-10" required />
+                <Input 
+                  id="username" 
+                  placeholder="Ví dụ: khach_01" 
+                  className="pl-10 h-11" 
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required 
+                />
               </div>
+              <p className="text-[10px] text-muted-foreground">Sử dụng tên này để đăng nhập vào trang chào Wi-Fi.</p>
             </div>
+            
             <div className="space-y-2">
-              <Label htmlFor="phone">Số Điện Thoại</Label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="phone" type="tel" placeholder="090 123 4567" className="pl-10" required />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Địa Chỉ Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="email" type="email" placeholder="email@vi-du.com" className="pl-10" required />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Mật Khẩu Đăng Nhập</Label>
+              <Label htmlFor="password">Mật khẩu</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="password" type="password" placeholder="••••••••" className="pl-10" required />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  placeholder="Nhập mật khẩu của bạn" 
+                  className="pl-10 h-11" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required 
+                />
               </div>
             </div>
-            <Button type="submit" className="w-full h-12 mt-4 font-semibold text-lg" disabled={isLoading}>
+
+            <Button type="submit" className="w-full h-12 font-semibold text-lg" disabled={isLoading}>
               {isLoading ? "Đang chuẩn bị đơn hàng..." : "Tiếp tục Thanh toán"}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
           <p className="text-xs text-muted-foreground">
-            Bằng cách nhấn tiếp tục, bạn đồng ý với Điều khoản Dịch vụ và Chính sách Bảo mật của chúng tôi. 
-            Tài khoản sẽ được kích hoạt ngay sau khi xác thực thanh toán.
+            Lưu ý: Bạn cần ghi nhớ thông tin này để đăng nhập sau khi thanh toán thành công.
           </p>
         </CardFooter>
       </Card>
