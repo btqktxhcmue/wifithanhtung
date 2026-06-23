@@ -1,0 +1,29 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-wifi",
+      "description": "Modern high-speed Wi-Fi connectivity",
+      "imageUrl": "https://picsum.photos/seed/wifi1/1200/800",
+      "imageHint": "wifi connection"
+    },
+    {
+      "id": "plan-basic",
+      "description": "Basic internet plan icon",
+      "imageUrl": "https://picsum.photos/seed/plan1/400/300",
+      "imageHint": "internet router"
+    },
+    {
+      "id": "plan-premium",
+      "description": "Premium high-speed internet plan",
+      "imageUrl": "https://picsum.photos/seed/plan2/400/300",
+      "imageHint": "fiber optic"
+    },
+    {
+      "id": "admin-stats",
+      "description": "Dashboard statistics illustration",
+      "imageUrl": "https://picsum.photos/seed/stats/800/600",
+      "imageHint": "data analysis"
+    }
+  ]
+}
