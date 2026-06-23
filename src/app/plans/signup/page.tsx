@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2 } from 'lucide-react';
+import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,41 +18,44 @@ export default function SignupPage() {
   const router = useRouter();
   const { db } = useFirestore();
   const searchParams = useSearchParams();
-  const planId = searchParams.get('planId') || 'plan-daily';
+  const initialPlanId = searchParams.get('planId');
   
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetchingRouters, setIsFetchingRouters] = useState(true);
+  const [isFetchingData, setIsFetchingData] = useState(true);
   const [routers, setRouters] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>([]);
   const [selectedRouterId, setSelectedRouterId] = useState<string>('');
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlanId || '');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
-  // Lấy danh sách router từ tất cả các admin
   useEffect(() => {
-    async function fetchRouters() {
+    async function fetchData() {
       if (!db) return;
       try {
-        const querySnapshot = await getDocs(collectionGroup(db, 'routers'));
-        const routerList = querySnapshot.docs.map(doc => {
+        // Lấy danh sách router
+        const routerSnapshot = await getDocs(collectionGroup(db, 'routers'));
+        const routerList = routerSnapshot.docs.map(doc => {
           const pathParts = doc.ref.path.split('/');
-          const adminId = pathParts[1]; // /admins/{adminId}/routers/{routerId}
-          return {
-            id: doc.id,
-            adminId,
-            ...doc.data()
-          };
+          const adminId = pathParts[1];
+          return { id: doc.id, adminId, ...doc.data() };
         });
         setRouters(routerList);
-        if (routerList.length > 0) {
-          setSelectedRouterId(routerList[0].id);
-        }
+        if (routerList.length > 0) setSelectedRouterId(routerList[0].id);
+
+        // Lấy danh sách gói cước
+        const planSnapshot = await getDocs(collectionGroup(db, 'plans'));
+        const planList = planSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setPlans(planList);
+        if (!selectedPlanId && planList.length > 0) setSelectedPlanId(planList[0].id);
+
       } catch (error) {
-        console.error("Lỗi lấy danh sách router:", error);
+        console.error("Lỗi lấy dữ liệu:", error);
       } finally {
-        setIsFetchingRouters(false);
+        setIsFetchingData(false);
       }
     }
-    fetchRouters();
+    fetchData();
   }, [db]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -60,14 +63,18 @@ export default function SignupPage() {
     setIsLoading(true);
     
     const selectedRouter = routers.find(r => r.id === selectedRouterId);
-    const amount = planId === 'plan-daily' ? '10000' : planId === 'plan-weekly' ? '50000' : '180000';
+    const selectedPlan = plans.find(p => p.id === selectedPlanId);
     
-    // Truyền thêm adminId và routerId sang trang thanh toán
+    if (!selectedRouter || !selectedPlan) {
+      setIsLoading(false);
+      return;
+    }
+
     const query = new URLSearchParams({
-      planId,
-      amount,
+      planId: selectedPlanId,
+      amount: selectedPlan.price,
       username,
-      adminId: selectedRouter?.adminId || '',
+      adminId: selectedRouter.adminId,
       routerId: selectedRouterId
     }).toString();
 
@@ -77,21 +84,14 @@ export default function SignupPage() {
     }, 1000);
   };
 
-  const getPlanName = (id: string) => {
-    switch(id) {
-      case 'plan-daily': return 'Gói Ngày';
-      case 'plan-weekly': return 'Gói Tuần';
-      case 'plan-monthly': return 'Gói Tháng';
-      default: return id;
-    }
-  };
+  const currentPlan = plans.find(p => p.id === selectedPlanId);
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="absolute top-8 left-8">
         <Button variant="ghost" asChild>
           <Link href="/#plans" className="flex items-center gap-2">
-            <ChevronLeft className="w-4 h-4" /> Quay lại Gói Cước
+            <ChevronLeft className="w-4 h-4" /> Quay lại Trang chủ
           </Link>
         </Button>
       </div>
@@ -103,73 +103,71 @@ export default function SignupPage() {
           </div>
           <CardTitle className="text-2xl font-bold font-headline">Đăng Ký Truy Cập</CardTitle>
           <CardDescription>
-            Gói đã chọn: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{getPlanName(planId)}</Badge>
+            Gói cước: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{currentPlan?.name || 'Đang chọn...'}</Badge>
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Lựa chọn Router nếu có nhiều hơn 1 */}
-            {!isFetchingRouters && routers.length > 1 && (
-              <div className="space-y-3">
-                <Label className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-accent" /> Chọn địa điểm của bạn
-                </Label>
-                <RadioGroup value={selectedRouterId} onValueChange={setSelectedRouterId} className="grid gap-2">
-                  {routers.map((router) => (
-                    <div key={router.id} className="flex items-center space-x-2 p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
-                      <RadioGroupItem value={router.id} id={router.id} />
-                      <Label htmlFor={router.id} className="flex-1 cursor-pointer font-medium">{router.name}</Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              </div>
-            )}
+          {isFetchingData ? (
+            <div className="flex items-center justify-center p-8"><Loader2 className="animate-spin" /></div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Lựa chọn Router */}
+              {routers.length > 1 && (
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-accent" /> Chọn địa điểm của bạn
+                  </Label>
+                  <RadioGroup value={selectedRouterId} onValueChange={setSelectedRouterId} className="grid gap-2">
+                    {routers.map((router) => (
+                      <div key={router.id} className="flex items-center space-x-2 p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
+                        <RadioGroupItem value={router.id} id={`router-${router.id}`} />
+                        <Label htmlFor={`router-${router.id}`} className="flex-1 cursor-pointer font-medium">{router.name}</Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
+              )}
 
-            {isFetchingRouters && (
-              <div className="flex items-center justify-center p-4">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              <div className="space-y-2">
+                <Label htmlFor="username">Tên tài khoản Wi-Fi</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    id="username" 
+                    placeholder="Ví dụ: khach_01" 
+                    className="pl-10 h-11" 
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required 
+                  />
+                </div>
               </div>
-            )}
+              
+              <div className="space-y-2">
+                <Label htmlFor="password">Mật khẩu</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    id="password" 
+                    type="password" 
+                    placeholder="Nhập mật khẩu của bạn" 
+                    className="pl-10 h-11" 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required 
+                  />
+                </div>
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="username">Tên tài khoản Wi-Fi</Label>
-              <div className="relative">
-                <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
-                  id="username" 
-                  placeholder="Ví dụ: khach_01" 
-                  className="pl-10 h-11" 
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required 
-                />
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password">Mật khẩu</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
-                  id="password" 
-                  type="password" 
-                  placeholder="Nhập mật khẩu của bạn" 
-                  className="pl-10 h-11" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required 
-                />
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full h-12 font-semibold text-lg" disabled={isLoading || isFetchingRouters}>
-              {isLoading ? "Đang chuẩn bị..." : "Tiếp tục Thanh toán"}
-            </Button>
-          </form>
+              <Button type="submit" className="w-full h-12 font-semibold text-lg" disabled={isLoading}>
+                {isLoading ? "Đang chuẩn bị..." : "Tiếp tục Thanh toán"}
+              </Button>
+            </form>
+          )}
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
           <p className="text-xs text-muted-foreground">
-            Vui lòng ghi nhớ tài khoản để đăng nhập vào Wi-Fi sau khi thanh toán.
+            Tài khoản này sẽ tự động được thêm vào MikroTik Profile <strong>{currentPlan?.mikrotikProfile}</strong> ngay sau khi thanh toán.
           </p>
         </CardFooter>
       </Card>

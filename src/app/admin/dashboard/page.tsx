@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -16,7 +17,8 @@ import {
   ArrowUpRight,
   TrendingUp,
   Cpu,
-  Zap
+  Zap,
+  Package
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +28,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
 import RouterAssistant from '@/app/admin/components/router-assistant';
+import PlanManagement from '@/app/admin/components/plan-management';
 import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 
@@ -59,6 +62,7 @@ export default function AdminDashboard() {
     { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
     { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
+    { id: 'plans', icon: Package, label: 'Quản lý Gói cước' },
     { id: 'mikrotik', icon: Cpu, label: 'Cấu hình MikroTik' },
     { id: 'assistant', icon: MessageSquareCode, label: 'Trợ lý AI' },
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
@@ -164,7 +168,7 @@ export default function AdminDashboard() {
                       <p className="text-sm text-muted-foreground">{stat.label}</p>
                       <h3 className="text-2xl font-bold mt-1 font-headline">{stat.value}</h3>
                     </CardContent>
-                  </Card>
+                  </Card>Stat
                 ))}
               </div>
 
@@ -253,6 +257,7 @@ export default function AdminDashboard() {
 
           {activeTab === 'mikrotik' && <MikroTikConfig />}
           {activeTab === 'assistant' && <RouterAssistant />}
+          {activeTab === 'plans' && <PlanManagement />}
           
           {['users', 'payments', 'settings'].includes(activeTab) && (
             <div className="flex flex-col items-center justify-center h-[60vh] text-center">

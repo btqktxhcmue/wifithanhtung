@@ -46,6 +46,22 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]
+    },
+    "PlanConfig": {
+      "title": "Hotspot Plan",
+      "description": "Cấu hình gói cước hotspot và profile MikroTik",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "string" },
+        "duration": { "type": "string" },
+        "speed": { "type": "string" },
+        "description": { "type": "string" },
+        "mikrotikProfile": { "type": "string", "description": "Tên profile chính xác trên RouterOS" },
+        "popular": { "type": "boolean" },
+        "devices": { "type": "string" }
+      },
+      "required": ["name", "price", "mikrotikProfile"]
     }
   },
   "auth": {
@@ -59,6 +75,10 @@
     "/admins/{userId}/routers/{routerId}": {
       "schema": "RouterConfig",
       "description": "Danh sách các Router MikroTik của admin"
+    },
+    "/admins/{userId}/plans/{planId}": {
+      "schema": "PlanConfig",
+      "description": "Danh sách các gói cước của admin"
     },
     "/admins/{userId}/settings/payment": {
       "schema": "PaymentConfig",

@@ -1,45 +1,42 @@
+
+"use client";
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-
-const PLANS = [
-  {
-    id: 'plan-daily',
-    name: 'Gói Ngày',
-    price: '10.000',
-    duration: '24 Giờ',
-    speed: 'Lên đến 20 Mbps',
-    devices: '1 Thiết bị',
-    description: 'Hoàn hảo cho khách vãng lai cần kết nối nhanh.',
-    popular: false,
-  },
-  {
-    id: 'plan-weekly',
-    name: 'Gói Tuần Cao Cấp',
-    price: '50.000',
-    duration: '7 Ngày',
-    speed: 'Lên đến 50 Mbps',
-    devices: '2 Thiết bị',
-    description: 'Phù hợp cho công tác hoặc lưu trú ngắn ngày.',
-    popular: true,
-  },
-  {
-    id: 'plan-monthly',
-    name: 'Gói Tháng Pro',
-    price: '180.000',
-    duration: '30 Ngày',
-    speed: 'Lên đến 100 Mbps',
-    devices: '5 Thiết bị',
-    description: 'Gói cước tối ưu cho cư dân và người dùng thường xuyên.',
-    popular: false,
-  },
-];
+import { useFirestore } from '@/firebase';
+import { collectionGroup, getDocs } from 'firebase/firestore';
 
 export default function LandingPage() {
+  const { db } = useFirestore();
+  const [plans, setPlans] = useState<any[]>([]);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(true);
+
+  useEffect(() => {
+    async function fetchPlans() {
+      if (!db) return;
+      try {
+        // Lấy tất cả gói cước từ các admin. Trong thực tế có thể lọc theo siteId hoặc domain
+        const querySnapshot = await getDocs(collectionGroup(db, 'plans'));
+        const planList = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        setPlans(planList);
+      } catch (error) {
+        console.error("Lỗi lấy gói cước:", error);
+      } finally {
+        setIsLoadingPlans(false);
+      }
+    }
+    fetchPlans();
+  }, [db]);
+
   const images = Array.isArray(PlaceHolderImages) ? PlaceHolderImages : [];
   const heroImage = images.find(img => img.id === 'hero-wifi') || {
     imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
@@ -125,44 +122,56 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {PLANS.map((plan) => (
-                <Card key={plan.id} className={`relative flex flex-col border-white/5 bg-card/50 transition-all hover:translate-y-[-8px] hover:border-primary/20 ${plan.popular ? 'ring-2 ring-primary border-primary/40' : ''}`}>
-                  {plan.popular && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                      <Badge className="bg-primary text-primary-foreground font-bold py-1 px-4">PHỔ BIẾN NHẤT</Badge>
-                    </div>
-                  )}
-                  <CardHeader>
-                    <CardTitle className="text-2xl font-bold font-headline">{plan.name}</CardTitle>
-                    <CardDescription>{plan.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-grow">
-                    <div className="mb-6 flex items-baseline gap-1">
-                      <span className="text-4xl font-bold text-white">{plan.price}</span>
-                      <span className="text-muted-foreground text-sm">VNĐ</span>
-                    </div>
-                    <ul className="space-y-4">
-                      {[
-                        { icon: Zap, text: plan.speed },
-                        { icon: Globe, text: plan.duration },
-                        { icon: ShieldCheck, text: plan.devices },
-                      ].map((item, idx) => (
-                        <li key={idx} className="flex items-center gap-3 text-sm text-muted-foreground">
-                          <item.icon className="w-4 h-4 text-primary" />
-                          <span>{item.text}</span>
+            {isLoadingPlans ? (
+              <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {plans.map((plan) => (
+                  <Card key={plan.id} className={`relative flex flex-col border-white/5 bg-card/50 transition-all hover:translate-y-[-8px] hover:border-primary/20 ${plan.popular ? 'ring-2 ring-primary border-primary/40' : ''}`}>
+                    {plan.popular && (
+                      <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                        <Badge className="bg-primary text-primary-foreground font-bold py-1 px-4">PHỔ BIẾN NHẤT</Badge>
+                      </div>
+                    )}
+                    <CardHeader>
+                      <CardTitle className="text-2xl font-bold font-headline">{plan.name}</CardTitle>
+                      <CardDescription>{plan.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-grow">
+                      <div className="mb-6 flex items-baseline gap-1">
+                        <span className="text-4xl font-bold text-white">{plan.price}</span>
+                        <span className="text-muted-foreground text-sm">VNĐ</span>
+                      </div>
+                      <ul className="space-y-4">
+                        <li className="flex items-center gap-3 text-sm text-muted-foreground">
+                          <Zap className="w-4 h-4 text-primary" />
+                          <span>{plan.speed}</span>
                         </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                  <CardFooter>
-                    <Button variant={plan.popular ? 'default' : 'outline'} className="w-full h-12 font-semibold" asChild>
-                      <Link href={`/plans/signup?planId=${plan.id}`}>Đăng Ký Ngay</Link>
-                    </Button>
-                  </CardFooter>
-                </Card>
-              ))}
-            </div>
+                        <li className="flex items-center gap-3 text-sm text-muted-foreground">
+                          <Globe className="w-4 h-4 text-primary" />
+                          <span>{plan.duration}</span>
+                        </li>
+                        <li className="flex items-center gap-3 text-sm text-muted-foreground">
+                          <ShieldCheck className="w-4 h-4 text-primary" />
+                          <span>{plan.devices || '1 Thiết bị'}</span>
+                        </li>
+                      </ul>
+                    </CardContent>
+                    <CardFooter>
+                      <Button variant={plan.popular ? 'default' : 'outline'} className="w-full h-12 font-semibold" asChild>
+                        <Link href={`/plans/signup?planId=${plan.id}`}>Đăng Ký Ngay</Link>
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            )}
+            
+            {!isLoadingPlans && plans.length === 0 && (
+              <div className="text-center py-12 border border-dashed rounded-2xl border-white/10 text-muted-foreground">
+                Đang cập nhật các gói cước mới nhất...
+              </div>
+            )}
           </div>
         </section>
 
