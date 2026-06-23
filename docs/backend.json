@@ -57,11 +57,39 @@
         "duration": { "type": "string" },
         "speed": { "type": "string" },
         "description": { "type": "string" },
-        "mikrotikProfile": { "type": "string", "description": "Tên profile chính xác trên RouterOS" },
+        "mikrotikProfile": { "type": "string" },
         "popular": { "type": "boolean" },
         "devices": { "type": "string" }
       },
       "required": ["name", "price", "mikrotikProfile"]
+    },
+    "HotspotUser": {
+      "title": "Hotspot User",
+      "description": "Người dùng đăng ký truy cập Wi-Fi",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "password": { "type": "string" },
+        "planName": { "type": "string" },
+        "routerName": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "expired"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiredAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "status"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Lịch sử thanh toán VietQR",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "string" },
+        "username": { "type": "string" },
+        "planName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "success", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["amount", "username", "status"]
     }
   },
   "auth": {
@@ -83,6 +111,14 @@
     "/admins/{userId}/settings/payment": {
       "schema": "PaymentConfig",
       "description": "Cấu hình thanh toán VietQR của admin"
+    },
+    "/admins/{userId}/hotspot_users/{id}": {
+      "schema": "HotspotUser",
+      "description": "Người dùng Wi-Fi của admin"
+    },
+    "/admins/{userId}/transactions/{id}": {
+      "schema": "Transaction",
+      "description": "Lịch sử giao dịch của admin"
     }
   }
 }

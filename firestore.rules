@@ -2,7 +2,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cho phép công khai đọc danh sách router, gói cước và cấu hình thanh toán để khách hàng chọn
+    // Quy tắc chung cho cấu hình công khai
     match /admins/{userId}/routers/{routerId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
@@ -18,7 +18,15 @@ service cloud.firestore {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Hồ sơ admin vẫn bảo mật
+    // Quy tắc bảo mật cho dữ liệu quản trị
+    match /admins/{userId}/hotspot_users/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    match /admins/{userId}/transactions/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
     match /admins/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -28,20 +29,64 @@ import Link from 'next/link';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
 import RouterAssistant from '@/app/admin/components/router-assistant';
 import PlanManagement from '@/app/admin/components/plan-management';
-import { useAuth, useUser } from '@/firebase';
+import UserManagement from '@/app/admin/components/user-management';
+import TransactionHistory from '@/app/admin/components/transaction-history';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { collection, onSnapshot } from 'firebase/firestore';
 
 export default function AdminDashboard() {
   const router = useRouter();
   const { auth } = useAuth();
+  const { db } = useFirestore();
   const { user, loading } = useUser();
   const [activeTab, setActiveTab] = useState('overview');
+  
+  // Real-time stats
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    activeUsers: 0,
+    revenue: 0,
+    pendingTx: 0
+  });
 
   useEffect(() => {
     if (!loading && !user) {
       router.push('/admin/login');
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    if (!db || !user) return;
+
+    // Listen for users
+    const usersRef = collection(db, 'admins', user.uid, 'hotspot_users');
+    const unsubUsers = onSnapshot(usersRef, (snapshot) => {
+      const all = snapshot.docs.map(d => d.data());
+      setStats(prev => ({
+        ...prev,
+        totalUsers: all.length,
+        activeUsers: all.filter(u => u.status === 'active').length
+      }));
+    });
+
+    // Listen for transactions
+    const txRef = collection(db, 'admins', user.uid, 'transactions');
+    const unsubTx = onSnapshot(txRef, (snapshot) => {
+      const all = snapshot.docs.map(d => d.data());
+      const totalRev = all.filter(t => t.status === 'success').reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+      setStats(prev => ({
+        ...prev,
+        revenue: totalRev,
+        pendingTx: all.filter(t => t.status === 'pending').length
+      }));
+    });
+
+    return () => {
+      unsubUsers();
+      unsubTx();
+    };
+  }, [db, user]);
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -110,7 +155,7 @@ export default function AdminDashboard() {
         <header className="h-16 border-b border-white/5 flex items-center justify-between px-8 bg-card/20 backdrop-blur-sm">
           <div className="relative w-96">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Tìm kiếm người dùng, giao dịch..." className="pl-10 bg-white/5 border-none h-10" />
+            <Input placeholder="Tìm kiếm nhanh..." className="pl-10 bg-white/5 border-none h-10" />
           </div>
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" className="relative">
@@ -140,21 +185,18 @@ export default function AdminDashboard() {
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="flex justify-between items-end">
                 <div>
-                  <h2 className="text-3xl font-bold font-headline">Tổng quan Bảng điều khiển</h2>
+                  <h2 className="text-3xl font-bold font-headline">Tổng quan</h2>
                   <p className="text-muted-foreground">Trạng thái thời gian thực của mạng hotspot</p>
                 </div>
-                <Button className="gap-2">
-                  <Plus className="w-4 h-4" /> Thêm người dùng
-                </Button>
               </div>
 
               {/* Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                  { label: 'Tổng Doanh Thu', value: '12.450.000đ', change: '+12.5%', icon: CreditCard, color: 'text-green-400' },
-                  { label: 'Phiên Đang Hoạt Động', value: '1.284', change: '+8.2%', icon: Users, color: 'text-primary' },
-                  { label: 'Tải Router', value: '24%', change: 'Bình thường', icon: Activity, color: 'text-accent' },
-                  { label: 'Đơn Chờ Xử Lý', value: '12', change: '-4', icon: TrendingUp, color: 'text-orange-400' },
+                  { label: 'Doanh Thu', value: `${stats.revenue.toLocaleString()}đ`, change: 'Cập nhật tức thì', icon: CreditCard, color: 'text-green-400' },
+                  { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Trên tổng ${stats.totalUsers}`, icon: Users, color: 'text-primary' },
+                  { label: 'Giao dịch chờ', value: stats.pendingTx.toString(), change: 'Cần xác thực', icon: TrendingUp, color: 'text-orange-400' },
+                  { label: 'Trạng thái Router', value: 'Trực tuyến', change: 'Mọi thứ ổn định', icon: Activity, color: 'text-accent' },
                 ].map((stat, idx) => (
                   <Card key={idx} className="bg-card/40 border-white/5">
                     <CardContent className="p-6">
@@ -172,99 +214,78 @@ export default function AdminDashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Recent Activity */}
+                {/* Network Health */}
                 <Card className="lg:col-span-2 bg-card/40 border-white/5">
                   <CardHeader>
-                    <div className="flex justify-between items-center">
-                      <CardTitle className="text-lg">Đăng Ký Gần Đây</CardTitle>
-                      <Button variant="ghost" size="sm" className="text-xs">Xem tất cả</Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-6">
-                      {[
-                        { name: 'Nguyễn Văn A', plan: 'Gói Tuần', time: '2 phút trước', status: 'Thành công' },
-                        { name: 'Trần Thị B', plan: 'Gói Ngày', time: '15 phút trước', status: 'Thành công' },
-                        { name: 'Lê Văn C', plan: 'Gói Tháng', time: '1 giờ trước', status: 'Đang chờ' },
-                        { name: 'Phạm Minh D', plan: 'Gói Tuần', time: '3 giờ trước', status: 'Thành công' },
-                      ].map((item, idx) => (
-                        <div key={idx} className="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors border border-transparent hover:border-white/5">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center font-bold text-xs">
-                              {item.name[0]}
-                            </div>
-                            <div>
-                              <p className="text-sm font-semibold">{item.name}</p>
-                              <p className="text-xs text-muted-foreground">{item.plan} • {item.time}</p>
-                            </div>
-                          </div>
-                          <Badge className={item.status === 'Thành công' ? 'bg-green-500/20 text-green-400 border-green-500/20' : 'bg-orange-500/20 text-orange-400 border-orange-500/20'}>
-                            {item.status}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Network Health */}
-                <Card className="bg-card/40 border-white/5">
-                  <CardHeader>
-                    <CardTitle className="text-lg">Sức Khỏe Hệ Thống</CardTitle>
-                    <CardDescription>Chẩn đoán router thời gian thực</CardDescription>
+                    <CardTitle className="text-lg">Tình trạng hệ thống</CardTitle>
+                    <CardDescription>Giám sát tài nguyên máy chủ quản lý</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Sử dụng CPU</span>
-                        <span>42%</span>
+                        <span className="text-muted-foreground">Sử dụng API MikroTik</span>
+                        <span>Tốt (0.4s)</span>
                       </div>
-                      <Progress value={42} className="h-1.5" />
+                      <Progress value={20} className="h-1.5" />
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Bộ nhớ khả dụng</span>
-                        <span>86%</span>
+                        <span className="text-muted-foreground">Băng thông sử dụng (Trung bình)</span>
+                        <span>125 Mbps</span>
                       </div>
-                      <Progress value={86} className="h-1.5 bg-accent/10" />
+                      <Progress value={65} className="h-1.5 bg-accent/10" />
                     </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Lưu trữ</span>
-                        <span>12%</span>
-                      </div>
-                      <Progress value={12} className="h-1.5 bg-primary/10" />
-                    </div>
-
                     <div className="pt-4 border-t border-white/5">
                       <div className="flex items-center gap-3 p-3 bg-accent/5 rounded-xl border border-accent/10">
                         <div className="p-2 bg-accent/20 rounded-lg">
                           <Zap className="w-4 h-4 text-accent" />
                         </div>
                         <div>
-                          <p className="text-xs font-bold">Trạng thái API: Trực tuyến</p>
-                          <p className="text-[10px] text-muted-foreground">Kiểm tra lần cuối 3 giây trước</p>
+                          <p className="text-xs font-bold">VietQR Webhook: Hoạt động</p>
+                          <p className="text-[10px] text-muted-foreground">Lắng nghe thông báo thanh toán thời gian thực</p>
                         </div>
                         <ArrowUpRight className="ml-auto w-4 h-4 text-accent" />
                       </div>
                     </div>
                   </CardContent>
                 </Card>
+
+                {/* Quick Info */}
+                <Card className="bg-card/40 border-white/5">
+                  <CardHeader>
+                    <CardTitle className="text-lg">Thông tin nhanh</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-1">
+                      <p className="text-xs text-muted-foreground">Phiên bản hệ thống</p>
+                      <p className="text-sm font-bold">WiFiLink v1.5.0</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-1">
+                      <p className="text-xs text-muted-foreground">Địa chỉ IP quản trị</p>
+                      <p className="text-sm font-bold">14.232.xxx.xxx</p>
+                    </div>
+                    <Button variant="outline" className="w-full text-xs h-9" asChild>
+                      <Link href="/">Quay lại Trang chủ</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
               </div>
             </div>
           )}
 
+          {activeTab === 'users' && <UserManagement />}
+          {activeTab === 'payments' && <TransactionHistory />}
           {activeTab === 'mikrotik' && <MikroTikConfig />}
           {activeTab === 'assistant' && <RouterAssistant />}
           {activeTab === 'plans' && <PlanManagement />}
           
-          {['users', 'payments', 'settings'].includes(activeTab) && (
+          {['settings'].includes(activeTab) && (
             <div className="flex flex-col items-center justify-center h-[60vh] text-center">
               <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
                 <Settings className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-bold font-headline">Phần này đang được xây dựng</h3>
-              <p className="text-muted-foreground">Mô-đun này nằm trong lộ trình cập nhật phiên bản 2.0.</p>
+              <h3 className="text-xl font-bold font-headline">Cài đặt nâng cao</h3>
+              <p className="text-muted-foreground">Các tùy chọn cấu hình hệ thống chuyên sâu sẽ sớm được cập nhật.</p>
             </div>
           )}
         </div>
