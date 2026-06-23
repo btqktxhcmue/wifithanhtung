@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Settings, 
@@ -21,15 +22,39 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
 import RouterAssistant from '@/app/admin/components/router-assistant';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 export default function AdminDashboard() {
+  const router = useRouter();
+  const { auth } = useAuth();
+  const { user, loading } = useUser();
   const [activeTab, setActiveTab] = useState('overview');
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/admin/login');
+    }
+  }, [user, loading, router]);
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    await signOut(auth);
+    router.push('/admin/login');
+  };
+
+  if (loading || !user) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   const navItems = [
     { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
@@ -71,10 +96,8 @@ export default function AdminDashboard() {
         </div>
 
         <div className="mt-auto p-6 border-t border-white/5">
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-400" asChild>
-            <Link href="/admin/login">
-              <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
-            </Link>
+          <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-400" onClick={handleLogout}>
+            <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
           </Button>
         </div>
       </aside>
@@ -95,10 +118,14 @@ export default function AdminDashboard() {
             <div className="h-8 w-px bg-white/10" />
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <p className="text-xs font-semibold">Quản trị viên</p>
-                <p className="text-[10px] text-muted-foreground">Chủ sở hữu hệ thống</p>
+                <p className="text-xs font-semibold">{user.displayName || 'Quản trị viên'}</p>
+                <p className="text-[10px] text-muted-foreground">{user.email}</p>
               </div>
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent" />
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent overflow-hidden">
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
+                ) : null}
+              </div>
             </div>
           </div>
         </header>
