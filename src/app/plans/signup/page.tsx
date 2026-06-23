@@ -4,13 +4,14 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Package } from 'lucide-react';
+import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collectionGroup, getDocs } from 'firebase/firestore';
 
@@ -26,6 +27,7 @@ export default function SignupPage() {
   const [plans, setPlans] = useState<any[]>([]);
   const [selectedRouterId, setSelectedRouterId] = useState<string>('');
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlanId || '');
+  const [selectedMonths, setSelectedMonths] = useState<string>('1');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
@@ -33,7 +35,6 @@ export default function SignupPage() {
     async function fetchData() {
       if (!db) return;
       try {
-        // Lấy danh sách router qua collectionGroup
         const routerSnapshot = await getDocs(collectionGroup(db, 'routers'));
         const routerList = routerSnapshot.docs.map(doc => {
           const pathParts = doc.ref.path.split('/');
@@ -43,7 +44,6 @@ export default function SignupPage() {
         setRouters(routerList);
         if (routerList.length > 0) setSelectedRouterId(routerList[0].id);
 
-        // Lấy danh sách gói cước qua collectionGroup
         const planSnapshot = await getDocs(collectionGroup(db, 'plans'));
         const planList = planSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setPlans(planList);
@@ -75,12 +75,18 @@ export default function SignupPage() {
       return;
     }
 
+    // Tính toán lại giá dựa trên số tháng chọn
+    const basePrice = parseInt(selectedPlan.price.replace(/\D/g, '')) || 0;
+    const totalPrice = basePrice * parseInt(selectedMonths);
+
     const query = new URLSearchParams({
       planId: selectedPlanId,
-      amount: selectedPlan.price,
+      amount: totalPrice.toString(),
+      months: selectedMonths,
       username,
       adminId: selectedRouter.adminId,
-      routerId: selectedRouterId
+      routerId: selectedRouterId,
+      password // Truyền pass qua query để đơn giản cho MVP
     }).toString();
 
     setTimeout(() => {
@@ -108,7 +114,7 @@ export default function SignupPage() {
           </div>
           <CardTitle className="text-2xl font-bold font-headline">Đăng Ký Truy Cập</CardTitle>
           <CardDescription>
-            Gói cước: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{currentPlan?.name || 'Đang chọn...'}</Badge>
+            Gói: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{currentPlan?.name || 'Đang chọn...'}</Badge>
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -118,9 +124,9 @@ export default function SignupPage() {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Lựa chọn Router */}
               {routers.length > 1 && (
-                <div className="space-y-3">
-                  <Label className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-accent" /> Chọn địa điểm của bạn
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
+                    <MapPin className="w-3.5 h-3.5 text-accent" /> Chọn địa điểm
                   </Label>
                   <RadioGroup value={selectedRouterId} onValueChange={setSelectedRouterId} className="grid gap-2">
                     {routers.map((router) => (
@@ -133,6 +139,23 @@ export default function SignupPage() {
                 </div>
               )}
 
+              {/* Lựa chọn Thời gian */}
+              <div className="space-y-2">
+                <Label htmlFor="duration" className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
+                  <Calendar className="w-3.5 h-3.5 text-primary" /> Thời hạn đăng ký
+                </Label>
+                <Select value={selectedMonths} onValueChange={setSelectedMonths}>
+                  <SelectTrigger className="h-11 bg-white/5 border-white/10">
+                    <SelectValue placeholder="Chọn thời gian" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 Tháng (Mặc định)</SelectItem>
+                    <SelectItem value="3">3 Tháng (Ưu đãi)</SelectItem>
+                    <SelectItem value="6">6 Tháng (Tiết kiệm)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="username">Tên tài khoản Wi-Fi</Label>
                 <div className="relative">
@@ -140,7 +163,7 @@ export default function SignupPage() {
                   <Input 
                     id="username" 
                     placeholder="Ví dụ: khach_01" 
-                    className="pl-10 h-11" 
+                    className="pl-10 h-11 bg-white/5 border-white/10" 
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required 
@@ -156,7 +179,7 @@ export default function SignupPage() {
                     id="password" 
                     type="password" 
                     placeholder="Nhập mật khẩu của bạn" 
-                    className="pl-10 h-11" 
+                    className="pl-10 h-11 bg-white/5 border-white/10" 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required 
@@ -164,15 +187,23 @@ export default function SignupPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full h-12 font-semibold text-lg" disabled={isLoading}>
-                {isLoading ? "Đang chuẩn bị..." : "Tiếp tục Thanh toán"}
-              </Button>
+              <div className="pt-2 border-t border-white/5">
+                <div className="flex justify-between items-end mb-4">
+                  <span className="text-sm text-muted-foreground">Tổng thanh toán:</span>
+                  <span className="text-xl font-bold text-accent">
+                    {(parseInt(currentPlan?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()} VNĐ
+                  </span>
+                </div>
+                <Button type="submit" className="w-full h-12 font-bold text-lg bg-primary hover:bg-primary/90" disabled={isLoading}>
+                  {isLoading ? <Loader2 className="animate-spin" /> : "Tiếp tục Thanh toán"}
+                </Button>
+              </div>
             </form>
           )}
         </CardContent>
-        <CardFooter className="flex flex-col gap-4 text-center">
-          <p className="text-xs text-muted-foreground">
-            Tài khoản này sẽ tự động được thêm vào MikroTik Profile <strong>{currentPlan?.mikrotikProfile}</strong> ngay sau khi thanh toán.
+        <CardFooter className="text-center">
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            Tài khoản của bạn sẽ được kích hoạt ngay lập tức trên Router MikroTik sau khi hệ thống nhận được thông báo chuyển khoản thành công.
           </p>
         </CardFooter>
       </Card>

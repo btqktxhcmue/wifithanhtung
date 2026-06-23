@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -11,7 +12,7 @@ import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase
 import { doc, getDoc, setDoc, serverTimestamp, collection, Timestamp } from 'firebase/firestore';
 import { createMikroTikUser } from '@/actions/mikrotik';
 import { useToast } from '@/hooks/use-toast';
-import { format, addHours, addDays } from 'date-fns';
+import { format, addHours, addDays, addMonths } from 'date-fns';
 
 export default function PaymentPage() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function PaymentPage() {
   
   const planId = searchParams.get('planId');
   const amount = searchParams.get('amount') || '10000';
+  const months = searchParams.get('months') || '1';
   const adminId = searchParams.get('adminId');
   const routerId = searchParams.get('routerId');
   const username = searchParams.get('username') || 'Guest';
@@ -68,17 +70,24 @@ export default function PaymentPage() {
     }
   }, [countdown, status]);
 
-  const calculateExpiry = (durationStr: string) => {
+  const calculateExpiry = (baseDurationStr: string, multiplier: number) => {
     const now = new Date();
-    const val = parseInt(durationStr);
-    if (isNaN(val)) return addDays(now, 1); // Mặc định 1 ngày nếu không phân tích được
+    
+    // Ưu tiên tính theo số tháng khách chọn tại UI
+    if (multiplier > 0) {
+      return addMonths(now, multiplier);
+    }
 
-    if (durationStr.toLowerCase().includes('giờ')) {
+    // Fallback về duration của gói nếu không có multiplier
+    const val = parseInt(baseDurationStr);
+    if (isNaN(val)) return addDays(now, 1);
+
+    if (baseDurationStr.toLowerCase().includes('giờ')) {
       return addHours(now, val);
-    } else if (durationStr.toLowerCase().includes('ngày')) {
+    } else if (baseDurationStr.toLowerCase().includes('ngày')) {
       return addDays(now, val);
-    } else if (durationStr.toLowerCase().includes('tháng')) {
-      return addDays(now, val * 30);
+    } else if (baseDurationStr.toLowerCase().includes('tháng')) {
+      return addMonths(now, val);
     }
     return addDays(now, 1);
   };
@@ -92,11 +101,9 @@ export default function PaymentPage() {
     setStatus('verifying');
 
     try {
-      // 1. Tính toán ngày hết hạn
-      const expiryDate = calculateExpiry(planConfig.duration);
+      const expiryDate = calculateExpiry(planConfig.duration, parseInt(months));
       const expiryStr = format(expiryDate, 'yyyy-MM-dd HH:mm:ss');
 
-      // 2. Gọi Server Action để tạo User trên MikroTik
       const result = await createMikroTikUser({
         host: routerConfig.host,
         port: routerConfig.port,
@@ -105,14 +112,13 @@ export default function PaymentPage() {
         hotspotUser: username,
         hotspotPass: password,
         profile: planConfig.mikrotikProfile,
-        comment: expiryStr // Ghi ngày hết hạn vào comment MikroTik
+        comment: expiryStr
       });
 
       if (!result.success) {
         throw new Error(result.message || "Không thể tạo tài khoản trên Router.");
       }
 
-      // 3. Lưu thông tin người dùng vào Firestore
       const userRef = doc(collection(db, 'admins', adminId, 'hotspot_users'));
       await setDoc(userRef, {
         username,
@@ -124,12 +130,11 @@ export default function PaymentPage() {
         expiredAt: Timestamp.fromDate(expiryDate),
       });
 
-      // 4. Lưu lịch sử giao dịch
       const txRef = doc(collection(db, 'admins', adminId, 'transactions'));
       await setDoc(txRef, {
         amount,
         username,
-        planName: planConfig.name,
+        planName: `${planConfig.name} (${months} tháng)`,
         status: 'success',
         createdAt: serverTimestamp(),
       });
@@ -170,11 +175,17 @@ export default function PaymentPage() {
             </div>
             <h2 className="text-3xl font-bold mb-2 font-headline">Kích Hoạt Thành Công!</h2>
             <p className="text-muted-foreground mb-8">
-              Chào <strong>{username}</strong>, tài khoản của bạn đã được tạo trên Router. Bạn có thể kết nối Wi-Fi ngay bây giờ.
+              Chào <strong>{username}</strong>, tài khoản của bạn đã được tạo. Bạn có thể kết nối ngay bây giờ.
             </p>
             <div className="p-4 bg-white/5 rounded-xl mb-8 text-left space-y-2 border border-white/5">
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">User:</span> <span>{username}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Pass:</span> <span>{password}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tài khoản:</span> <span>{username}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Mật khẩu:</span> <span>{password}</span></div>
+              <div className="flex justify-between text-sm pt-2 border-t border-white/10">
+                <span className="text-muted-foreground">Hết hạn:</span> 
+                <span className="text-accent font-bold">
+                  {format(calculateExpiry(planConfig?.duration, parseInt(months)), 'dd/MM/yyyy')}
+                </span>
+              </div>
             </div>
             <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = 'http://10.5.50.1/login'}>
               Đăng Nhập Wi-Fi
@@ -189,7 +200,7 @@ export default function PaymentPage() {
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background space-y-8">
       <div className="max-w-md w-full text-center space-y-2">
         <h1 className="text-3xl font-bold font-headline">Hoàn Tất Thanh Toán</h1>
-        <p className="text-muted-foreground">Quét mã VietQR để kích hoạt truy cập Wi-Fi tự động</p>
+        <p className="text-muted-foreground">Quét mã VietQR để kích hoạt gói {months} tháng</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl w-full">
@@ -242,7 +253,7 @@ export default function PaymentPage() {
             <CardContent className="space-y-4">
               <p className="text-sm">• Mở ứng dụng ngân hàng và quét mã QR.</p>
               <p className="text-sm">• Hệ thống sẽ tự động tạo tài khoản ngay khi nhận được thanh toán.</p>
-              <p className="text-sm">• Nhấn nút bên dưới sau khi bạn đã hoàn tất chuyển khoản.</p>
+              <p className="text-sm">• Tài khoản Wi-Fi sẽ có thời hạn <strong>{months} tháng</strong>.</p>
             </CardContent>
           </Card>
 
@@ -250,12 +261,12 @@ export default function PaymentPage() {
             <ShieldCheck className="h-4 w-4 text-accent" />
             <AlertTitle>Cấp phát tự động</AlertTitle>
             <AlertDescription className="text-xs">
-              Tài khoản sẽ được thêm vào MikroTik Profile: <strong>{planConfig?.mikrotikProfile || '...'}</strong>
+              Tài khoản: <strong>{username}</strong> sẽ được kích hoạt với tốc độ {planConfig?.speed}.
             </AlertDescription>
           </Alert>
 
           <Button 
-            className="w-full h-14 font-bold text-lg" 
+            className="w-full h-14 font-bold text-lg bg-primary hover:bg-primary/90" 
             onClick={handlePaymentVerification}
             disabled={status === 'verifying' || isLoadingConfig}
           >
