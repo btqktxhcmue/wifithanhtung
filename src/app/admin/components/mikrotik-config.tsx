@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { testMikroTikConnection } from '@/actions/mikrotik';
 
@@ -15,12 +14,11 @@ export default function MikroTikConfig() {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
-  const [connectionType, setConnectionType] = useState('rest');
   
-  // State cho form cấu hình
+  // State cho form cấu hình, mặc định v7 REST API qua cổng 80
   const [config, setConfig] = useState({
     host: '192.168.88.1',
-    port: '443',
+    port: '80',
     username: 'admin',
     password: '',
   });
@@ -32,7 +30,7 @@ export default function MikroTikConfig() {
 
   const handleSave = () => {
     setIsSaving(true);
-    // Giả lập lưu cấu hình vào Firestore trong tương lai
+    // Giả lập lưu cấu hình vào Firestore
     setTimeout(() => {
       setIsSaving(false);
       toast({
@@ -48,7 +46,7 @@ export default function MikroTikConfig() {
     try {
       const result = await testMikroTikConnection({
         ...config,
-        connectionType
+        connectionType: 'rest' // Luôn sử dụng REST API cho v7
       });
 
       if (result.success) {
@@ -67,7 +65,7 @@ export default function MikroTikConfig() {
       toast({
         variant: "destructive",
         title: "Lỗi hệ thống",
-        description: "Đã xảy ra lỗi không mong muốn khi thực hiện Server Action.",
+        description: "Đã xảy ra lỗi không mong muốn khi thực hiện kết nối máy chủ.",
       });
     } finally {
       setIsTesting(false);
@@ -77,8 +75,8 @@ export default function MikroTikConfig() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div>
-        <h2 className="text-3xl font-bold font-headline">Cấu Hình Kết Nối MikroTik v7</h2>
-        <p className="text-muted-foreground">Quản lý thông tin kết nối an toàn qua Server-side để tránh lỗi CORS</p>
+        <h2 className="text-3xl font-bold font-headline">Cấu Hình MikroTik v7</h2>
+        <p className="text-muted-foreground">Thiết lập kết nối an toàn qua REST API của RouterOS v7</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -86,83 +84,67 @@ export default function MikroTikConfig() {
         <Card className="bg-card/40 border-white/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Cpu className="w-5 h-5 text-primary" /> RouterOS v7 API & REST
+              <Cpu className="w-5 h-5 text-primary" /> Thông tin RouterOS v7
             </CardTitle>
-            <CardDescription>Sử dụng REST API để có hiệu năng tốt nhất trên bản v7</CardDescription>
+            <CardDescription>Kết nối qua Server-side để bảo mật và tránh lỗi CORS</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Loại kết nối</Label>
-              <Select defaultValue="rest" onValueChange={(val) => {
-                setConnectionType(val);
-                setConfig(prev => ({ ...prev, port: val === 'rest' ? '443' : '8728' }));
-              }}>
-                <SelectTrigger className="bg-white/5 border-white/10">
-                  <SelectValue placeholder="Chọn loại kết nối" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="rest">REST API (Khuyên dùng cho v7 - Port 443)</SelectItem>
-                  <SelectItem value="api">API Truyền thống (Port 8728/8729)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="host">Địa chỉ IP / Domain</Label>
                 <div className="relative">
                   <Server className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input 
+                  <input 
                     id="host" 
                     value={config.host} 
                     onChange={handleInputChange}
-                    className="pl-10 bg-white/5 border-white/10" 
+                    className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 pl-10 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" 
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="port">Cổng kết nối</Label>
-                <Input 
+                <Label htmlFor="port">Cổng (REST API)</Label>
+                <input 
                   id="port" 
                   value={config.port} 
                   onChange={handleInputChange}
-                  className="bg-white/5 border-white/10" 
+                  className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" 
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="username">Tài khoản quản trị</Label>
+              <Label htmlFor="username">Tài khoản admin</Label>
               <div className="relative">
                 <Shield className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
+                <input 
                   id="username" 
                   value={config.username} 
                   onChange={handleInputChange}
-                  className="pl-10 bg-white/5 border-white/10" 
+                  className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 pl-10 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" 
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Mật khẩu</Label>
+              <Label htmlFor="password">Mật khẩu Router</Label>
               <div className="relative">
                 <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
+                <input 
                   id="password" 
                   type="password" 
-                  placeholder="Nhập mật khẩu router"
+                  placeholder="Nhập mật khẩu"
                   value={config.password} 
                   onChange={handleInputChange}
-                  className="pl-10 bg-white/5 border-white/10" 
+                  className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 pl-10 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" 
                 />
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-4">
               <div className="space-y-0.5">
-                <Label>Xác thực qua Server-side</Label>
-                <p className="text-xs text-muted-foreground">Tự động kích hoạt để bảo mật và tránh CORS</p>
+                <Label>Giao thức REST v7</Label>
+                <p className="text-xs text-muted-foreground">Luôn sử dụng REST API cho RouterOS v7</p>
               </div>
               <Switch checked={true} disabled />
             </div>
@@ -179,7 +161,7 @@ export default function MikroTikConfig() {
               ) : (
                 <RefreshCw className="w-4 h-4" />
               )}
-              {isTesting ? "Đang kết nối qua Server..." : "Kiểm Tra Kết Nối v7"}
+              {isTesting ? "Đang kết nối..." : "Kiểm Tra Kết Nối v7"}
             </Button>
           </CardFooter>
         </Card>
@@ -197,21 +179,21 @@ export default function MikroTikConfig() {
               <Label htmlFor="bank">Ngân hàng thụ hưởng</Label>
               <div className="relative">
                 <Landmark className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="bank" defaultValue="Vietcombank (VCB)" className="pl-10 bg-white/5 border-white/10" />
+                <input id="bank" defaultValue="Vietcombank (VCB)" className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 pl-10 text-sm ring-offset-background" />
               </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="account_no">Số tài khoản</Label>
               <div className="relative">
                 <CreditCard className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="account_no" defaultValue="123456789" className="pl-10 bg-white/5 border-white/10" />
+                <input id="account_no" defaultValue="123456789" className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 pl-10 text-sm ring-offset-background" />
               </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="account_name">Tên chủ tài khoản</Label>
               <div className="relative">
                 <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="account_name" defaultValue="WIFILINK MANAGER" className="pl-10 bg-white/5 border-white/10" />
+                <input id="account_name" defaultValue="WIFILINK MANAGER" className="flex h-10 w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 pl-10 text-sm ring-offset-background" />
               </div>
             </div>
             <div className="space-y-2 pt-2">
@@ -241,7 +223,7 @@ export default function MikroTikConfig() {
             <div>
               <h4 className="font-bold mb-1">Kiến trúc Server-side cho v7</h4>
               <p className="text-sm text-muted-foreground">
-                Để vượt qua chính sách CORS của trình duyệt, mọi yêu cầu tới MikroTik RouterOS v7 hiện được thực hiện thông qua <b>Next.js Server Actions</b>. Điều này giúp bảo vệ thông tin đăng nhập của bạn và đảm bảo khả năng tương thích 100% với REST API.
+                Mọi yêu cầu tới MikroTik RouterOS v7 hiện được thực hiện thông qua <b>Next.js Server Actions</b> để vượt qua CORS. Hệ thống sử dụng cổng 80 (HTTP) làm mặc định cho REST API.
               </p>
             </div>
           </div>

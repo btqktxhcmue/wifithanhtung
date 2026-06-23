@@ -17,11 +17,12 @@ export async function testMikroTikConnection(config: {
   if (connectionType !== 'rest') {
     return { 
       success: false, 
-      message: "Hiện tại hệ thống ưu tiên hỗ trợ REST API cho RouterOS v7 qua cổng 443/80." 
+      message: "Hiện tại hệ thống ưu tiên hỗ trợ REST API cho RouterOS v7." 
     };
   }
 
   // RouterOS v7 REST API endpoint để kiểm tra thông tin hệ thống
+  // Sử dụng https cho cổng 443, mặc định là http cho các cổng khác như 80
   const protocol = port === '443' ? 'https' : 'http';
   const url = `${protocol}://${host}:${port}/rest/system/identity`;
 
@@ -35,8 +36,6 @@ export async function testMikroTikConnection(config: {
         'Authorization': authHeader,
         'Content-Type': 'application/json',
       },
-      // Trong môi trường thực tế với self-signed cert, bạn có thể cần cấu hình httpsAgent
-      // Ở đây sử dụng fetch tiêu chuẩn của Next.js
       cache: 'no-store',
       signal: AbortSignal.timeout(5000), // Timeout sau 5 giây
     });
@@ -64,7 +63,7 @@ export async function testMikroTikConnection(config: {
     
     return { 
       success: false, 
-      message: `Không thể kết nối tới router: ${error.message}. Đảm bảo bạn đã bật REST API trong /ip/service.` 
+      message: `Không thể kết nối tới router: ${error.message}. Đảm bảo REST API đã được bật trong /ip/service (www hoặc www-ssl).` 
     };
   }
 }
