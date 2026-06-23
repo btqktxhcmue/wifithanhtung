@@ -1,0 +1,211 @@
+
+"use client";
+
+import { useState, useEffect } from 'react';
+import { User, Settings, Globe, Megaphone, Save, Loader2, Key } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { updateProfile } from 'firebase/auth';
+
+export default function SystemSettings() {
+  const { toast } = useToast();
+  const { db } = useFirestore();
+  const { user } = useUser();
+  
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isSavingSystem, setIsSavingSystem] = useState(false);
+
+  // Profile State
+  const [profileForm, setProfileForm] = useState({
+    displayName: '',
+    email: '',
+  });
+
+  // System Config State
+  const [systemForm, setSystemForm] = useState({
+    siteName: 'WiFiLink Hotspot',
+    welcomeMessage: 'Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi!',
+    redirectUrl: 'https://google.com',
+  });
+
+  useEffect(() => {
+    if (user) {
+      setProfileForm({
+        displayName: user.displayName || '',
+        email: user.email || '',
+      });
+    }
+
+    if (!db || !user) return;
+
+    // Load System Config
+    const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
+    getDoc(systemRef).then(snap => {
+      if (snap.exists()) {
+        setSystemForm(snap.data() as any);
+      }
+    });
+  }, [db, user]);
+
+  const handleSaveProfile = async () => {
+    if (!user) return;
+    setIsSavingProfile(true);
+    try {
+      await updateProfile(user, { displayName: profileForm.displayName });
+      
+      // Update in Firestore as well for consistency
+      if (db) {
+        const adminRef = doc(db, 'admins', user.uid);
+        await setDoc(adminRef, { 
+          displayName: profileForm.displayName,
+          updatedAt: serverTimestamp() 
+        }, { merge: true });
+      }
+      
+      toast({ title: "Thành công", description: "Đã cập nhật hồ sơ cá nhân." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể cập nhật hồ sơ." });
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+
+  const handleSaveSystem = async () => {
+    if (!db || !user) return;
+    setIsSavingSystem(true);
+    
+    const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
+    const data = { ...systemForm, updatedAt: serverTimestamp() };
+    
+    setDoc(systemRef, data, { merge: true })
+      .then(() => {
+        toast({ title: "Thành công", description: "Đã cập nhật cấu hình hệ thống." });
+      })
+      .catch(async (serverError) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: systemRef.path,
+          operation: 'write',
+          requestResourceData: data,
+        }));
+      })
+      .finally(() => setIsSavingSystem(false));
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
+      <div>
+        <h2 className="text-3xl font-bold font-headline">Cài Đặt Hệ Thống</h2>
+        <p className="text-muted-foreground">Quản lý hồ sơ cá nhân và các thiết lập Hotspot chung</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Profile Settings */}
+        <Card className="bg-card/40 border-white/5 h-fit">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="w-5 h-5 text-primary" /> Hồ Sơ Quản Trị
+            </CardTitle>
+            <CardDescription>Thông tin hiển thị trên bảng điều khiển</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="displayName">Tên hiển thị</Label>
+              <Input 
+                id="displayName" 
+                value={profileForm.displayName} 
+                onChange={(e) => setProfileForm({...profileForm, displayName: e.target.value})}
+                className="bg-white/5 border-white/10" 
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email (Chỉ đọc)</Label>
+              <Input 
+                id="email" 
+                value={profileForm.email} 
+                disabled
+                className="bg-white/5 border-white/10 opacity-50" 
+              />
+            </div>
+          </CardContent>
+          <CardFooter>
+            <Button className="w-full gap-2" onClick={handleSaveProfile} disabled={isSavingProfile}>
+              {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Lưu Hồ Sơ
+            </Button>
+          </CardFooter>
+        </Card>
+
+        {/* Global Hotspot Settings */}
+        <Card className="bg-card/40 border-white/5 h-fit">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings className="w-5 h-5 text-accent" /> Cấu Hình Hotspot Chung
+            </CardTitle>
+            <CardDescription>Các thiết lập áp dụng cho toàn bộ các địa điểm</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="siteName">Tên Thương Hiệu (Site Name)</Label>
+              <div className="relative">
+                <Globe className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  id="siteName" 
+                  value={systemForm.siteName} 
+                  onChange={(e) => setSystemForm({...systemForm, siteName: e.target.value})}
+                  className="pl-10 bg-white/5 border-white/10" 
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="welcomeMessage">Lời chào khách hàng</Label>
+              <div className="relative">
+                <Megaphone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  id="welcomeMessage" 
+                  value={systemForm.welcomeMessage} 
+                  onChange={(e) => setSystemForm({...systemForm, welcomeMessage: e.target.value})}
+                  className="pl-10 bg-white/5 border-white/10" 
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="redirectUrl">Trang chuyển hướng sau khi đăng nhập</Label>
+              <div className="relative">
+                <Globe className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  id="redirectUrl" 
+                  value={systemForm.redirectUrl} 
+                  onChange={(e) => setSystemForm({...systemForm, redirectUrl: e.target.value})}
+                  className="pl-10 bg-white/5 border-white/10" 
+                  placeholder="https://google.com"
+                />
+              </div>
+            </div>
+          </CardContent>
+          <CardFooter>
+            <Button className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" onClick={handleSaveSystem} disabled={isSavingSystem}>
+              {isSavingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Lưu Cấu Hình Hệ Thống
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+
+      <Card className="bg-white/5 border-dashed border-white/10">
+        <CardHeader>
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Key className="w-4 h-4 text-muted-foreground" /> Quyền Truy Cập API
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Các khóa API dùng cho việc tích hợp tự động hóa từ bên thứ ba (Webhooks, Monitoring). Hiện tại các khóa này đang được quản lý nội bộ bởi WiFiLink Pro.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    </div>
+  );
+}

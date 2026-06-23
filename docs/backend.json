@@ -6,18 +6,11 @@
       "description": "Thông tin chi tiết của quản trị viên hệ thống",
       "type": "object",
       "properties": {
-        "email": {
-          "type": "string",
-          "format": "email"
-        },
-        "role": {
-          "type": "string",
-          "enum": ["admin", "superadmin"]
-        },
-        "lastLogin": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "superadmin"] },
+        "photoURL": { "type": "string" },
+        "lastLogin": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "role"]
     },
@@ -46,6 +39,17 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]
+    },
+    "SystemConfig": {
+      "title": "System Configuration",
+      "description": "Cấu hình chung cho hệ thống Hotspot",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string" },
+        "welcomeMessage": { "type": "string" },
+        "redirectUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
     },
     "PlanConfig": {
       "title": "Hotspot Plan",
@@ -111,6 +115,10 @@
     "/admins/{userId}/settings/payment": {
       "schema": "PaymentConfig",
       "description": "Cấu hình thanh toán VietQR của admin"
+    },
+    "/admins/{userId}/settings/system": {
+      "schema": "SystemConfig",
+      "description": "Cấu hình hệ thống Hotspot của admin"
     },
     "/admins/{userId}/hotspot_users/{id}": {
       "schema": "HotspotUser",

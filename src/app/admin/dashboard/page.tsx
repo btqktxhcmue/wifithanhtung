@@ -31,6 +31,7 @@ import RouterAssistant from '@/app/admin/components/router-assistant';
 import PlanManagement from '@/app/admin/components/plan-management';
 import UserManagement from '@/app/admin/components/user-management';
 import TransactionHistory from '@/app/admin/components/transaction-history';
+import SystemSettings from '@/app/admin/components/system-settings';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot } from 'firebase/firestore';
@@ -278,16 +279,7 @@ export default function AdminDashboard() {
           {activeTab === 'mikrotik' && <MikroTikConfig />}
           {activeTab === 'assistant' && <RouterAssistant />}
           {activeTab === 'plans' && <PlanManagement />}
-          
-          {['settings'].includes(activeTab) && (
-            <div className="flex flex-col items-center justify-center h-[60vh] text-center">
-              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                <Settings className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-xl font-bold font-headline">Cài đặt nâng cao</h3>
-              <p className="text-muted-foreground">Các tùy chọn cấu hình hệ thống chuyên sâu sẽ sớm được cập nhật.</p>
-            </div>
-          )}
+          {activeTab === 'settings' && <SystemSettings />}
         </div>
       </main>
     </div>
