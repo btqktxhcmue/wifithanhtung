@@ -2,38 +2,58 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Quy tắc chung cho cấu hình công khai (khách hàng có thể đọc thông tin cơ bản)
-    match /admins/{userId}/routers/{routerId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
     
-    match /admins/{userId}/plans/{planId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    match /admins/{userId}/settings/payment {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+    // Hàm kiểm tra chủ sở hữu
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    match /admins/{userId}/settings/system {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Quy tắc bảo mật cho dữ liệu quản trị
-    match /admins/{userId}/hotspot_users/{id} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    match /admins/{userId}/transactions/{id} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
+    // Quy tắc cho các bộ sưu tập con của admin
     match /admins/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isOwner(userId);
+
+      match /routers/{routerId} {
+        allow read: if true;
+        allow write: if isOwner(userId);
+      }
+      
+      match /plans/{planId} {
+        allow read: if true;
+        allow write: if isOwner(userId);
+      }
+      
+      match /settings/payment {
+        allow read: if true;
+        allow write: if isOwner(userId);
+      }
+
+      match /settings/system {
+        allow read: if true;
+        allow write: if isOwner(userId);
+      }
+
+      match /hotspot_users/{id} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      match /transactions/{id} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Hỗ trợ truy vấn Collection Group cho dữ liệu công khai
+    match /{path=**}/routers/{routerId} {
+      allow read: if true;
+    }
+    match /{path=**}/plans/{planId} {
+      allow read: if true;
+    }
+    // Cho phép đọc các tài liệu cấu hình cụ thể ở bất kỳ cấp độ nào nếu cần
+    match /{path=**}/settings/payment {
+      allow read: if true;
+    }
+    match /{path=**}/settings/system {
+      allow read: if true;
     }
   }
 }

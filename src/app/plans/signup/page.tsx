@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useFirestore } from '@/firebase';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collectionGroup, getDocs } from 'firebase/firestore';
 
 export default function SignupPage() {
@@ -33,7 +33,7 @@ export default function SignupPage() {
     async function fetchData() {
       if (!db) return;
       try {
-        // Lấy danh sách router
+        // Lấy danh sách router qua collectionGroup
         const routerSnapshot = await getDocs(collectionGroup(db, 'routers'));
         const routerList = routerSnapshot.docs.map(doc => {
           const pathParts = doc.ref.path.split('/');
@@ -43,14 +43,19 @@ export default function SignupPage() {
         setRouters(routerList);
         if (routerList.length > 0) setSelectedRouterId(routerList[0].id);
 
-        // Lấy danh sách gói cước
+        // Lấy danh sách gói cước qua collectionGroup
         const planSnapshot = await getDocs(collectionGroup(db, 'plans'));
         const planList = planSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setPlans(planList);
         if (!selectedPlanId && planList.length > 0) setSelectedPlanId(planList[0].id);
 
-      } catch (error) {
-        console.error("Lỗi lấy dữ liệu:", error);
+      } catch (error: any) {
+        if (error.code === 'permission-denied') {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: 'collectionGroup/routers-plans',
+            operation: 'list',
+          }));
+        }
       } finally {
         setIsFetchingData(false);
       }

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { useFirestore } from '@/firebase';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collectionGroup, getDocs } from 'firebase/firestore';
 
 export default function LandingPage() {
@@ -21,15 +21,20 @@ export default function LandingPage() {
     async function fetchPlans() {
       if (!db) return;
       try {
-        // Lấy tất cả gói cước từ các admin. Trong thực tế có thể lọc theo siteId hoặc domain
-        const querySnapshot = await getDocs(collectionGroup(db, 'plans'));
+        const plansQuery = collectionGroup(db, 'plans');
+        const querySnapshot = await getDocs(plansQuery);
         const planList = querySnapshot.docs.map(doc => ({
           id: doc.id,
           ...doc.data()
         }));
         setPlans(planList);
-      } catch (error) {
-        console.error("Lỗi lấy gói cước:", error);
+      } catch (error: any) {
+        if (error.code === 'permission-denied') {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: 'collectionGroup/plans',
+            operation: 'list',
+          }));
+        }
       } finally {
         setIsLoadingPlans(false);
       }
