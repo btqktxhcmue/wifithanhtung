@@ -18,13 +18,16 @@ import {
   TrendingUp,
   Cpu,
   Zap,
-  Package
+  Package,
+  Menu,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import Link from 'next/link';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
 import RouterAssistant from '@/app/admin/components/router-assistant';
@@ -42,6 +45,7 @@ export default function AdminDashboard() {
   const { db } = useFirestore();
   const { user, loading } = useUser();
   const [activeTab, setActiveTab] = useState('overview');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   // Real-time stats
   const [stats, setStats] = useState({
@@ -60,7 +64,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!db || !user) return;
 
-    // Listen for users
     const usersRef = collection(db, 'admins', user.uid, 'hotspot_users');
     const unsubUsers = onSnapshot(usersRef, (snapshot) => {
       const all = snapshot.docs.map(d => d.data());
@@ -71,7 +74,6 @@ export default function AdminDashboard() {
       }));
     });
 
-    // Listen for transactions
     const txRef = collection(db, 'admins', user.uid, 'transactions');
     const unsubTx = onSnapshot(txRef, (snapshot) => {
       const all = snapshot.docs.map(d => d.data());
@@ -95,14 +97,6 @@ export default function AdminDashboard() {
     router.push('/admin/login');
   };
 
-  if (loading || !user) {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
   const navItems = [
     { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
     { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
@@ -113,59 +107,91 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
   ];
 
+  if (loading || !user) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="p-6">
+        <div className="flex items-center gap-2 mb-8">
+          <div className="p-1.5 bg-primary/20 rounded-lg">
+            <Activity className="w-5 h-5 text-primary" />
+          </div>
+          <span className="text-lg font-bold font-headline">WiFiLink <span className="text-accent">Pro</span></span>
+        </div>
+
+        <nav className="space-y-1">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => {
+                setActiveTab(item.id);
+                setIsMobileMenuOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                activeTab === item.id 
+                ? 'bg-primary text-primary-foreground font-semibold' 
+                : 'text-muted-foreground hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <item.icon className="w-4 h-4" />
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <div className="mt-auto p-6 border-t border-white/5">
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-400" onClick={handleLogout}>
+          <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-white/5 bg-card/50 flex flex-col">
-        <div className="p-6">
-          <div className="flex items-center gap-2 mb-8">
-            <div className="p-1.5 bg-primary/20 rounded-lg">
-              <Activity className="w-5 h-5 text-primary" />
-            </div>
-            <span className="text-lg font-bold font-headline">WiFiLink <span className="text-accent">Pro</span></span>
-          </div>
-
-          <nav className="space-y-1">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
-                  activeTab === item.id 
-                  ? 'bg-primary text-primary-foreground font-semibold' 
-                  : 'text-muted-foreground hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                <item.icon className="w-4 h-4" />
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="mt-auto p-6 border-t border-white/5">
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-400" onClick={handleLogout}>
-            <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
-          </Button>
-        </div>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 border-r border-white/5 bg-card/50 flex-col">
+        <SidebarContent />
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Topbar */}
-        <header className="h-16 border-b border-white/5 flex items-center justify-between px-8 bg-card/20 backdrop-blur-sm">
-          <div className="relative w-96">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Tìm kiếm nhanh..." className="pl-10 bg-white/5 border-none h-10" />
-          </div>
+        <header className="h-16 border-b border-white/5 flex items-center justify-between px-4 lg:px-8 bg-card/20 backdrop-blur-sm">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="relative">
+            {/* Mobile Menu Trigger */}
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="lg:hidden">
+                  <Menu className="w-6 h-6" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="p-0 w-64 bg-card border-r-white/5">
+                <SidebarContent />
+              </SheetContent>
+            </Sheet>
+            
+            <div className="hidden md:relative md:block md:w-96">
+              <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Input placeholder="Tìm kiếm nhanh..." className="pl-10 bg-white/5 border-none h-10" />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 lg:gap-4">
+            <Button variant="ghost" size="icon" className="relative hidden sm:flex">
               <Bell className="w-5 h-5 text-muted-foreground" />
               <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-accent rounded-full border-2 border-background" />
             </Button>
-            <div className="h-8 w-px bg-white/10" />
-            <div className="flex items-center gap-3">
-              <div className="text-right">
+            <div className="hidden sm:block h-8 w-px bg-white/10" />
+            <div className="flex items-center gap-2 lg:gap-3">
+              <div className="text-right hidden sm:block">
                 <p className="text-xs font-semibold">{user.displayName || 'Quản trị viên'}</p>
                 <p className="text-[10px] text-muted-foreground">{user.email}</p>
               </div>
@@ -181,18 +207,18 @@ export default function AdminDashboard() {
         </header>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto p-4 lg:p-8 custom-scrollbar">
           {activeTab === 'overview' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+            <div className="space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="flex justify-between items-end">
                 <div>
-                  <h2 className="text-3xl font-bold font-headline">Tổng quan</h2>
-                  <p className="text-muted-foreground">Trạng thái thời gian thực của mạng hotspot</p>
+                  <h2 className="text-2xl lg:text-3xl font-bold font-headline">Tổng quan</h2>
+                  <p className="text-muted-foreground text-sm">Trạng thái thời gian thực của mạng hotspot</p>
                 </div>
               </div>
 
               {/* Stats Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {[
                   { label: 'Doanh Thu', value: `${stats.revenue.toLocaleString()}đ`, change: 'Cập nhật tức thì', icon: CreditCard, color: 'text-green-400' },
                   { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Trên tổng ${stats.totalUsers}`, icon: Users, color: 'text-primary' },
@@ -200,21 +226,21 @@ export default function AdminDashboard() {
                   { label: 'Trạng thái Router', value: 'Trực tuyến', change: 'Mọi thứ ổn định', icon: Activity, color: 'text-accent' },
                 ].map((stat, idx) => (
                   <Card key={idx} className="bg-card/40 border-white/5">
-                    <CardContent className="p-6">
+                    <CardContent className="p-4 lg:p-6">
                       <div className="flex justify-between items-start mb-4">
                         <div className={`p-2 rounded-lg bg-white/5 ${stat.color}`}>
                           <stat.icon className="w-5 h-5" />
                         </div>
-                        <Badge variant="outline" className="text-[10px] border-white/10">{stat.change}</Badge>
+                        <Badge variant="outline" className="text-[9px] lg:text-[10px] border-white/10">{stat.change}</Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground">{stat.label}</p>
-                      <h3 className="text-2xl font-bold mt-1 font-headline">{stat.value}</h3>
+                      <p className="text-xs lg:text-sm text-muted-foreground">{stat.label}</p>
+                      <h3 className="text-xl lg:text-2xl font-bold mt-1 font-headline">{stat.value}</h3>
                     </CardContent>
                   </Card>
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                 {/* Network Health */}
                 <Card className="lg:col-span-2 bg-card/40 border-white/5">
                   <CardHeader>
@@ -241,11 +267,11 @@ export default function AdminDashboard() {
                         <div className="p-2 bg-accent/20 rounded-lg">
                           <Zap className="w-4 h-4 text-accent" />
                         </div>
-                        <div>
-                          <p className="text-xs font-bold">VietQR Webhook: Hoạt động</p>
-                          <p className="text-[10px] text-muted-foreground">Lắng nghe thông báo thanh toán thời gian thực</p>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold truncate">VietQR Webhook: Hoạt động</p>
+                          <p className="text-[10px] text-muted-foreground truncate">Lắng nghe thông báo thanh toán thời gian thực</p>
                         </div>
-                        <ArrowUpRight className="ml-auto w-4 h-4 text-accent" />
+                        <ArrowUpRight className="flex-shrink-0 w-4 h-4 text-accent" />
                       </div>
                     </div>
                   </CardContent>
