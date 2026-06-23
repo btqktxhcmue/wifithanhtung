@@ -1,16 +1,14 @@
-
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
-import { Cpu, Server, Shield, Key, Landmark, User, CreditCard, Save, RefreshCw, Globe, Loader2, Plus, Trash2, Edit3 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { testMikroTikConnection } from '@/actions/mikrotik';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function MikroTikConfig() {
@@ -47,11 +45,21 @@ export default function MikroTikConfig() {
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const q = query(routersRef, orderBy('createdAt', 'desc'));
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setRouters(docs);
-      setIsLoadingRouters(false);
-    });
+    const unsubscribe = onSnapshot(
+      q, 
+      (snapshot) => {
+        const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setRouters(docs);
+        setIsLoadingRouters(false);
+      },
+      async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: routersRef.path,
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      }
+    );
 
     return () => unsubscribe();
   }, [db, user]);
@@ -61,11 +69,19 @@ export default function MikroTikConfig() {
     if (!db || !user) return;
 
     const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
-    getDoc(paymentRef).then(docSnap => {
-      if (docSnap.exists()) {
-        setPaymentForm(docSnap.data() as any);
-      }
-    });
+    getDoc(paymentRef)
+      .then(docSnap => {
+        if (docSnap.exists()) {
+          setPaymentForm(docSnap.data() as any);
+        }
+      })
+      .catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: paymentRef.path,
+          operation: 'get',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
   }, [db, user]);
 
   const handleRouterInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -82,61 +98,68 @@ export default function MikroTikConfig() {
     if (!db || !user) return;
     setIsSaving(true);
     
-    try {
-      const routerId = routerForm.id || doc(collection(db, 'unused')).id;
-      const routerRef = doc(db, 'admins', user.uid, 'routers', routerId);
-      
-      await setDoc(routerRef, {
-        ...routerForm,
-        id: routerId,
-        createdAt: routerForm.id ? undefined : serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
-
-      toast({
-        title: "Thành công",
-        description: `Đã lưu cấu hình router ${routerForm.name}.`,
-      });
-      
-      // Reset form if it was a new router
-      if (!routerForm.id) {
-        setRouterForm({
-          id: '',
-          name: 'Router Mới',
-          host: '192.168.88.1',
-          port: '80',
-          username: 'admin',
-          password: '',
+    const routerId = routerForm.id || doc(collection(db, 'unused')).id;
+    const routerRef = doc(db, 'admins', user.uid, 'routers', routerId);
+    const data = {
+      ...routerForm,
+      id: routerId,
+      createdAt: routerForm.id ? undefined : serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    
+    setDoc(routerRef, data, { merge: true })
+      .then(() => {
+        toast({ title: "Thành công", description: `Đã lưu cấu hình router ${routerForm.name}.` });
+        if (!routerForm.id) {
+          setRouterForm({ id: '', name: 'Router Mới', host: '192.168.88.1', port: '80', username: 'admin', password: '' });
+        }
+      })
+      .catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: routerRef.path,
+          operation: 'write',
+          requestResourceData: data,
         });
-      }
-    } catch (error) {
-      toast({ variant: "destructive", title: "Lỗi", description: "Không thể lưu cấu hình router." });
-    } finally {
-      setIsSaving(false);
-    }
+        errorEmitter.emit('permission-error', permissionError);
+      })
+      .finally(() => setIsSaving(false));
   };
 
   const handleDeleteRouter = async (id: string) => {
     if (!db || !user || !confirm('Bạn có chắc chắn muốn xóa router này?')) return;
-    await deleteDoc(doc(db, 'admins', user.uid, 'routers', id));
-    toast({ title: "Đã xóa", description: "Router đã được gỡ khỏi danh sách." });
+    const routerRef = doc(db, 'admins', user.uid, 'routers', id);
+    deleteDoc(routerRef)
+      .then(() => {
+        toast({ title: "Đã xóa", description: "Router đã được gỡ khỏi danh sách." });
+      })
+      .catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: routerRef.path,
+          operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   const handleSavePayment = async () => {
     if (!db || !user) return;
     setIsSaving(true);
-    try {
-      const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
-      await setDoc(paymentRef, {
-        ...paymentForm,
-        updatedAt: serverTimestamp(),
-      });
-      toast({ title: "Thành công", description: "Đã cập nhật cấu hình VietQR." });
-    } catch (error) {
-      toast({ variant: "destructive", title: "Lỗi", description: "Không thể lưu cấu hình thanh toán." });
-    } finally {
-      setIsSaving(false);
-    }
+    const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
+    const data = { ...paymentForm, updatedAt: serverTimestamp() };
+    
+    setDoc(paymentRef, data)
+      .then(() => {
+        toast({ title: "Thành công", description: "Đã cập nhật cấu hình VietQR." });
+      })
+      .catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: paymentRef.path,
+          operation: 'write',
+          requestResourceData: data,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      })
+      .finally(() => setIsSaving(false));
   };
 
   const handleTestConnection = async (routerData = routerForm) => {
