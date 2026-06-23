@@ -8,4 +8,6 @@ export type ImagePlaceholder = {
 };
 
 // Đảm bảo PlaceHolderImages luôn là một mảng để tránh lỗi .find() trên đối tượng undefined
-export const PlaceHolderImages: ImagePlaceholder[] = data?.placeholderImages || [];
+export const PlaceHolderImages: ImagePlaceholder[] = Array.isArray(data?.placeholderImages) 
+  ? data.placeholderImages 
+  : [];

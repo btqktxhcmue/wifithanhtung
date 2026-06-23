@@ -40,11 +40,11 @@ const PLANS = [
 ];
 
 export default function LandingPage() {
-  // Sử dụng optional chaining và fallback an toàn cho mảng PlaceHolderImages
-  const heroImage = (PlaceHolderImages || []).find(img => img.id === 'hero-wifi') || {
+  const images = Array.isArray(PlaceHolderImages) ? PlaceHolderImages : [];
+  const heroImage = images.find(img => img.id === 'hero-wifi') || {
     imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
-    description: 'Wi-Fi Link',
-    imageHint: 'wifi'
+    description: 'WiFiLink Connection',
+    imageHint: 'wifi router'
   };
 
   return (

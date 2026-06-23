@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -124,7 +123,9 @@ export default function AdminDashboard() {
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent overflow-hidden">
                 {user.photoURL ? (
                   <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
-                ) : null}
+                ) : (
+                   <div className="w-full h-full flex items-center justify-center bg-secondary text-[10px] font-bold">AD</div>
+                )}
               </div>
             </div>
           </div>
