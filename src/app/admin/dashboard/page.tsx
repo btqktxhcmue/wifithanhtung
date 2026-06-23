@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -31,12 +32,12 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
 
   const navItems = [
-    { id: 'overview', icon: LayoutDashboard, label: 'Dashboard' },
-    { id: 'users', icon: Users, label: 'Hotspot Users' },
-    { id: 'payments', icon: CreditCard, label: 'Transactions' },
-    { id: 'mikrotik', icon: Cpu, label: 'MikroTik Config' },
-    { id: 'assistant', icon: MessageSquareCode, label: 'AI Assistant' },
-    { id: 'settings', icon: Settings, label: 'System Settings' },
+    { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
+    { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
+    { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
+    { id: 'mikrotik', icon: Cpu, label: 'Cấu hình MikroTik' },
+    { id: 'assistant', icon: MessageSquareCode, label: 'Trợ lý AI' },
+    { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
   ];
 
   return (
@@ -72,7 +73,7 @@ export default function AdminDashboard() {
         <div className="mt-auto p-6 border-t border-white/5">
           <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-400" asChild>
             <Link href="/admin/login">
-              <LogOut className="w-4 h-4 mr-3" /> Logout
+              <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
             </Link>
           </Button>
         </div>
@@ -84,7 +85,7 @@ export default function AdminDashboard() {
         <header className="h-16 border-b border-white/5 flex items-center justify-between px-8 bg-card/20 backdrop-blur-sm">
           <div className="relative w-96">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search users, transactions..." className="pl-10 bg-white/5 border-none h-10" />
+            <Input placeholder="Tìm kiếm người dùng, giao dịch..." className="pl-10 bg-white/5 border-none h-10" />
           </div>
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" className="relative">
@@ -94,8 +95,8 @@ export default function AdminDashboard() {
             <div className="h-8 w-px bg-white/10" />
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <p className="text-xs font-semibold">Admin User</p>
-                <p className="text-[10px] text-muted-foreground">System Owner</p>
+                <p className="text-xs font-semibold">Quản trị viên</p>
+                <p className="text-[10px] text-muted-foreground">Chủ sở hữu hệ thống</p>
               </div>
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent" />
             </div>
@@ -108,21 +109,21 @@ export default function AdminDashboard() {
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="flex justify-between items-end">
                 <div>
-                  <h2 className="text-3xl font-bold font-headline">Dashboard Overview</h2>
-                  <p className="text-muted-foreground">Real-time status of your hotspot network</p>
+                  <h2 className="text-3xl font-bold font-headline">Tổng quan Bảng điều khiển</h2>
+                  <p className="text-muted-foreground">Trạng thái thời gian thực của mạng hotspot</p>
                 </div>
                 <Button className="gap-2">
-                  <Plus className="w-4 h-4" /> Add Hotspot User
+                  <Plus className="w-4 h-4" /> Thêm người dùng
                 </Button>
               </div>
 
               {/* Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                  { label: 'Total Revenue', value: '12,450,000đ', change: '+12.5%', icon: CreditCard, color: 'text-green-400' },
-                  { label: 'Active Sessions', value: '1,284', change: '+8.2%', icon: Users, color: 'text-primary' },
-                  { label: 'Router Load', value: '24%', change: 'Normal', icon: Activity, color: 'text-accent' },
-                  { label: 'Pending Orders', value: '12', change: '-4', icon: TrendingUp, color: 'text-orange-400' },
+                  { label: 'Tổng Doanh Thu', value: '12.450.000đ', change: '+12.5%', icon: CreditCard, color: 'text-green-400' },
+                  { label: 'Phiên Đang Hoạt Động', value: '1.284', change: '+8.2%', icon: Users, color: 'text-primary' },
+                  { label: 'Tải Router', value: '24%', change: 'Bình thường', icon: Activity, color: 'text-accent' },
+                  { label: 'Đơn Chờ Xử Lý', value: '12', change: '-4', icon: TrendingUp, color: 'text-orange-400' },
                 ].map((stat, idx) => (
                   <Card key={idx} className="bg-card/40 border-white/5">
                     <CardContent className="p-6">
@@ -144,17 +145,17 @@ export default function AdminDashboard() {
                 <Card className="lg:col-span-2 bg-card/40 border-white/5">
                   <CardHeader>
                     <div className="flex justify-between items-center">
-                      <CardTitle className="text-lg">Recent Hotspot Registrations</CardTitle>
-                      <Button variant="ghost" size="sm" className="text-xs">View All</Button>
+                      <CardTitle className="text-lg">Đăng Ký Gần Đây</CardTitle>
+                      <Button variant="ghost" size="sm" className="text-xs">Xem tất cả</Button>
                     </div>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-6">
                       {[
-                        { name: 'Nguyễn Văn A', plan: 'Weekly Elite', time: '2 mins ago', status: 'Success' },
-                        { name: 'Trần Thị B', plan: 'Daily Pass', time: '15 mins ago', status: 'Success' },
-                        { name: 'Lê Văn C', plan: 'Monthly Pro', time: '1 hour ago', status: 'Pending' },
-                        { name: 'Phạm Minh D', plan: 'Weekly Elite', time: '3 hours ago', status: 'Success' },
+                        { name: 'Nguyễn Văn A', plan: 'Gói Tuần', time: '2 phút trước', status: 'Thành công' },
+                        { name: 'Trần Thị B', plan: 'Gói Ngày', time: '15 phút trước', status: 'Thành công' },
+                        { name: 'Lê Văn C', plan: 'Gói Tháng', time: '1 giờ trước', status: 'Đang chờ' },
+                        { name: 'Phạm Minh D', plan: 'Gói Tuần', time: '3 giờ trước', status: 'Thành công' },
                       ].map((item, idx) => (
                         <div key={idx} className="flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-colors border border-transparent hover:border-white/5">
                           <div className="flex items-center gap-4">
@@ -166,7 +167,7 @@ export default function AdminDashboard() {
                               <p className="text-xs text-muted-foreground">{item.plan} • {item.time}</p>
                             </div>
                           </div>
-                          <Badge className={item.status === 'Success' ? 'bg-green-500/20 text-green-400 border-green-500/20' : 'bg-orange-500/20 text-orange-400 border-orange-500/20'}>
+                          <Badge className={item.status === 'Thành công' ? 'bg-green-500/20 text-green-400 border-green-500/20' : 'bg-orange-500/20 text-orange-400 border-orange-500/20'}>
                             {item.status}
                           </Badge>
                         </div>
@@ -178,27 +179,27 @@ export default function AdminDashboard() {
                 {/* Network Health */}
                 <Card className="bg-card/40 border-white/5">
                   <CardHeader>
-                    <CardTitle className="text-lg">Network Health</CardTitle>
-                    <CardDescription>Real-time router diagnostics</CardDescription>
+                    <CardTitle className="text-lg">Sức Khỏe Hệ Thống</CardTitle>
+                    <CardDescription>Chẩn đoán router thời gian thực</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">CPU Usage</span>
+                        <span className="text-muted-foreground">Sử dụng CPU</span>
                         <span>42%</span>
                       </div>
                       <Progress value={42} className="h-1.5" />
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Memory Available</span>
+                        <span className="text-muted-foreground">Bộ nhớ khả dụng</span>
                         <span>86%</span>
                       </div>
                       <Progress value={86} className="h-1.5 bg-accent/10" />
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Storage</span>
+                        <span className="text-muted-foreground">Lưu trữ</span>
                         <span>12%</span>
                       </div>
                       <Progress value={12} className="h-1.5 bg-primary/10" />
@@ -210,8 +211,8 @@ export default function AdminDashboard() {
                           <Zap className="w-4 h-4 text-accent" />
                         </div>
                         <div>
-                          <p className="text-xs font-bold">API Status: Online</p>
-                          <p className="text-[10px] text-muted-foreground">Last checked 3s ago</p>
+                          <p className="text-xs font-bold">Trạng thái API: Trực tuyến</p>
+                          <p className="text-[10px] text-muted-foreground">Kiểm tra lần cuối 3 giây trước</p>
                         </div>
                         <ArrowUpRight className="ml-auto w-4 h-4 text-accent" />
                       </div>
@@ -230,8 +231,8 @@ export default function AdminDashboard() {
               <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
                 <Settings className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-bold font-headline">Section Under Construction</h3>
-              <p className="text-muted-foreground">This module is part of the v2.0 roadmap.</p>
+              <h3 className="text-xl font-bold font-headline">Phần này đang được xây dựng</h3>
+              <p className="text-muted-foreground">Mô-đun này nằm trong lộ trình cập nhật phiên bản 2.0.</p>
             </div>
           )}
         </div>

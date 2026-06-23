@@ -17,7 +17,7 @@ export default function AdminLoginPage() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate Firebase Auth
+    // Giả lập xác thực
     setTimeout(() => {
       setIsLoading(false);
       router.push('/admin/dashboard');
@@ -29,7 +29,7 @@ export default function AdminLoginPage() {
       <div className="absolute top-8 left-8">
         <Button variant="ghost" asChild>
           <Link href="/" className="flex items-center gap-2">
-            <ChevronLeft className="w-4 h-4" /> Back to Home
+            <ChevronLeft className="w-4 h-4" /> Quay lại Trang chủ
           </Link>
         </Button>
       </div>
@@ -40,20 +40,20 @@ export default function AdminLoginPage() {
             <Wifi className="w-8 h-8 text-primary" />
           </div>
           <h1 className="text-3xl font-bold font-headline">WiFiLink <span className="text-accent">Manager</span></h1>
-          <p className="text-muted-foreground">Administrator Access Console</p>
+          <p className="text-muted-foreground">Bảng Điều Khiển Quản Trị</p>
         </div>
 
         <Card className="bg-card/60 border-white/5 backdrop-blur-xl">
           <CardHeader>
             <CardTitle className="text-xl font-bold font-headline flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-primary" /> Security Login
+              <ShieldCheck className="w-5 h-5 text-primary" /> Đăng Nhập Bảo Mật
             </CardTitle>
-            <CardDescription>Enter your administrator credentials to continue</CardDescription>
+            <CardDescription>Nhập thông tin quản trị viên để tiếp tục</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Admin Email</Label>
+                <Label htmlFor="email">Email Quản Trị</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input id="email" type="email" placeholder="admin@wifilink.net" className="pl-10 h-11" required />
@@ -61,8 +61,8 @@ export default function AdminLoginPage() {
               </div>
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <Label htmlFor="password">Security Key</Label>
-                  <Link href="#" className="text-xs text-primary hover:underline">Forgot access?</Link>
+                  <Label htmlFor="password">Mã Bảo Mật</Label>
+                  <Link href="#" className="text-xs text-primary hover:underline">Quên truy cập?</Link>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
@@ -70,13 +70,13 @@ export default function AdminLoginPage() {
                 </div>
               </div>
               <Button type="submit" className="w-full h-11 mt-2 font-semibold" disabled={isLoading}>
-                {isLoading ? "Authenticating..." : "Access Dashboard"}
+                {isLoading ? "Đang xác thực..." : "Vào Bảng Điều Khiển"}
               </Button>
             </form>
           </CardContent>
           <CardFooter className="text-center text-xs text-muted-foreground">
-            This system is for authorized personnel only. 
-            All access is logged and monitored.
+            Hệ thống này chỉ dành cho nhân viên có thẩm quyền. 
+            Mọi truy cập đều được ghi nhật ký và giám sát.
           </CardFooter>
         </Card>
       </div>

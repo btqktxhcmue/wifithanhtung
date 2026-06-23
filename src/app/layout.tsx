@@ -3,8 +3,8 @@ import type {Metadata} from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'WiFiLink Manager | High Speed Hotspot',
-  description: 'Manage and access high-speed MikroTik hotspots with ease.',
+  title: 'WiFiLink Manager | Hotspot Tốc Độ Cao',
+  description: 'Quản lý và truy cập hotspot MikroTik tốc độ cao một cách dễ dàng.',
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="vi" className="dark">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

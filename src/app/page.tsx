@@ -10,32 +10,32 @@ import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 const PLANS = [
   {
     id: 'plan-daily',
-    name: 'Daily Pass',
+    name: 'Gói Ngày',
     price: '10.000',
-    duration: '24 Hours',
-    speed: 'Up to 20 Mbps',
-    devices: '1 Device',
-    description: 'Perfect for visitors needing a quick connection.',
+    duration: '24 Giờ',
+    speed: 'Lên đến 20 Mbps',
+    devices: '1 Thiết bị',
+    description: 'Hoàn hảo cho khách vãng lai cần kết nối nhanh.',
     popular: false,
   },
   {
     id: 'plan-weekly',
-    name: 'Weekly Elite',
+    name: 'Gói Tuần Cao Cấp',
     price: '50.000',
-    duration: '7 Days',
-    speed: 'Up to 50 Mbps',
-    devices: '2 Devices',
-    description: 'Best for business travelers or short stays.',
+    duration: '7 Ngày',
+    speed: 'Lên đến 50 Mbps',
+    devices: '2 Thiết bị',
+    description: 'Phù hợp cho công tác hoặc lưu trú ngắn ngày.',
     popular: true,
   },
   {
     id: 'plan-monthly',
-    name: 'Monthly Pro',
+    name: 'Gói Tháng Pro',
     price: '180.000',
-    duration: '30 Days',
-    speed: 'Up to 100 Mbps',
-    devices: '5 Devices',
-    description: 'The ultimate plan for residents and heavy users.',
+    duration: '30 Ngày',
+    speed: 'Lên đến 100 Mbps',
+    devices: '5 Thiết bị',
+    description: 'Gói cước tối ưu cho cư dân và người dùng thường xuyên.',
     popular: false,
   },
 ];
@@ -55,16 +55,16 @@ export default function LandingPage() {
             <span className="text-xl font-bold tracking-tight font-headline">WiFiLink <span className="text-accent">Manager</span></span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
-            <Link href="#plans" className="hover:text-primary transition-colors">Plans</Link>
-            <Link href="#how-it-works" className="hover:text-primary transition-colors">How it works</Link>
-            <Link href="#support" className="hover:text-primary transition-colors">Support</Link>
+            <Link href="#plans" className="hover:text-primary transition-colors">Gói Cước</Link>
+            <Link href="#how-it-works" className="hover:text-primary transition-colors">Cách Hoạt Động</Link>
+            <Link href="#support" className="hover:text-primary transition-colors">Hỗ Trợ</Link>
           </nav>
           <div className="flex items-center gap-4">
             <Button variant="ghost" asChild>
-              <Link href="/admin/login">Admin Access</Link>
+              <Link href="/admin/login">Quản Trị</Link>
             </Button>
             <Button variant="default" className="hidden sm:flex" asChild>
-              <Link href="#plans">Get Connected</Link>
+              <Link href="#plans">Kết Nối Ngay</Link>
             </Button>
           </div>
         </div>
@@ -76,23 +76,23 @@ export default function LandingPage() {
           <div className="container mx-auto px-4 relative z-10">
             <div className="max-w-3xl">
               <Badge variant="outline" className="mb-4 py-1 px-4 border-primary/30 text-primary bg-primary/5">
-                Next-Gen Connectivity
+                Kết Nối Thế Hệ Mới
               </Badge>
               <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight font-headline">
-                High Speed Hotspot <br />
-                <span className="text-primary">Anywhere You Go</span>
+                Hotspot Tốc Độ Cao <br />
+                <span className="text-primary">Mọi Lúc Mọi Nơi</span>
               </h1>
               <p className="text-xl text-muted-foreground mb-10 max-w-2xl">
-                Experience seamless, secure, and blazing-fast internet access. 
-                Choose a plan, pay instantly via VietQR, and get online in seconds.
+                Trải nghiệm Internet liền mạch, an toàn và cực nhanh. 
+                Chọn gói cước, thanh toán qua VietQR và truy cập chỉ trong vài giây.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Button size="lg" className="h-14 px-8 text-lg font-semibold" asChild>
-                  <Link href="#plans">Browse Plans <ArrowRight className="ml-2 w-5 h-5" /></Link>
+                  <Link href="#plans">Xem Các Gói Cước <ArrowRight className="ml-2 w-5 h-5" /></Link>
                 </Button>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground bg-white/5 p-4 rounded-xl">
                   <ShieldCheck className="w-5 h-5 text-accent" />
-                  <span>Verified Secure Hotspot</span>
+                  <span>Điểm Truy Cập Đã Xác Thực An Toàn</span>
                 </div>
               </div>
             </div>
@@ -116,9 +116,9 @@ export default function LandingPage() {
         <section id="plans" className="py-24 bg-black/20">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
-              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline">Choose Your Internet Plan</h2>
-              <p className="text-muted-foreground max-w-xl mx-auto">
-                Simple, transparent pricing for every need. No hidden fees, just pure speed.
+              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline">Chọn Gói Cước Internet</h2>
+              <p className="text-muted-foreground max-xl mx-auto">
+                Giá cả minh bạch, đơn giản cho mọi nhu cầu. Không chi phí ẩn, chỉ có tốc độ.
               </p>
             </div>
 
@@ -127,7 +127,7 @@ export default function LandingPage() {
                 <Card key={plan.id} className={`relative flex flex-col border-white/5 bg-card/50 transition-all hover:translate-y-[-8px] hover:border-primary/20 ${plan.popular ? 'ring-2 ring-primary border-primary/40' : ''}`}>
                   {plan.popular && (
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                      <Badge className="bg-primary text-primary-foreground font-bold py-1 px-4">MOST POPULAR</Badge>
+                      <Badge className="bg-primary text-primary-foreground font-bold py-1 px-4">PHỔ BIẾN NHẤT</Badge>
                     </div>
                   )}
                   <CardHeader>
@@ -154,7 +154,7 @@ export default function LandingPage() {
                   </CardContent>
                   <CardFooter>
                     <Button variant={plan.popular ? 'default' : 'outline'} className="w-full h-12 font-semibold" asChild>
-                      <Link href={`/plans/signup?planId=${plan.id}`}>Get Started</Link>
+                      <Link href={`/plans/signup?planId=${plan.id}`}>Đăng Ký Ngay</Link>
                     </Button>
                   </CardFooter>
                 </Card>
@@ -168,12 +168,12 @@ export default function LandingPage() {
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
               <div>
-                <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline">Get Online in 3 Simple Steps</h2>
+                <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline">Kết Nối Chỉ Với 3 Bước Đơn Giản</h2>
                 <div className="space-y-8">
                   {[
-                    { title: 'Select Your Plan', desc: 'Browse our range of high-speed plans designed for your needs.' },
-                    { title: 'Instant VietQR Payment', desc: 'Scan the unique QR code with your mobile banking app for instant verification.' },
-                    { title: 'Instant Activation', desc: 'Your hotspot account is created automatically. Simply log in and enjoy!' },
+                    { title: 'Chọn Gói Cước', desc: 'Duyệt qua danh sách các gói cước tốc độ cao được thiết kế cho nhu cầu của bạn.' },
+                    { title: 'Thanh Toán VietQR Tức Thì', desc: 'Quét mã QR bằng ứng dụng ngân hàng để xác thực thanh toán ngay lập tức.' },
+                    { title: 'Kích Hoạt Tự Động', desc: 'Tài khoản hotspot của bạn sẽ được tạo tự động. Chỉ cần đăng nhập và tận hưởng!' },
                   ].map((step, idx) => (
                     <div key={idx} className="flex gap-6">
                       <div className="flex-shrink-0 w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary">
@@ -190,7 +190,7 @@ export default function LandingPage() {
               <div className="relative aspect-video rounded-3xl overflow-hidden border border-white/5 shadow-2xl shadow-primary/10">
                 <Image 
                   src="https://picsum.photos/seed/setup/800/600" 
-                  alt="How it works" 
+                  alt="Cách hoạt động" 
                   fill 
                   className="object-cover"
                   data-ai-hint="network setup"
@@ -199,9 +199,9 @@ export default function LandingPage() {
                   <div className="bg-background/80 backdrop-blur-md p-4 rounded-2xl border border-white/5">
                     <div className="flex items-center gap-3 mb-2">
                       <CheckCircle2 className="w-5 h-5 text-accent" />
-                      <span className="font-semibold">Automated Provisioning</span>
+                      <span className="font-semibold">Cấp Phát Tự Động</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">Real-time MikroTik API integration ensures instant access after payment.</p>
+                    <p className="text-xs text-muted-foreground">Tích hợp MikroTik API thời gian thực đảm bảo truy cập ngay sau khi thanh toán.</p>
                   </div>
                 </div>
               </div>
@@ -219,12 +219,12 @@ export default function LandingPage() {
               <span className="text-xl font-bold tracking-tight font-headline">WiFiLink <span className="text-accent">Manager</span></span>
             </div>
             <div className="text-sm text-muted-foreground">
-              © {new Date().getFullYear()} WiFiLink Manager. Powered by MikroTik RouterOS.
+              © {new Date().getFullYear()} WiFiLink Manager. Vận hành bởi MikroTik RouterOS.
             </div>
             <div className="flex gap-6">
-              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Privacy</Link>
-              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Terms</Link>
-              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Contact</Link>
+              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Quyền riêng tư</Link>
+              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Điều khoản</Link>
+              <Link href="#" className="text-muted-foreground hover:text-white transition-colors">Liên hệ</Link>
             </div>
           </div>
         </div>

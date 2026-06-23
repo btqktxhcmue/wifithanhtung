@@ -21,11 +21,20 @@ export default function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate API call to store temporary user data
+    // Mô phỏng lưu trữ dữ liệu người dùng tạm thời
     setTimeout(() => {
       setIsLoading(false);
       router.push(`/payment?planId=${planId}&amount=10000`);
     }, 1500);
+  };
+
+  const getPlanName = (id: string) => {
+    switch(id) {
+      case 'plan-daily': return 'Gói Ngày';
+      case 'plan-weekly': return 'Gói Tuần';
+      case 'plan-monthly': return 'Gói Tháng';
+      default: return id;
+    }
   };
 
   return (
@@ -33,7 +42,7 @@ export default function SignupPage() {
       <div className="absolute top-8 left-8">
         <Button variant="ghost" asChild>
           <Link href="/#plans" className="flex items-center gap-2">
-            <ChevronLeft className="w-4 h-4" /> Back to Plans
+            <ChevronLeft className="w-4 h-4" /> Quay lại Gói Cước
           </Link>
         </Button>
       </div>
@@ -43,50 +52,50 @@ export default function SignupPage() {
           <div className="mx-auto w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center mb-4">
             <Wifi className="w-6 h-6 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold font-headline">Create Your Account</CardTitle>
+          <CardTitle className="text-2xl font-bold font-headline">Tạo Tài Khoản Của Bạn</CardTitle>
           <CardDescription>
-            Selected Plan: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{planId.replace('plan-', '').toUpperCase()}</Badge>
+            Gói đã chọn: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{getPlanName(planId)}</Badge>
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="fullname">Full Name</Label>
+              <Label htmlFor="fullname">Họ và Tên</Label>
               <div className="relative">
                 <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="fullname" placeholder="John Doe" className="pl-10" required />
+                <Input id="fullname" placeholder="Nguyễn Văn A" className="pl-10" required />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
+              <Label htmlFor="phone">Số Điện Thoại</Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                 <Input id="phone" type="tel" placeholder="090 123 4567" className="pl-10" required />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email">Địa Chỉ Email</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="email" type="email" placeholder="john@example.com" className="pl-10" required />
+                <Input id="email" type="email" placeholder="email@vi-du.com" className="pl-10" required />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Login Password</Label>
+              <Label htmlFor="password">Mật Khẩu Đăng Nhập</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                 <Input id="password" type="password" placeholder="••••••••" className="pl-10" required />
               </div>
             </div>
             <Button type="submit" className="w-full h-12 mt-4 font-semibold text-lg" disabled={isLoading}>
-              {isLoading ? "Preparing Order..." : "Proceed to Payment"}
+              {isLoading ? "Đang chuẩn bị đơn hàng..." : "Tiếp tục Thanh toán"}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 text-center">
           <p className="text-xs text-muted-foreground">
-            By clicking proceed, you agree to our Terms of Service and Privacy Policy. 
-            Your account will be activated immediately after payment verification.
+            Bằng cách nhấn tiếp tục, bạn đồng ý với Điều khoản Dịch vụ và Chính sách Bảo mật của chúng tôi. 
+            Tài khoản sẽ được kích hoạt ngay sau khi xác thực thanh toán.
           </p>
         </CardFooter>
       </Card>
