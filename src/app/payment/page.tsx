@@ -73,10 +73,14 @@ export default function PaymentPage() {
   const calculateExpiry = (baseDurationStr: string, multiplier: number) => {
     const now = new Date();
     
-    if (multiplier > 0) {
+    // Nếu multiplier là số tháng (3, 6) từ Select
+    if (multiplier > 1) {
       return addMonths(now, multiplier);
     }
 
+    // Mặc định xử lý chuỗi duration từ Plan (ví dụ: "24 Giờ", "7 Ngày")
+    if (!baseDurationStr) return addDays(now, 1);
+    
     const val = parseInt(baseDurationStr);
     if (isNaN(val)) return addDays(now, 1);
 
@@ -246,7 +250,7 @@ export default function PaymentPage() {
               </div>
             </div>
             <div className="flex flex-col gap-3">
-              <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = 'http://10.5.50.1/login'}>
+              <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = 'http://192.168.20.1'}>
                 Đăng Nhập Wi-Fi
               </Button>
               <Button variant="outline" className="w-full gap-2" onClick={handleDownloadCard}>
