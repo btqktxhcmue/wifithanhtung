@@ -51,7 +51,7 @@ export async function testMikroTikConnection(config: {
  * Tạo người dùng Hotspot trên MikroTik qua REST API v7
  */
 export async function createMikroTikUser(config: any) {
-  const { host, port, username, password, hotspotUser, hotspotPass, profile } = config;
+  const { host, port, username, password, hotspotUser, hotspotPass, profile, comment } = config;
 
   const protocol = port === '443' ? 'https' : 'http';
   const url = `${protocol}://${host}:${port}/rest/ip/hotspot/user`;
@@ -60,7 +60,7 @@ export async function createMikroTikUser(config: any) {
     const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 
     const response = await fetch(url, {
-      method: 'PUT', // Dùng PUT hoặc POST tùy cấu hình v7, PUT thường dùng cho /add
+      method: 'PUT',
       headers: {
         'Authorization': authHeader,
         'Content-Type': 'application/json',
@@ -69,7 +69,7 @@ export async function createMikroTikUser(config: any) {
         name: hotspotUser,
         password: hotspotPass,
         profile: profile,
-        comment: 'Created by WiFiLink Manager'
+        comment: comment || 'Created by WiFiLink Manager'
       }),
       cache: 'no-store',
     });

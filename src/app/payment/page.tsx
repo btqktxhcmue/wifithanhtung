@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { doc, getDoc, setDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, collection, Timestamp } from 'firebase/firestore';
 import { createMikroTikUser } from '@/actions/mikrotik';
 import { useToast } from '@/hooks/use-toast';
+import { format, addHours, addDays } from 'date-fns';
 
 export default function PaymentPage() {
   const router = useRouter();
@@ -39,17 +40,14 @@ export default function PaymentPage() {
         return;
       }
       try {
-        // Lấy cấu hình thanh toán
         const paymentRef = doc(db, 'admins', adminId, 'settings', 'payment');
         const paySnap = await getDoc(paymentRef);
         if (paySnap.exists()) setPaymentConfig(paySnap.data());
 
-        // Lấy cấu hình router
         const routerRef = doc(db, 'admins', adminId, 'routers', routerId);
         const routerSnap = await getDoc(routerRef);
         if (routerSnap.exists()) setRouterConfig(routerSnap.data());
 
-        // Lấy cấu hình gói cước
         const planRef = doc(db, 'admins', adminId, 'plans', planId);
         const planSnap = await getDoc(planRef);
         if (planSnap.exists()) setPlanConfig(planSnap.data());
@@ -70,6 +68,21 @@ export default function PaymentPage() {
     }
   }, [countdown, status]);
 
+  const calculateExpiry = (durationStr: string) => {
+    const now = new Date();
+    const val = parseInt(durationStr);
+    if (isNaN(val)) return addDays(now, 1); // Mặc định 1 ngày nếu không phân tích được
+
+    if (durationStr.toLowerCase().includes('giờ')) {
+      return addHours(now, val);
+    } else if (durationStr.toLowerCase().includes('ngày')) {
+      return addDays(now, val);
+    } else if (durationStr.toLowerCase().includes('tháng')) {
+      return addDays(now, val * 30);
+    }
+    return addDays(now, 1);
+  };
+
   const handlePaymentVerification = async () => {
     if (!db || !adminId || !routerConfig || !planConfig) {
       toast({ variant: "destructive", title: "Lỗi", description: "Không tìm thấy cấu hình hệ thống." });
@@ -79,7 +92,11 @@ export default function PaymentPage() {
     setStatus('verifying');
 
     try {
-      // 1. Gọi Server Action để tạo User trên MikroTik
+      // 1. Tính toán ngày hết hạn
+      const expiryDate = calculateExpiry(planConfig.duration);
+      const expiryStr = format(expiryDate, 'yyyy-MM-dd HH:mm:ss');
+
+      // 2. Gọi Server Action để tạo User trên MikroTik
       const result = await createMikroTikUser({
         host: routerConfig.host,
         port: routerConfig.port,
@@ -87,14 +104,15 @@ export default function PaymentPage() {
         password: routerConfig.password,
         hotspotUser: username,
         hotspotPass: password,
-        profile: planConfig.mikrotikProfile
+        profile: planConfig.mikrotikProfile,
+        comment: expiryStr // Ghi ngày hết hạn vào comment MikroTik
       });
 
       if (!result.success) {
         throw new Error(result.message || "Không thể tạo tài khoản trên Router.");
       }
 
-      // 2. Lưu thông tin người dùng vào Firestore
+      // 3. Lưu thông tin người dùng vào Firestore
       const userRef = doc(collection(db, 'admins', adminId, 'hotspot_users'));
       await setDoc(userRef, {
         username,
@@ -103,9 +121,10 @@ export default function PaymentPage() {
         routerName: routerConfig.name,
         status: 'active',
         createdAt: serverTimestamp(),
+        expiredAt: Timestamp.fromDate(expiryDate),
       });
 
-      // 3. Lưu lịch sử giao dịch
+      // 4. Lưu lịch sử giao dịch
       const txRef = doc(collection(db, 'admins', adminId, 'transactions'));
       await setDoc(txRef, {
         amount,
