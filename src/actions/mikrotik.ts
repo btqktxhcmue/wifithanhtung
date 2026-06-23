@@ -2,7 +2,6 @@
 
 /**
  * @fileOverview Các hành động phía máy chủ để tương tác với MikroTik RouterOS v7.
- * Sử dụng Server Actions để tránh lỗi CORS khi gọi API từ trình duyệt.
  */
 
 export async function testMikroTikConnection(config: {
@@ -12,22 +11,12 @@ export async function testMikroTikConnection(config: {
   password: string;
   connectionType: string;
 }) {
-  const { host, port, username, password, connectionType } = config;
+  const { host, port, username, password } = config;
 
-  if (connectionType !== 'rest') {
-    return { 
-      success: false, 
-      message: "Hiện tại hệ thống ưu tiên hỗ trợ REST API cho RouterOS v7." 
-    };
-  }
-
-  // RouterOS v7 REST API endpoint để kiểm tra thông tin hệ thống
-  // Sử dụng https cho cổng 443, mặc định là http cho các cổng khác như 80
   const protocol = port === '443' ? 'https' : 'http';
   const url = `${protocol}://${host}:${port}/rest/system/identity`;
 
   try {
-    // Tạo header Authorization Basic
     const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 
     const response = await fetch(url, {
@@ -37,7 +26,7 @@ export async function testMikroTikConnection(config: {
         'Content-Type': 'application/json',
       },
       cache: 'no-store',
-      signal: AbortSignal.timeout(5000), // Timeout sau 5 giây
+      signal: AbortSignal.timeout(5000),
     });
 
     if (response.ok) {
@@ -50,20 +39,48 @@ export async function testMikroTikConnection(config: {
       const errorText = await response.text();
       return { 
         success: false, 
-        message: `Router phản hồi lỗi (${response.status}): ${errorText || response.statusText}` 
+        message: `Router phản hồi lỗi (${response.status}): ${errorText}` 
       };
     }
   } catch (error: any) {
-    console.error('MikroTik Connection Error:', error);
-    
-    // Xử lý các lỗi kết nối phổ biến
-    if (error.name === 'AbortError') {
-      return { success: false, message: "Yêu cầu quá hạn (Timeout). Vui lòng kiểm tra địa chỉ IP và Port." };
+    return { success: false, message: `Lỗi kết nối: ${error.message}` };
+  }
+}
+
+/**
+ * Tạo người dùng Hotspot trên MikroTik qua REST API v7
+ */
+export async function createMikroTikUser(config: any) {
+  const { host, port, username, password, hotspotUser, hotspotPass, profile } = config;
+
+  const protocol = port === '443' ? 'https' : 'http';
+  const url = `${protocol}://${host}:${port}/rest/ip/hotspot/user`;
+
+  try {
+    const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+
+    const response = await fetch(url, {
+      method: 'PUT', // Dùng PUT hoặc POST tùy cấu hình v7, PUT thường dùng cho /add
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: hotspotUser,
+        password: hotspotPass,
+        profile: profile,
+        comment: 'Created by WiFiLink Manager'
+      }),
+      cache: 'no-store',
+    });
+
+    if (response.ok) {
+      return { success: true };
+    } else {
+      const errorText = await response.text();
+      return { success: false, message: errorText };
     }
-    
-    return { 
-      success: false, 
-      message: `Không thể kết nối tới router: ${error.message}. Đảm bảo REST API đã được bật trong /ip/service (www hoặc www-ssl).` 
-    };
+  } catch (error: any) {
+    return { success: false, message: error.message };
   }
 }
