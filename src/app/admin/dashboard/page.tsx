@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -473,7 +474,8 @@ export default function AdminDashboard() {
                           })
                         )}
                       </div>
-                    </CardContent>
+                    </ScrollArea>
+                  </CardContent>
                 </Card>
 
                 {/* Quick Info */}
