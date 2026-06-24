@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -149,13 +150,17 @@ export async function syncMikroTikAutomation(config: any, automationData: {
     });
     if (profResponse.ok) {
       const profiles = await profResponse.json();
-      await Promise.all(profiles.map(async (p: any) => {
-        return fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${p['.id']}`, {
-          method: 'PATCH',
-          headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 'on-login': automationData.onLoginScript }),
-        });
-      }));
+      if (Array.isArray(profiles)) {
+        await Promise.all(profiles.map(async (p: any) => {
+          if (p.name !== 'default') {
+            return fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${p['.id']}`, {
+              method: 'PATCH',
+              headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ 'on-login': automationData.onLoginScript }),
+            });
+          }
+        }));
+      }
     }
 
     // 2. Upsert System Script (KiemTraHetHan)
@@ -165,7 +170,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
     });
     if (scriptCheckRes.ok) {
       const scripts = await scriptCheckRes.json();
-      const existingScript = scripts.find((s: any) => s.name === automationData.systemScript.name);
+      const existingScript = Array.isArray(scripts) ? scripts.find((s: any) => s.name === automationData.systemScript.name) : null;
       
       const scriptUrl = existingScript 
         ? `${protocol}://${host}:${port}/rest/system/script/${existingScript['.id']}`
@@ -181,14 +186,14 @@ export async function syncMikroTikAutomation(config: any, automationData: {
       });
     }
 
-    // 3. Upsert Scheduler (Lich_Quet_Hang_Ngay) - Runs at 23:59:59
+    // 3. Upsert Scheduler (Lich_Quet_Hang_Ngay)
     const schedCheckRes = await fetch(`${protocol}://${host}:${port}/rest/system/scheduler`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
     });
     if (schedCheckRes.ok) {
       const scheds = await schedCheckRes.json();
-      const existingSched = scheds.find((s: any) => s.name === automationData.scheduler.name);
+      const existingSched = Array.isArray(scheds) ? scheds.find((s: any) => s.name === automationData.scheduler.name) : null;
 
       const schedUrl = existingSched
         ? `${protocol}://${host}:${port}/rest/system/scheduler/${existingSched['.id']}`

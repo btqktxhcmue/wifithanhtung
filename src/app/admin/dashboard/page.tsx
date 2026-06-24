@@ -65,10 +65,75 @@ interface RouterHealth {
   onlineCount: number;
 }
 
-// SCRIPTS CHUẨN 2026 - Tương thích RouterOS v7
-const ON_LOGIN_SCRIPT = `:local u $user; :local id [/ip hotspot user find where name=$u]; :local c [/ip hotspot user get $id comment]; :if ($c = "") do={ :local date [/system clock get date]; :local time [/system clock get time]; /system scheduler add name=("tmp-" . $u) interval=30d start-date=$date start-time=$time; :delay 200ms; :local exp [/system scheduler get [find name=("tmp-" . $u)] next-run]; /ip hotspot user set $id comment=[:pick $exp 0 10]; /system scheduler remove [find name=("tmp-" . $u)]; }`;
+// SCRIPT DO NGƯỜI DÙNG CUNG CẤP
+const ON_LOGIN_SCRIPT = `:local u $user;
+:local id [/ip hotspot user find where name=$u];
+:local c [/ip hotspot user get $id comment];
+:if ($c = "") do={
+/system scheduler add name=("exp-" . $u) interval=30d start-date=[/system clock get date] start-time=[/system clock get time];
+:local exp [/system scheduler get [find name=("exp-" . $u)] next-run];
+/ip hotspot user set $id comment=[:pick $exp 0 10];
+/system scheduler remove [find name=("exp-" . $u)];
+}`;
 
-const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]; :local months ("jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"); :local mm; :local yy; :local dd; :if ($today ~ ".../../....") do={ :local m [:pick $today 0 3]; :set mm ([:find $months $m] + 1); :if ($mm < 10) do={ :set mm ("0" . $mm) }; :set dd [:pick $today 4 6]; :set yy [:pick $today 7 11]; } else={ :set yy [:pick $today 0 4]; :set mm [:pick $today 5 7]; :set dd [:pick $today 8 10]; }; :local curDateNum [:tonum ($yy . $mm . $dd)]; /ip hotspot user { :foreach i in=[find where comment~"^[0-9]"] do={ :local uCom [get $i comment]; :if ([:len $uCom] >= 10) do={ :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]; :local expDateNum [:tonum ($eY . $eM . $eD)]; :if ($expDateNum <= $curDateNum) do={ :local uName [get $i name]; /ip hotspot active remove [find where user=$uName]; remove $i; } } } }`;
+const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
+:local yy; :local mm; :local dd;
+
+# Kiem tra neu ngay co dang mmm/dd/yyyy (kieu cu feb/27/2026)
+:if ($today ~ ".../../....") do={
+    :local months "janfebmaraprmayjunjulaugsepoctnovdec"
+    :local m [:pick $today 0 3]
+    :set mm ([:find $months $m] / 3 + 1)
+    :if ($mm <= 9) do={ :set mm ("0" . $mm) }
+    :set dd [:pick $today 4 6]
+    :set yy [:pick $today 7 11]
+} else={
+    # Kiem tra neu ngay co dang yyyy-mm-dd (kieu moi 2026-02-27)
+    :set yy [:pick $today 0 4]
+    :set mm [:pick $today 5 7]
+    :set dd [:pick $today 8 10]
+}
+
+:local curDateNum [:tonum ($yy . $mm . $dd)]
+:log info "MAY QUET: Hom nay la $yy-$mm-$dd (So: $curDateNum)"
+
+# --- XU LY HOTSPOT ---
+/ip hotspot user {
+    :foreach i in=[find where comment~"^[0-9]"] do={
+        :local uCom [get $i comment]
+        :if ([:len $uCom] >= 10) do={
+            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
+            :local expDateNum [:tonum ($eY . $eM . $eD)]
+            
+            # Xoa neu ngay het han NHO HON HOAC BANG ngay hom nay
+            :if ($expDateNum <= $curDateNum) do={
+                :local uName [get $i name]
+                /ip hotspot active remove [find where user=$uName]
+                /ip hotspot cookie remove [find where user=$uName]
+                remove $i
+                :log warn "DA XOA HOTSPOT: $uName (Het han $uCom)"
+            }
+        }
+    }
+}
+
+# --- XU LY PPPOE ---
+/ppp secret {
+    :foreach i in=[find where comment~"^[0-9]"] do={
+        :local uCom [get $i comment]
+        :if ([:len $uCom] >= 10) do={
+            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
+            :local expDateNum [:tonum ($eY . $eM . $eD)]
+            
+            :if ($expDateNum <= $curDateNum) do={
+                :local uName [get $i name]
+                /ppp active remove [find where name=$uName]
+                remove $i
+                :log warn "DA XOA PPPOE: $uName (Het han $uCom)"
+            }
+        }
+    }
+}`;
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -164,10 +229,12 @@ export default function AdminDashboard() {
 
             let currentTotalRxBytes = 0;
             let currentTotalTxBytes = 0;
-            interfaces.forEach((int: any) => {
-              currentTotalRxBytes += parseInt(int['rx-byte'] || '0');
-              currentTotalTxBytes += parseInt(int['tx-byte'] || '0');
-            });
+            if (Array.isArray(interfaces)) {
+              interfaces.forEach((int: any) => {
+                currentTotalRxBytes += parseInt(int['rx-byte'] || '0');
+                currentTotalTxBytes += parseInt(int['tx-byte'] || '0');
+              });
+            }
 
             const now = Date.now();
             const prev = prevTrafficMapRef.current[r.id] || { rx: 0, tx: 0, time: now };
@@ -183,22 +250,22 @@ export default function AdminDashboard() {
 
             prevTrafficMapRef.current[r.id] = { rx: currentTotalRxBytes, tx: currentTotalTxBytes, time: now };
 
-            // Logic kiểm tra script linh hoạt hơn (chỉ cần chứa các biến quan trọng)
+            // Logic kiểm tra script linh hoạt theo mã người dùng cung cấp
             const checkOnLogin = (profiles: any[]) => {
               if (!profiles || profiles.length === 0) return false;
               return profiles.some((p: any) => 
                 p.name !== 'default' && 
-                (p['on-login'] || '').toLowerCase().includes('$user') && 
-                (p['on-login'] || '').toLowerCase().includes('comment')
+                (p['on-login'] || '').toLowerCase().includes('scheduler') && 
+                (p['on-login'] || '').toLowerCase().includes('next-run')
               );
             };
 
-            const systemScriptOk = scripts.some((s: any) => 
+            const systemScriptOk = Array.isArray(scripts) && scripts.some((s: any) => 
               s.name === 'KiemTraHetHan' && 
-              (s.source || '').toLowerCase().includes('tonum')
+              (s.source || '').toLowerCase().includes('curdatenum')
             );
             
-            const schedulerOk = schedulers.some((s: any) => 
+            const schedulerOk = Array.isArray(schedulers) && schedulers.some((s: any) => 
               s.name === 'Lich_Quet_Hang_Ngay' && 
               (s['on-event'] || '').toLowerCase().includes('kiemtrahethan')
             );
@@ -448,7 +515,7 @@ export default function AdminDashboard() {
                       <Button className="w-full h-11 gap-2" onClick={handleUpdateScripts} disabled={isUpdatingScript || routers.length === 0}>
                         {isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} Cài đặt & Đồng bộ
                       </Button>
-                      <p className="text-[10px] text-muted-foreground italic">Nhấn để cài đặt hệ thống tự động gán ngày hết hạn khi đăng nhập.</p>
+                      <p className="text-[10px] text-muted-foreground italic">Cập nhật On-login, Script và Scheduler theo tiêu chuẩn mới.</p>
                     </div>
                   </CardContent>
                 </Card>
