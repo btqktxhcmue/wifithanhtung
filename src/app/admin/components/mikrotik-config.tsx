@@ -205,7 +205,7 @@ export default function MikroTikConfig() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
-      <div className="flex flex-col sm:flex-row justify-between items-center sm:items-start text-center sm:text-left gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
         <div className="w-full">
           <h2 className="text-3xl font-bold font-headline text-slate-800">Cấu Hình Thiết Bị</h2>
           <p className="text-muted-foreground">Quản lý các trạm phát MikroTik và thông tin thanh toán</p>
@@ -221,11 +221,11 @@ export default function MikroTikConfig() {
       {showForm && (
         <Card className="bg-white border-slate-100 shadow-lg animate-in slide-in-from-top duration-300 max-w-2xl mx-auto">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <div className="space-y-1">
-              <CardTitle className="text-lg flex items-center gap-2 text-primary">
+            <div className="space-y-1 w-full">
+              <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2 text-primary">
                 <Cpu className="w-5 h-5" /> {routerForm.id ? 'Chỉnh Sửa Router' : 'Thông Tin Kết Nối'}
               </CardTitle>
-              <CardDescription>Cấu hình REST API (RouterOS v7)</CardDescription>
+              <CardDescription className="text-center sm:text-left">Cấu hình REST API (RouterOS v7)</CardDescription>
             </div>
             <Button variant="ghost" size="icon" onClick={handleCancel}>
               <X className="w-4 h-4 text-muted-foreground" />
@@ -272,8 +272,8 @@ export default function MikroTikConfig() {
       {/* Router List */}
       <Card className="bg-white border-slate-100 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg text-slate-800">Thiết Bị Đang Kết Nối</CardTitle>
-          <CardDescription>Danh sách các trạm phát đang được hệ thống giám sát</CardDescription>
+          <CardTitle className="text-lg text-slate-800 text-center sm:text-left">Thiết Bị Đang Kết Nối</CardTitle>
+          <CardDescription className="text-center sm:text-left">Danh sách các trạm phát đang được hệ thống giám sát</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoadingRouters ? (
@@ -290,12 +290,12 @@ export default function MikroTikConfig() {
                     <div className="p-2.5 bg-white rounded-lg text-primary shadow-sm border border-slate-100">
                       <Cpu className="w-5 h-5" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 text-center sm:text-left">
                       <h4 className="font-bold text-slate-800">{r.name}</h4>
                       <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">{r.host}:{r.port}</p>
                     </div>
                   </div>
-                  <div className="flex gap-2 w-full sm:w-auto justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-2 w-full sm:w-auto justify-end sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     <Button variant="ghost" size="icon" onClick={() => editRouter(r)} className="hover:text-primary h-8 w-8">
                       <Edit3 className="w-4 h-4" />
                     </Button>
@@ -313,11 +313,11 @@ export default function MikroTikConfig() {
       {/* Payment Config - Always Visible and at the bottom */}
       <Card className="bg-white border-slate-100 shadow-sm max-w-2xl mx-auto">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <div className="space-y-1">
-            <CardTitle className="text-lg flex items-center gap-2 text-emerald-600">
+          <div className="space-y-1 w-full">
+            <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2 text-emerald-600">
               <Landmark className="w-5 h-5" /> Cấu Hình VietQR
             </CardTitle>
-            <CardDescription>Thông tin nhận tiền khi khách thanh toán</CardDescription>
+            <CardDescription className="text-center sm:text-left">Thông tin nhận tiền khi khách thanh toán</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="space-y-4 pt-4">
