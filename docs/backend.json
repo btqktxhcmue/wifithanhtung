@@ -92,6 +92,7 @@
         "username": { "type": "string" },
         "planName": { "type": "string" },
         "status": { "type": "string", "enum": ["pending", "success", "failed"] },
+        "webhookLog": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["amount", "username", "status"]

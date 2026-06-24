@@ -504,7 +504,6 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Stats Grid - 2 columns on mobile, 4 columns on desktop */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {[
                   { label: 'Doanh Thu Tháng', value: `${stats.monthlyRevenue.toLocaleString()}đ`, change: 'Tháng này', icon: CalendarDays, color: 'text-emerald-500', bg: 'bg-emerald-50' },

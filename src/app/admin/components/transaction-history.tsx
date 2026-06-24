@@ -1,11 +1,13 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
-import { CreditCard, Search, ArrowDownCircle, ArrowUpCircle, CheckCircle, Clock, XCircle, Loader2 } from 'lucide-react';
+import { CreditCard, Search, ArrowDownCircle, ArrowUpCircle, CheckCircle, Clock, XCircle, Loader2, Info } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -72,18 +74,19 @@ export default function TransactionHistory() {
                 <TableHead>Người dùng</TableHead>
                 <TableHead>Gói cước</TableHead>
                 <TableHead>Số tiền</TableHead>
-                <TableHead>Thời gian</TableHead>
                 <TableHead>Trạng thái</TableHead>
+                <TableHead>Nhật ký Webhook</TableHead>
+                <TableHead>Thời gian</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang tải...</TableCell>
+                  <TableCell colSpan={6} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang tải...</TableCell>
                 </TableRow>
               ) : filteredTransactions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">Chưa có giao dịch nào.</TableCell>
+                  <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">Chưa có giao dịch nào.</TableCell>
                 </TableRow>
               ) : (
                 filteredTransactions.map((t) => (
@@ -93,9 +96,6 @@ export default function TransactionHistory() {
                     <TableCell className="font-bold text-accent">
                       {Number(t.amount).toLocaleString()}đ
                     </TableCell>
-                    <TableCell className="text-xs">
-                      {t.createdAt?.toDate ? format(t.createdAt.toDate(), 'dd/MM/yyyy HH:mm', { locale: vi }) : '---'}
-                    </TableCell>
                     <TableCell>
                       <Badge className={
                         t.status === 'success' ? 'bg-green-500/20 text-green-400 border-none' : 
@@ -104,6 +104,25 @@ export default function TransactionHistory() {
                       }>
                         {t.status === 'success' ? 'Thành công' : t.status === 'pending' ? 'Chờ thanh toán' : 'Thất bại'}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex items-center gap-1 cursor-help max-w-[200px] truncate text-xs text-muted-foreground">
+                              {t.webhookLog ? (
+                                <><Info className="w-3.5 h-3.5 text-blue-400" /> {t.webhookLog}</>
+                              ) : 'Chưa có log'}
+                            </div>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <p>{t.webhookLog || 'Hệ thống chưa nhận được dữ liệu từ Webhook cho giao dịch này.'}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      {t.createdAt?.toDate ? format(t.createdAt.toDate(), 'dd/MM/yyyy HH:mm', { locale: vi }) : '---'}
                     </TableCell>
                   </TableRow>
                 ))
