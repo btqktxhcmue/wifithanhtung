@@ -49,7 +49,7 @@
         "siteName": { "type": "string" },
         "welcomeMessage": { "type": "string" },
         "redirectUrl": { "type": "string" },
-        "heroImageUrl": { "type": "string", "description": "URL hoặc Data URI của ảnh nền chính" },
+        "heroImageUrl": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },
@@ -98,6 +98,17 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["amount", "username", "status"]
+    },
+    "WebhookLog": {
+      "title": "Webhook Log",
+      "description": "Nhật ký thô từ MacroDroid và hệ thống thanh toán",
+      "type": "object",
+      "properties": {
+        "rawBody": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -131,6 +142,10 @@
     "/admins/{userId}/transactions/{id}": {
       "schema": "Transaction",
       "description": "Lịch sử giao dịch của admin"
+    },
+    "/admins/{userId}/webhook_logs/{id}": {
+      "schema": "WebhookLog",
+      "description": "Nhật ký chi tiết các yêu cầu Webhook"
     }
   }
 }
