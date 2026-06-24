@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -27,7 +26,8 @@ import {
   Sparkles,
   ChevronRight,
   ShieldCheck,
-  X
+  X,
+  Smartphone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -64,58 +64,62 @@ interface RouterHealth {
   onlineCount: number;
 }
 
+// SCRIPTS CHUẨN 2026
 const ON_LOGIN_SCRIPT = `:local u $user;
 :local id [/ip hotspot user find where name=$u];
 :local c [/ip hotspot user get $id comment];
 :if ($c = "") do={
-/system scheduler add name=("exp-" . $u) interval=30d start-date=[/system clock get date] start-time=[/system clock get time];
-:local exp [/system scheduler get [find name=("exp-" . $u)] next-run];
-/ip hotspot user set $id comment=[:pick $exp 0 10];
-/system scheduler remove [find name=("exp-" . $u)];
+  :local date [/system clock get date];
+  :local time [/system clock get time];
+  /system scheduler add name=("tmp-" . $u) interval=30d start-date=$date start-time=$time;
+  :delay 200ms;
+  :local exp [/system scheduler get [find name=("tmp-" . $u)] next-run];
+  /ip hotspot user set $id comment=[:pick $exp 0 10];
+  /system scheduler remove [find name=("tmp-" . $u)];
 }`;
 
-const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
-:local yy; :local mm; :local dd;
+const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date];
+:local months ("jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec");
+:local mm; :local yy; :local dd;
 
 :if ($today ~ ".../../....") do={
-    :local months "janfebmaraprmayjunjulaugsepoctnovdec"
-    :local m [:pick $today 0 3]
-    :set mm ([:find $months $m] / 3 + 1)
-    :if ($mm <= 9) do={ :set mm ("0" . $mm) }
-    :set dd [:pick $today 4 6]
-    :set yy [:pick $today 7 11]
+    :local m [:pick $today 0 3];
+    :set mm ([:find $months $m] + 1);
+    :if ($mm < 10) do={ :set mm ("0" . $mm) };
+    :set dd [:pick $today 4 6];
+    :set yy [:pick $today 7 11];
 } else={
-    :set yy [:pick $today 0 4]
-    :set mm [:pick $today 5 7]
-    :set dd [:pick $today 8 10]
+    :set yy [:pick $today 0 4];
+    :set mm [:pick $today 5 7];
+    :set dd [:pick $today 8 10];
 }
 
-:local curDateNum [:tonum ($yy . $mm . $dd)]
+:local curDateNum [:tonum ($yy . $mm . $dd)];
+
 /ip hotspot user {
     :foreach i in=[find where comment~"^[0-9]"] do={
-        :local uCom [get $i comment]
+        :local uCom [get $i comment];
         :if ([:len $uCom] >= 10) do={
-            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
-            :local expDateNum [:tonum ($eY . $eM . $eD)]
+            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10];
+            :local expDateNum [:tonum ($eY . $eM . $eD)];
             :if ($expDateNum <= $curDateNum) do={
-                :local uName [get $i name]
-                /ip hotspot active remove [find where user=$uName]
-                /ip hotspot cookie remove [find where user=$uName]
-                remove $i
+                :local uName [get $i name];
+                /ip hotspot active remove [find where user=$uName];
+                remove $i;
             }
         }
     }
 }
 /ppp secret {
     :foreach i in=[find where comment~"^[0-9]"] do={
-        :local uCom [get $i comment]
+        :local uCom [get $i comment];
         :if ([:len $uCom] >= 10) do={
-            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
-            :local expDateNum [:tonum ($eY . $eM . $eD)]
+            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10];
+            :local expDateNum [:tonum ($eY . $eM . $eD)];
             :if ($expDateNum <= $curDateNum) do={
-                :local uName [get $i name]
-                /ppp active remove [find where name=$uName]
-                remove $i
+                :local uName [get $i name];
+                /ppp active remove [find where name=$uName];
+                remove $i;
             }
         }
     }
@@ -234,10 +238,8 @@ export default function AdminDashboard() {
 
             prevTrafficMapRef.current[r.id] = { rx: currentTotalRxBytes, tx: currentTotalTxBytes, time: now };
 
-            // Logic kiểm tra Script thông minh hơn (không so sánh tuyệt đối)
             const checkOnLogin = (profiles: any[]) => {
               if (!profiles || profiles.length === 0) return false;
-              // Chỉ cần kiểm tra xem có profile nào (ngoài default) có chứa logic cốt lõi không
               return profiles.some((p: any) => 
                 p.name !== 'default' && 
                 (p['on-login'] || '').includes(':local u $user;') && 
