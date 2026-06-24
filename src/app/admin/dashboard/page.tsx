@@ -30,7 +30,7 @@ import {
   AlertCircle,
   Sparkles,
   Zap,
-  XCircle as LucideXCircle
+  XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -267,9 +267,14 @@ export default function AdminDashboard() {
             const systemScriptOk = targetScript && normalize(targetScript.source) === normalizedSystemScript;
 
             const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
+            
+            // Linh hoạt kiểm tra interval 1d hoặc 1d 00:00:00 hoặc 24:00:00
+            const interval = targetSched?.interval || '';
+            const isIntervalOk = interval.includes('1d') || interval === '24:00:00' || interval === '1d 00:00:00';
+
             const schedulerOk = targetSched && 
               (targetSched['on-event'] || '').includes('KiemTraHetHan') && 
-              ((targetSched.interval || '').includes('1d') || targetSched.interval === '24:00:00' || targetSched.interval === '1d 00:00:00') &&
+              isIntervalOk &&
               (targetSched['start-time'] || '').includes('23:59:59');
 
             updatedHealth[r.id] = {
@@ -620,9 +625,9 @@ export default function AdminDashboard() {
                               <div key={issue.id} className="text-[11px] p-2 bg-white rounded border border-amber-100 shadow-sm">
                                 <p className="font-bold text-amber-700 border-b border-amber-50 mb-1">{issue.name}:</p>
                                 <ul className="space-y-0.5">
-                                  {!issue.onLoginOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><LucideXCircle className="w-3 h-3" /> Sai On-login Script</li>}
-                                  {!issue.systemScriptOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><LucideXCircle className="w-3 h-3" /> Sai Script Quét</li>}
-                                  {!issue.schedulerOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><LucideXCircle className="w-3 h-3" /> Sai Lịch Quét 23:59:59</li>}
+                                  {!issue.onLoginOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><XCircle className="w-3 h-3" /> Sai On-login Script</li>}
+                                  {!issue.systemScriptOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><XCircle className="w-3 h-3" /> Sai Script Quét</li>}
+                                  {!issue.schedulerOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><XCircle className="w-3 h-3" /> Sai Lịch Quét 23:59:59</li>}
                                 </ul>
                               </div>
                             ))

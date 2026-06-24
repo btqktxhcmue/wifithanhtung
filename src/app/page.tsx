@@ -116,14 +116,14 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-border">
         <div className="container mx-auto px-4 h-20 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-primary/10 rounded-xl">
               <Wifi className="w-6 h-6 text-primary" />
             </div>
-            <span className="text-xl font-bold tracking-tight font-headline text-foreground">{siteName}</span>
+            <span className="text-xl font-bold tracking-tight font-headline">{siteName}</span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
             <Link href="#plans" className="hover:text-primary transition-colors text-muted-foreground">Gói Cước</Link>
@@ -150,7 +150,7 @@ export default function LandingPage() {
                   Kết Nối Thế Hệ Mới
                 </Badge>
               </div>
-              <h1 className="text-4xl lg:text-7xl font-bold mb-6 leading-tight font-headline text-foreground text-center lg:text-left">
+              <h1 className="text-4xl lg:text-7xl font-bold mb-6 leading-tight font-headline text-center lg:text-left">
                 Hotspot Tốc Độ Cao <br />
                 <span className="text-primary">Mọi Lúc Mọi Nơi</span>
               </h1>
@@ -185,7 +185,7 @@ export default function LandingPage() {
         <section id="plans" className="py-24 bg-background">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
-              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground">Gói Cước Internet</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline">Gói Cước Internet</h2>
               <p className="text-muted-foreground max-w-xl mx-auto">
                 Giá cả minh bạch, đơn giản cho mọi nhu cầu. Không chi phí ẩn, chỉ có tốc độ.
               </p>
@@ -203,7 +203,7 @@ export default function LandingPage() {
                       </div>
                     )}
                     <CardHeader>
-                      <CardTitle className="text-2xl font-bold font-headline text-foreground text-center sm:text-left">{plan.name}</CardTitle>
+                      <CardTitle className="text-2xl font-bold font-headline text-center sm:text-left">{plan.name}</CardTitle>
                       <CardDescription className="text-center sm:text-left">{plan.description}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex-grow">
@@ -241,7 +241,7 @@ export default function LandingPage() {
         <section id="renewal" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="max-w-xl mx-auto">
-              <h2 className="text-3xl font-bold mb-8 font-headline text-foreground text-center">Gia Hạn Tài Khoản</h2>
+              <h2 className="text-3xl font-bold mb-8 font-headline text-center">Gia Hạn Tài Khoản</h2>
               <Card className="border-primary/20 shadow-xl bg-white overflow-hidden text-left">
                 <CardHeader className="bg-primary/5 text-center py-8">
                   <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3">
@@ -300,7 +300,7 @@ export default function LandingPage() {
                   <Activity className="w-6 h-6 text-emerald-500" />
                 </div>
               </div>
-              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground text-center">Kích Hoạt Gần Đây</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-center">Kích Hoạt Gần Đây</h2>
               <p className="text-muted-foreground max-w-xl mx-auto text-center">
                 Thông tin 10 tài khoản Wi-Fi vừa được kích hoạt thành công trên hệ thống.
               </p>
@@ -314,7 +314,7 @@ export default function LandingPage() {
                   ))
                 ) : recentUsers.length === 0 ? (
                   <div className="col-span-2 text-center py-10 text-muted-foreground border border-dashed rounded-2xl">
-                    Chưa có hoạt động kích hoạt nào gần đây (Vui lòng tạo Index để xem dữ liệu).
+                    Chưa có hoạt động kích hoạt nào gần đây.
                   </div>
                 ) : (
                   recentUsers.map((u, idx) => (
@@ -355,7 +355,7 @@ export default function LandingPage() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="flex items-center gap-2">
               <Wifi className="w-6 h-6 text-primary" />
-              <span className="text-xl font-bold tracking-tight font-headline text-foreground">{siteName}</span>
+              <span className="text-xl font-bold tracking-tight font-headline">{siteName}</span>
             </div>
             <div className="text-sm text-muted-foreground">
               © {new Date().getFullYear()} {siteName}. Vận hành bởi MikroTik RouterOS.
