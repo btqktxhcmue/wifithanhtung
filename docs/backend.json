@@ -63,7 +63,8 @@
         "description": { "type": "string" },
         "mikrotikProfile": { "type": "string" },
         "popular": { "type": "boolean" },
-        "devices": { "type": "string" }
+        "devices": { "type": "string" },
+        "imageUrl": { "type": "string", "description": "URL hoặc Data URI của ảnh gói cước" }
       },
       "required": ["name", "price", "mikrotikProfile"]
     },

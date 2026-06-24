@@ -114,6 +114,12 @@ export default function LandingPage() {
     imageHint: 'wifi router'
   };
 
+  const getPlanImage = (plan: any) => {
+    if (plan.imageUrl) return plan.imageUrl;
+    const placeholder = images.find(img => img.id === 'plan-basic');
+    return placeholder?.imageUrl || 'https://picsum.photos/seed/plan1/400/300';
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
       <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100">
@@ -182,28 +188,31 @@ export default function LandingPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {plans.map((plan) => (
                   <Card key={plan.id} className={`flex flex-col border-slate-100 bg-white hover:shadow-2xl transition-all duration-500 rounded-[2rem] overflow-hidden ${plan.popular ? 'ring-2 ring-primary ring-offset-4' : 'shadow-sm'}`}>
-                    {plan.popular && (
-                      <div className="absolute top-4 right-4 z-10"><Badge className="bg-primary text-white font-bold">HOT</Badge></div>
-                    )}
-                    <CardHeader className="pt-10 pb-6 text-center">
+                    <div className="relative h-48 w-full">
+                       <Image src={getPlanImage(plan)} alt={plan.name} fill className="object-cover" />
+                       {plan.popular && (
+                         <div className="absolute top-4 right-4 z-10"><Badge className="bg-primary text-white font-bold">HOT</Badge></div>
+                       )}
+                    </div>
+                    <CardHeader className="pt-6 pb-4 text-center">
                       <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
-                      <CardDescription>{plan.description || "Internet ổn định."}</CardDescription>
+                      <CardDescription className="line-clamp-1">{plan.description || "Internet ổn định."}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex-grow space-y-6 px-8 text-center">
                       <div className="flex items-baseline justify-center gap-1">
                         <span className="text-4xl font-black text-slate-900">{plan.price}</span>
                         <span className="text-slate-400 font-bold text-sm">VNĐ</span>
                       </div>
-                      <ul className="space-y-4 text-left">
-                        <li className="flex items-center gap-3 text-slate-600 font-medium">
+                      <ul className="space-y-3 text-left">
+                        <li className="flex items-center gap-3 text-slate-600 font-medium text-sm">
                           <CheckCircle2 className="w-4 h-4 text-emerald-500" /> <span>Tốc độ: <strong>{plan.speed}</strong></span>
                         </li>
-                        <li className="flex items-center gap-3 text-slate-600 font-medium">
+                        <li className="flex items-center gap-3 text-slate-600 font-medium text-sm">
                           <CheckCircle2 className="w-4 h-4 text-emerald-500" /> <span>Thời hạn: <strong>{plan.duration}</strong></span>
                         </li>
                       </ul>
                     </CardContent>
-                    <CardFooter className="p-8">
+                    <CardFooter className="p-8 pt-4">
                       <Button variant={plan.popular ? 'default' : 'outline'} className="w-full h-12 rounded-xl font-bold" asChild>
                         <Link href={`/plans/signup?planId=${plan.id}`}>Mua Ngay</Link>
                       </Button>
@@ -254,7 +263,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Recent Activity Section - Moved to bottom */}
+        {/* Recent Activity Section - Bottom */}
         <section id="recent" className="py-20 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-3 mb-12">

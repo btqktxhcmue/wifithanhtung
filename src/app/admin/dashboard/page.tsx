@@ -65,7 +65,6 @@ interface RouterHealth {
   onlineCount: number;
 }
 
-// SCRIPT DO NGƯỜI DÙNG CUNG CẤP
 const ON_LOGIN_SCRIPT = `:local u $user;
 :local id [/ip hotspot user find where name=$u];
 :local c [/ip hotspot user get $id comment];
@@ -361,7 +360,7 @@ export default function AdminDashboard() {
     { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
     { id: 'router-users', icon: UserCheck, label: 'Tài khoản Router' },
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
-    { id: 'plans', icon: Package, label: 'Quản lý Gói cước' },
+    { id: 'plans', icon: Package, label: 'Quản lý Giao diện Web' },
     { id: 'profiles', icon: Layers, label: 'Dịch vụ MikroTik' },
     { id: 'mikrotik', icon: Cpu, label: 'Cấu hình MikroTik' },
     { id: 'assistant', icon: MessageSquareCode, label: 'Trợ lý AI' },
@@ -409,8 +408,8 @@ export default function AdminDashboard() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-64">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Menu Điều Hướng</SheetTitle>
+              <SheetHeader>
+                <SheetTitle className="sr-only">Menu Điều Hướng</SheetTitle>
               </SheetHeader>
               <SidebarContent />
             </SheetContent>
