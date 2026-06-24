@@ -48,6 +48,40 @@ export async function testMikroTikConnection(config: {
 }
 
 /**
+ * SYSTEM STATS ACTIONS
+ */
+
+export async function getMikroTikSystemStats(config: any) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+
+  try {
+    // 1. Get Resource (CPU, RAM)
+    const resResponse = await fetch(`${protocol}://${host}:${port}/rest/system/resource`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const resources = resResponse.ok ? await resResponse.json() : [{}];
+
+    // 2. Get Interfaces (Traffic)
+    const intResponse = await fetch(`${protocol}://${host}:${port}/rest/interface`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const interfaces = intResponse.ok ? await intResponse.json() : [];
+
+    return {
+      success: true,
+      resource: resources[0] || {},
+      interfaces: interfaces
+    };
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
+/**
  * USER PROFILES ACTIONS
  */
 
@@ -84,7 +118,6 @@ export async function upsertMikroTikProfile(config: any, profileData: any, isEdi
   const protocol = port === '443' ? 'https' : 'http';
   
   // REST API v7: PUT for create, PATCH for update
-  // URL cho update cần kèm ID (thường là .id từ RouterOS)
   const url = isEdit 
     ? `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${profileData['.id']}`
     : `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`;

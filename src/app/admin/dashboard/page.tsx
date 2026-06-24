@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -23,7 +22,12 @@ import {
   X,
   Layers,
   UserCheck,
-  CalendarDays
+  CalendarDays,
+  HardDrive,
+  Download,
+  Upload,
+  RefreshCw,
+  Server
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,6 +47,7 @@ import MikroTikUsers from '@/app/admin/components/mikrotik-users';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot } from 'firebase/firestore';
+import { getMikroTikSystemStats } from '@/actions/mikrotik';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -62,11 +67,99 @@ export default function AdminDashboard() {
     pendingTx: 0
   });
 
+  // Router Health Stats
+  const [routers, setRouters] = useState<any[]>([]);
+  const [routerHealth, setRouterHealth] = useState<{
+    name: string;
+    cpu: string;
+    ram: string;
+    rx: string;
+    tx: string;
+    isLoading: boolean;
+  }>({
+    name: 'Đang tải...',
+    cpu: '0',
+    ram: '0',
+    rx: '0',
+    tx: '0',
+    isLoading: true
+  });
+
   useEffect(() => {
     if (!loading && !user) {
       router.push('/admin/login');
     }
   }, [user, loading, router]);
+
+  // Fetch routers to use for health monitoring
+  useEffect(() => {
+    if (!db || !user) return;
+    const routersRef = collection(db, 'admins', user.uid, 'routers');
+    const unsubscribe = onSnapshot(routersRef, (snapshot) => {
+      const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setRouters(docs);
+    });
+    return () => unsubscribe();
+  }, [db, user]);
+
+  // Polling Router Stats every 3 seconds
+  useEffect(() => {
+    if (routers.length === 0 || activeTab !== 'overview') return;
+
+    const router = routers[0]; // Monitor the first router as primary
+    
+    const fetchHealth = async () => {
+      try {
+        const result = await getMikroTikSystemStats({
+          host: router.host,
+          port: router.port,
+          username: router.username,
+          password: router.password
+        });
+
+        if (result.success) {
+          const { resource, interfaces } = result;
+          
+          // Calculate CPU and RAM percentage
+          const cpuLoad = resource['cpu-load'] || '0';
+          const totalRam = parseInt(resource['total-memory'] || '1');
+          const freeRam = parseInt(resource['free-memory'] || '0');
+          const ramUsage = Math.round(((totalRam - freeRam) / totalRam) * 100);
+
+          // Calculate Traffic (Sum of all interfaces for simple demo)
+          let totalRx = 0;
+          let totalTx = 0;
+          interfaces.forEach((int: any) => {
+            totalRx += parseInt(int['rx-byte'] || '0');
+            totalTx += parseInt(int['tx-byte'] || '0');
+          });
+
+          // Format bytes to readable string (MB)
+          const formatTraffic = (bytes: number) => {
+            if (bytes === 0) return '0 B';
+            const mb = bytes / (1024 * 1024);
+            if (mb > 1024) return (mb / 1024).toFixed(2) + ' GB';
+            return mb.toFixed(2) + ' MB';
+          };
+
+          setRouterHealth({
+            name: router.name,
+            cpu: cpuLoad.toString(),
+            ram: ramUsage.toString(),
+            rx: formatTraffic(totalRx),
+            tx: formatTraffic(totalTx),
+            isLoading: false
+          });
+        }
+      } catch (e) {
+        console.error("Health poll error:", e);
+      }
+    };
+
+    fetchHealth();
+    const interval = setInterval(fetchHealth, 3000);
+    return () => clearInterval(interval);
+  }, [routers, activeTab]);
 
   useEffect(() => {
     if (!db || !user) return;
@@ -280,35 +373,67 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                 {/* Network Health */}
                 <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
-                  <CardHeader>
-                    <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
-                    <CardDescription>Giám sát tài nguyên máy chủ quản lý</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
+                      <CardDescription>Cập nhật mỗi 3 giây: <span className="text-primary font-bold">{routerHealth.name}</span></CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Live</span>
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground font-medium">Sử dụng API MikroTik</span>
-                        <span className="text-emerald-600 font-bold">Tốt (0.4s)</span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="flex items-center gap-2 text-muted-foreground font-medium">
+                              <Cpu className="w-3.5 h-3.5" /> CPU Load
+                            </span>
+                            <span className={parseInt(routerHealth.cpu) > 80 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}>
+                              {routerHealth.cpu}%
+                            </span>
+                          </div>
+                          <Progress value={parseInt(routerHealth.cpu)} className="h-2 bg-slate-100" />
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="flex items-center gap-2 text-muted-foreground font-medium">
+                              <HardDrive className="w-3.5 h-3.5" /> RAM Usage
+                            </span>
+                            <span className={parseInt(routerHealth.ram) > 80 ? 'text-red-500 font-bold' : 'text-primary font-bold'}>
+                              {routerHealth.ram}%
+                            </span>
+                          </div>
+                          <Progress value={parseInt(routerHealth.ram)} className="h-2 bg-slate-100" />
+                        </div>
                       </div>
-                      <Progress value={20} className="h-1.5 bg-slate-100" />
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground font-medium">Băng thông sử dụng (Trung bình)</span>
-                        <span className="text-primary font-bold">125 Mbps</span>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center justify-center gap-1">
+                          <Download className="w-4 h-4 text-emerald-500" />
+                          <span className="text-[10px] uppercase text-muted-foreground font-bold">Lưu lượng RX</span>
+                          <span className="text-sm font-bold text-slate-800">{routerHealth.rx}</span>
+                        </div>
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center justify-center gap-1">
+                          <Upload className="w-4 h-4 text-blue-500" />
+                          <span className="text-[10px] uppercase text-muted-foreground font-bold">Lưu lượng TX</span>
+                          <span className="text-sm font-bold text-slate-800">{routerHealth.tx}</span>
+                        </div>
                       </div>
-                      <Progress value={65} className="h-1.5 bg-slate-100" />
                     </div>
+
                     <div className="pt-4 border-t border-slate-50">
                       <div className="flex items-center gap-3 p-3 bg-blue-50/50 rounded-xl border border-blue-100/50">
                         <div className="p-2 bg-white rounded-lg shadow-sm">
                           <Zap className="w-4 h-4 text-primary" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold truncate text-slate-800">VietQR Webhook: Hoạt động</p>
-                          <p className="text-[10px] text-muted-foreground truncate">Lắng nghe thông báo thanh toán thời gian thực</p>
+                          <p className="text-xs font-bold truncate text-slate-800">Kết nối API: Ổn định</p>
+                          <p className="text-[10px] text-muted-foreground truncate">Lắng nghe thông báo từ Router MikroTik</p>
                         </div>
-                        <ArrowUpRight className="flex-shrink-0 w-4 h-4 text-primary/40" />
+                        <RefreshCw className={`flex-shrink-0 w-3.5 h-3.5 text-primary/40 ${routerHealth.isLoading ? 'animate-spin' : ''}`} />
                       </div>
                     </div>
                   </CardContent>
