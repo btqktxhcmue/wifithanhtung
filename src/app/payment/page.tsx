@@ -10,9 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFirestore } from '@/firebase';
 import { doc, getDoc, setDoc, serverTimestamp, collection, onSnapshot } from 'firebase/firestore';
-import { createMikroTikUser, upsertMikroTikUser } from '@/actions/mikrotik';
 import { useToast } from '@/hooks/use-toast';
-import { format, addHours, addDays, addMonths } from 'date-fns';
 
 export default function PaymentPage() {
   const router = useRouter();
@@ -40,7 +38,6 @@ export default function PaymentPage() {
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [txId, setTxId] = useState<string | null>(null);
 
-  // Khởi tạo giao dịch ở trạng thái PENDING
   useEffect(() => {
     async function initTransaction() {
       if (!db || !adminId || !planId || !routerId || txId) return;
@@ -64,7 +61,6 @@ export default function PaymentPage() {
       await setDoc(newTxRef, txData);
       setTxId(newTxRef.id);
 
-      // Lắng nghe trạng thái giao dịch (để tự động chuyển hướng khi Webhook kích hoạt thành công)
       const unsub = onSnapshot(newTxRef, (doc) => {
         if (doc.exists() && doc.data().status === 'success') {
           setStatus('success');
@@ -74,7 +70,7 @@ export default function PaymentPage() {
       return () => unsub();
     }
     initTransaction();
-  }, [db, adminId, planId, routerId]);
+  }, [db, adminId, planId, routerId, txId, amount, username, months, password, fullName, isRenewal, userId]);
 
   useEffect(() => {
     async function fetchConfigs() {
@@ -106,23 +102,27 @@ export default function PaymentPage() {
     }
   }, [countdown, status]);
 
-  const handleManualVerification = async () => {
-    if (!db || !adminId || !routerConfig || !planConfig || !txId) return;
+  const handleManualVerification = () => {
     setStatus('verifying');
-    try {
-      // Logic kiểm tra thủ công (Vẫn giữ để dự phòng nếu Webhook chậm)
-      // Thực hiện giống như Webhook logic...
-      setStatus('success');
-    } catch (e: any) {
+    setTimeout(() => {
       setStatus('pending');
-      toast({ variant: "destructive", title: "Lỗi", description: e.message });
-    }
+      toast({ 
+        title: "Đang kiểm tra", 
+        description: "Hệ thống đang chờ xác nhận từ ngân hàng. Vui lòng đợi trong giây lát." 
+      });
+    }, 2000);
   };
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const getBankId = (bankName: string) => {
+    const match = bankName?.match(/\(([^)]+)\)/);
+    if (match) return match[1].toLowerCase();
+    return bankName?.split(' ')[0].toLowerCase() || 'vcb';
   };
 
   if (status === 'success') {
@@ -139,6 +139,9 @@ export default function PaymentPage() {
       </div>
     );
   }
+
+  const bankId = getBankId(paymentConfig?.bankName);
+  const qrUrl = paymentConfig ? `https://img.vietqr.io/image/${bankId}-${paymentConfig.accountNo}-print.png?amount=${amount}&addInfo=${encodeURIComponent((systemConfig?.siteName || 'Hotspot') + '_' + username)}&accountName=${encodeURIComponent(paymentConfig.accountName)}` : '';
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background space-y-8">
@@ -158,17 +161,20 @@ export default function PaymentPage() {
           <CardContent className="flex items-center justify-center p-10">
             {isLoadingConfig ? <Loader2 className="animate-spin" /> : (
               <div className="bg-white p-4 rounded-2xl shadow-2xl">
-                <Image 
-                  src={`https://img.vietqr.io/image/970415-${paymentConfig?.accountNo}-compact.png?amount=${amount}&addInfo=${systemConfig?.siteName || 'Hotspot'}_${username}&accountName=${encodeURIComponent(paymentConfig?.accountName || '')}`}
-                  alt="QR" width={280} height={280} className="rounded-lg"
-                />
+                {qrUrl && (
+                  <Image 
+                    src={qrUrl}
+                    alt="VietQR Napass" width={280} height={280} className="rounded-lg"
+                    unoptimized
+                  />
+                )}
               </div>
             )}
           </CardContent>
           <CardFooter className="bg-white/5 flex flex-col gap-2 p-4 text-sm">
-            <div className="w-full flex justify-between"><span>Chủ TK:</span><span className="font-bold">{paymentConfig?.accountName}</span></div>
+            <div className="w-full flex justify-between"><span>Chủ TK:</span><span className="font-bold uppercase">{paymentConfig?.accountName}</span></div>
             <div className="w-full flex justify-between"><span>Số tiền:</span><span className="font-bold text-primary">{Number(amount).toLocaleString()}đ</span></div>
-            <div className="w-full flex justify-between"><span>Nội dung:</span><span className="font-bold text-accent">{systemConfig?.siteName || 'Hotspot'}_{username}</span></div>
+            <div className="w-full flex justify-between"><span>Nội dung:</span><span className="font-bold text-accent">{(systemConfig?.siteName || 'Hotspot')}_{username}</span></div>
           </CardFooter>
         </Card>
 
@@ -177,14 +183,15 @@ export default function PaymentPage() {
             <CardContent className="pt-6 space-y-4">
               <p className="text-sm font-bold text-primary">Lưu ý quan trọng:</p>
               <p className="text-sm text-muted-foreground">• Vui lòng giữ nguyên nội dung chuyển khoản để hệ thống nhận diện tự động.</p>
-              <p className="text-sm text-muted-foreground">• Sau khi chuyển khoản, tài khoản sẽ được kích hoạt trong vòng 30 giây.</p>
+              <p className="text-sm text-muted-foreground">• Sau khi chuyển khoản thành công, tài khoản Wi-Fi sẽ được kích hoạt trong 30 giây.</p>
+              <p className="text-sm text-muted-foreground">• Nếu có sự cố, vui lòng liên hệ: <span className="font-bold text-slate-800">{paymentConfig?.phone || 'Hệ thống'}</span></p>
             </CardContent>
           </Card>
 
           <Alert className="bg-white/5 border-white/5">
             <ShieldCheck className="h-4 w-4 text-accent" />
-            <AlertTitle>Kích hoạt tự động</AlertTitle>
-            <AlertDescription className="text-xs">Mọi giao dịch được giám sát và bảo mật 24/7.</AlertDescription>
+            <AlertTitle>Chuẩn Napass 24/7</AlertTitle>
+            <AlertDescription className="text-xs">Giao dịch của bạn được xử lý an toàn qua cổng VietQR.</AlertDescription>
           </Alert>
 
           <Button className="w-full h-14 font-bold" onClick={handleManualVerification} disabled={status === 'verifying'}>

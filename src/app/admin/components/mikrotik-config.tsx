@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone } from 'lucide-react';
+import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { testMikroTikConnection } from '@/actions/mikrotik';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, getDoc } from 'firebase/firestore';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function MikroTikConfig() {
   const { toast } = useToast();
@@ -23,7 +24,6 @@ export default function MikroTikConfig() {
   const [isLoadingRouters, setIsLoadingRouters] = useState(true);
   const [showForm, setShowForm] = useState(false);
 
-  // Router Form State
   const [routerForm, setRouterForm] = useState({
     id: '',
     name: 'Router Mới',
@@ -33,7 +33,6 @@ export default function MikroTikConfig() {
     password: '',
   });
 
-  // VietQR Form State
   const [paymentForm, setPaymentForm] = useState({
     bankName: 'Vietcombank (VCB)',
     accountNo: '123456789',
@@ -41,7 +40,6 @@ export default function MikroTikConfig() {
     phone: '',
   });
 
-  // Load Routers from Firestore
   useEffect(() => {
     if (!db || !user) return;
 
@@ -56,18 +54,16 @@ export default function MikroTikConfig() {
         setIsLoadingRouters(false);
       },
       async (serverError) => {
-        const permissionError = new FirestorePermissionError({
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: routersRef.path,
           operation: 'list',
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        }));
       }
     );
 
     return () => unsubscribe();
   }, [db, user]);
 
-  // Load Payment Config from Firestore
   useEffect(() => {
     if (!db || !user) return;
 
@@ -80,11 +76,10 @@ export default function MikroTikConfig() {
       })
       .catch(async (serverError) => {
         if (serverError.code === 'permission-denied') {
-          const permissionError = new FirestorePermissionError({
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: paymentRef.path,
             operation: 'get',
-          });
-          errorEmitter.emit('permission-error', permissionError);
+          }));
         }
       });
   }, [db, user]);
@@ -129,12 +124,11 @@ export default function MikroTikConfig() {
         setShowForm(false);
       })
       .catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: routerRef.path,
           operation: 'write',
           requestResourceData: data,
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        }));
       })
       .finally(() => setIsSaving(false));
   };
@@ -147,11 +141,10 @@ export default function MikroTikConfig() {
         toast({ title: "Đã xóa", description: "Router đã được gỡ khỏi danh sách." });
       })
       .catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: routerRef.path,
           operation: 'delete',
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        }));
       });
   };
 
@@ -166,12 +159,11 @@ export default function MikroTikConfig() {
         toast({ title: "Thành công", description: "Đã cập nhật cấu hình VietQR." });
       })
       .catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: paymentRef.path,
           operation: 'write',
           requestResourceData: data,
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        }));
       })
       .finally(() => setIsSaving(false));
   };
@@ -219,7 +211,6 @@ export default function MikroTikConfig() {
         )}
       </div>
 
-      {/* Conditional Router Editor */}
       {showForm && (
         <Card className="bg-white border-slate-100 shadow-lg animate-in slide-in-from-top duration-300 max-w-2xl mx-auto">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -271,7 +262,6 @@ export default function MikroTikConfig() {
         </Card>
       )}
 
-      {/* Router List */}
       <Card className="bg-white border-slate-100 shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg text-slate-800 text-center sm:text-left">Thiết Bị Đang Kết Nối</CardTitle>
@@ -312,7 +302,6 @@ export default function MikroTikConfig() {
         </CardContent>
       </Card>
 
-      {/* Payment Config - Always Visible and at the bottom */}
       <Card className="bg-white border-slate-100 shadow-sm max-w-2xl mx-auto">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div className="space-y-1 w-full">
@@ -323,8 +312,14 @@ export default function MikroTikConfig() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4 pt-4">
+          <Alert className="bg-blue-50 border-blue-100">
+            <Info className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-xs text-blue-700">
+              Nhập mã ngân hàng trong ngoặc để tạo QR chuẩn. Ví dụ: <strong>Vietcombank (VCB)</strong>, <strong>Techcombank (TCB)</strong>, <strong>MB Bank (MB)</strong>.
+            </AlertDescription>
+          </Alert>
           <div className="space-y-2">
-            <Label htmlFor="bankName">Tên ngân hàng</Label>
+            <Label htmlFor="bankName">Tên ngân hàng (Gồm mã ví dụ: VCB, TCB)</Label>
             <Input id="bankName" value={paymentForm.bankName} onChange={handlePaymentInputChange} placeholder="Ví dụ: Vietcombank (VCB)" />
           </div>
           <div className="space-y-2">
@@ -332,14 +327,14 @@ export default function MikroTikConfig() {
             <Input id="accountNo" value={paymentForm.accountNo} onChange={handlePaymentInputChange} placeholder="Số tài khoản thụ hưởng" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="accountName">Tên chủ tài khoản</Label>
-            <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="Tên in trên thẻ (không dấu)" />
+            <Label htmlFor="accountName">Tên chủ tài khoản (Không dấu)</Label>
+            <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="NGUYEN VAN A" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="phone">Số điện thoại hỗ trợ</Label>
+            <Label htmlFor="phone">Số điện thoại hỗ trợ khách hàng</Label>
             <div className="relative">
               <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-              <Input id="phone" value={paymentForm.phone} onChange={handlePaymentInputChange} className="pl-10" placeholder="Số điện thoại liên hệ" />
+              <Input id="phone" value={paymentForm.phone} onChange={handlePaymentInputChange} className="pl-10" placeholder="Số điện thoại liên hệ khi gặp lỗi" />
             </div>
           </div>
         </CardContent>
