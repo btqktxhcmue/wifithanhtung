@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2, Loader2, LogIn, User, Lock } from 'lucide-react';
+import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2, Loader2, LogIn, User, Lock, Activity, UserCheck, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,16 +12,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collectionGroup, getDocs, query, limit, where } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit, where, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { formatDistanceToNow } from 'date-fns';
+import { vi } from 'date-fns/locale';
 
 export default function LandingPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { db } = useFirestore();
   const [plans, setPlans] = useState<any[]>([]);
+  const [recentUsers, setRecentUsers] = useState<any[]>([]);
   const [isLoadingPlans, setIsLoadingPlans] = useState(true);
+  const [isLoadingRecent, setIsLoadingRecent] = useState(true);
   const [siteName, setSiteName] = useState('Hotspot Manager');
 
   // Login for Renewal state
@@ -33,6 +37,7 @@ export default function LandingPage() {
     async function fetchData() {
       if (!db) return;
       try {
+        // Fetch Plans
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
         const planList = querySnapshot.docs.map(doc => ({
@@ -41,6 +46,16 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
+        // Fetch Recent Users (10)
+        const recentQuery = query(
+          collectionGroup(db, 'hotspot_users'),
+          orderBy('createdAt', 'desc'),
+          limit(10)
+        );
+        const recentSnapshot = await getDocs(recentQuery);
+        setRecentUsers(recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+
+        // Fetch System Settings
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
         const systemSnapshot = await getDocs(systemQuery);
         const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
@@ -50,12 +65,13 @@ export default function LandingPage() {
       } catch (error: any) {
         if (error.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'collectionGroup/public-data',
+            path: 'collectionGroup/public-access',
             operation: 'list',
           }));
         }
       } finally {
         setIsLoadingPlans(false);
+        setIsLoadingRecent(false);
       }
     }
     fetchData();
@@ -82,11 +98,10 @@ export default function LandingPage() {
           description: "Tên tài khoản hoặc mật khẩu không đúng."
         });
       } else {
-        const userData = snapshot.docs[0].data();
         const pathParts = snapshot.docs[0].ref.path.split('/');
         const adminId = pathParts[1];
         
-        toast({ title: "Thành công", description: "Đang chuyển đến trang gia hạn..." });
+        toast({ title: "Thành công", description: "Đang chuyển đến trang cá nhân..." });
         router.push(`/plans/renew?username=${loginUsername}&adminId=${adminId}&userId=${snapshot.docs[0].id}`);
       }
     } catch (error: any) {
@@ -116,7 +131,7 @@ export default function LandingPage() {
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
             <Link href="#plans" className="hover:text-primary transition-colors text-muted-foreground">Gói Cước</Link>
             <Link href="#renewal" className="hover:text-primary transition-colors text-muted-foreground">Gia Hạn</Link>
-            <Link href="#how-it-works" className="hover:text-primary transition-colors text-muted-foreground">Cách Hoạt Động</Link>
+            <Link href="#recent" className="hover:text-primary transition-colors text-muted-foreground">Kích Hoạt Mới</Link>
           </nav>
           <div className="flex items-center gap-4">
             <Button variant="ghost" asChild>
@@ -130,17 +145,20 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-20">
+        {/* Hero Section */}
         <section className="relative overflow-hidden py-20 lg:py-32 bg-slate-50">
           <div className="container mx-auto px-4 relative z-10">
             <div className="max-w-3xl">
-              <Badge variant="outline" className="mb-4 py-1 px-4 border-primary/30 text-primary bg-primary/5">
-                Kết Nối Thế Hệ Mới
-              </Badge>
-              <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight font-headline text-foreground text-center lg:text-left">
+              <div className="flex justify-center lg:justify-start">
+                <Badge variant="outline" className="mb-4 py-1 px-4 border-primary/30 text-primary bg-primary/5">
+                  Kết Nối Thế Hệ Mới
+                </Badge>
+              </div>
+              <h1 className="text-4xl lg:text-7xl font-bold mb-6 leading-tight font-headline text-foreground text-center lg:text-left">
                 Hotspot Tốc Độ Cao <br />
                 <span className="text-primary">Mọi Lúc Mọi Nơi</span>
               </h1>
-              <p className="text-xl text-muted-foreground mb-10 max-w-2xl text-center lg:text-left mx-auto lg:mx-0">
+              <p className="text-lg lg:text-xl text-muted-foreground mb-10 max-w-2xl text-center lg:text-left mx-auto lg:mx-0">
                 Trải nghiệm Internet liền mạch, an toàn và cực nhanh với {siteName}. 
                 Chọn gói cước, thanh toán qua VietQR và truy cập chỉ trong vài giây.
               </p>
@@ -168,10 +186,11 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Plans Section */}
         <section id="plans" className="py-24 bg-background">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
-              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground">Chọn Gói Cước Internet</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground">Gói Cước Internet</h2>
               <p className="text-muted-foreground max-w-xl mx-auto">
                 Giá cả minh bạch, đơn giản cho mọi nhu cầu. Không chi phí ẩn, chỉ có tốc độ.
               </p>
@@ -225,7 +244,7 @@ export default function LandingPage() {
         </section>
 
         {/* Renewal Login Section */}
-        <section id="renewal" className="py-24 bg-slate-100/50">
+        <section id="renewal" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="max-w-xl mx-auto">
               <Card className="border-primary/20 shadow-xl bg-white overflow-hidden">
@@ -278,6 +297,63 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Recent Activations Section */}
+        <section id="recent" className="py-24 bg-background">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-16">
+              <div className="flex justify-center mb-4">
+                <div className="p-2 bg-emerald-50 rounded-full">
+                  <Activity className="w-6 h-6 text-emerald-500" />
+                </div>
+              </div>
+              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground">Kích Hoạt Gần Đây</h2>
+              <p className="text-muted-foreground max-w-xl mx-auto">
+                Hàng trăm người dùng đã tham gia mạng lưới của chúng tôi. Dưới đây là 10 tài khoản mới nhất.
+              </p>
+            </div>
+
+            <div className="max-w-4xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {isLoadingRecent ? (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="h-20 bg-slate-50 animate-pulse rounded-xl" />
+                  ))
+                ) : recentUsers.length === 0 ? (
+                  <div className="col-span-2 text-center py-10 text-muted-foreground">Chưa có người dùng nào được kích hoạt.</div>
+                ) : (
+                  recentUsers.map((u, idx) => (
+                    <Card key={idx} className="bg-white border-slate-100 shadow-sm hover:border-emerald-200 transition-colors">
+                      <CardContent className="p-4 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-600">
+                            <UserCheck className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-800 text-sm">{u.username.substring(0, 3)}***</p>
+                            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase tracking-widest">
+                              <Zap className="w-3 h-3" /> {u.planName}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-none text-[10px] font-bold">
+                            THÀNH CÔNG
+                          </Badge>
+                          <p className="text-[10px] text-muted-foreground mt-1 flex items-center justify-end gap-1">
+                            <Clock className="w-3 h-3" /> 
+                            {u.createdAt?.toDate ? formatDistanceToNow(u.createdAt.toDate(), { addSuffix: true, locale: vi }) : 'Vừa xong'}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How it works Section */}
         <section id="how-it-works" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
