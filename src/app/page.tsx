@@ -46,13 +46,13 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users - Sử dụng Index nếu đã tạo, nếu chưa Firebase sẽ báo lỗi trong console với link tạo tự động
+        // Fetch Recent Users with Indexing
         try {
           const recentQuery = query(collectionGroup(db, 'hotspot_users'), orderBy('createdAt', 'desc'), limit(10));
           const recentSnapshot = await getDocs(recentQuery);
           setRecentUsers(recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         } catch (e) {
-          // Fallback nếu chưa có index
+          // Fallback if index is building
           const fallbackQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
           const fallbackSnapshot = await getDocs(fallbackQuery);
           const sorted = fallbackSnapshot.docs
@@ -151,30 +151,34 @@ export default function LandingPage() {
         {/* Hero Section */}
         <section className="relative overflow-hidden pt-12 pb-20 lg:pt-28 lg:pb-36">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="text-center lg:text-left space-y-8 animate-in fade-in slide-in-from-left duration-700">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider">
-                  <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-stretch">
+              {/* Text Card Container */}
+              <div className="flex flex-col justify-center h-full">
+                <div className="bg-white p-10 lg:p-16 rounded-[2.5rem] shadow-xl border border-slate-50 flex flex-col justify-center h-full space-y-8 animate-in fade-in slide-in-from-left duration-700">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider w-fit mx-auto lg:mx-0">
+                    <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
+                  </div>
+                  <div className="text-center lg:text-left space-y-6">
+                    <h1 className="text-4xl lg:text-5xl font-extrabold text-slate-900 leading-[1.2] font-headline">
+                      Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
+                      Chỉ Với Một Lần Quét
+                    </h1>
+                    <p className="text-lg text-slate-500 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                      Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
+                    </p>
+                  </div>
                 </div>
-                <h1 className="text-4xl lg:text-6xl font-extrabold text-slate-900 leading-[1.2] font-headline">
-                  Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
-                  Chỉ Với Một Lần Quét
-                </h1>
-                <p className="text-lg text-slate-500 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                  Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
-                </p>
-                {/* Đã loại bỏ nút Xem Gói Cước và nhãn WPA3 theo yêu cầu */}
               </div>
 
-              <div className="relative hidden lg:block animate-in fade-in zoom-in duration-1000">
+              {/* Image Card Container */}
+              <div className="relative animate-in fade-in zoom-in duration-1000 flex flex-col h-full">
                 <div className="absolute -top-12 -right-12 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />
                 <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-blue-400/5 rounded-full blur-3xl" />
-                <div className="relative z-10 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white bg-white">
+                <div className="relative z-10 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white bg-white h-full min-h-[400px]">
                   <Image 
                     src={heroImage.imageUrl} 
                     alt={heroImage.description} 
-                    width={800}
-                    height={550}
+                    fill
                     className="object-cover"
                     data-ai-hint={heroImage.imageHint}
                   />
