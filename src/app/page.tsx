@@ -152,11 +152,8 @@ export default function LandingPage() {
         <section className="relative overflow-hidden pt-12 pb-20 lg:pt-28 lg:pb-36">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-stretch">
-              {/* Text Card Container */}
               <div className="relative group">
-                {/* Glow Effect / Blurred Border */}
                 <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-blue-400/20 rounded-[2.5rem] blur-xl group-hover:blur-2xl transition-all duration-500" />
-                
                 <div className="relative bg-white p-10 lg:p-16 rounded-[2.5rem] shadow-xl border border-slate-100 flex flex-col justify-center h-full space-y-8 animate-in fade-in slide-in-from-left duration-700 text-center">
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider w-fit mx-auto">
                     <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
@@ -173,7 +170,6 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Image Card Container */}
               <div className="relative animate-in fade-in zoom-in duration-1000 flex flex-col h-full">
                 <div className="relative z-10 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white bg-white h-full min-h-[400px]">
                   <Image 
@@ -268,27 +264,36 @@ export default function LandingPage() {
         {/* Renewal Section */}
         <section id="renewal" className="py-24 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-              <div className="space-y-6 text-center lg:text-left order-2 lg:order-1">
-                <h2 className="text-3xl lg:text-5xl font-bold text-slate-900 font-headline leading-tight">Gia Hạn<br /><span className="text-primary">Tài Khoản Wi-Fi</span></h2>
-                <p className="text-base lg:text-lg text-slate-500 leading-relaxed max-w-lg mx-auto lg:mx-0">
-                  Bạn đã có tài khoản Wi-Fi? Hãy đăng nhập để kiểm tra thời gian sử dụng và mua thêm gói cước gia hạn. Hệ thống tự động cộng dồn thời gian cho bạn.
-                </p>
-                <div className="flex items-center gap-8 justify-center lg:justify-start">
-                  <div>
-                    <p className="text-2xl font-bold text-slate-900">10k+</p>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Users</p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-stretch">
+              {/* Stats Card Container */}
+              <div className="relative group order-2 lg:order-1">
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-400/20 to-primary/20 rounded-[2.5rem] blur-xl group-hover:blur-2xl transition-all duration-500" />
+                <div className="relative bg-white p-10 lg:p-16 rounded-[2.5rem] shadow-xl border border-slate-100 flex flex-col justify-center h-full space-y-8 text-center">
+                  <div className="space-y-6">
+                    <h2 className="text-3xl lg:text-5xl font-bold text-slate-900 font-headline leading-tight">
+                      Gia Hạn<br /><span className="text-primary">Tài Khoản Wi-Fi</span>
+                    </h2>
+                    <p className="text-base lg:text-lg text-slate-500 leading-relaxed max-w-lg mx-auto">
+                      Bạn đã có tài khoản Wi-Fi? Hãy đăng nhập để kiểm tra thời gian sử dụng và mua thêm gói cước gia hạn. Hệ thống tự động cộng dồn thời gian cho bạn.
+                    </p>
                   </div>
-                  <div className="w-px h-10 bg-slate-200" />
-                  <div>
-                    <p className="text-2xl font-bold text-slate-900">24/7</p>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Uptime</p>
+                  <div className="flex items-center gap-12 justify-center">
+                    <div className="text-center">
+                      <p className="text-3xl font-bold text-slate-900">10k+</p>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Users</p>
+                    </div>
+                    <div className="w-px h-12 bg-slate-100" />
+                    <div className="text-center">
+                      <p className="text-3xl font-bold text-slate-900">24/7</p>
+                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Uptime</p>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="order-1 lg:order-2">
-                <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white p-2">
+              {/* Login Form Container */}
+              <div className="order-1 lg:order-2 flex flex-col h-full">
+                <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white p-2 h-full">
                   <div className="bg-primary p-8 rounded-[2rem] text-center mb-6">
                     <LogIn className="w-8 h-8 text-white mx-auto mb-3" />
                     <h3 className="text-xl font-bold text-white">Tra Cứu & Gia Hạn</h3>
