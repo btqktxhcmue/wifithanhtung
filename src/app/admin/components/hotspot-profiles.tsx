@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Layers, Loader2, RefreshCw, Server, Zap, Clock, Shield } from 'lucide-react';
+import { Layers, Loader2, RefreshCw, Server, Zap, Clock, Shield, Plus, Edit3, Trash2, Save, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { getMikroTikProfiles } from '@/actions/mikrotik';
+import { getMikroTikProfiles, upsertMikroTikProfile, deleteMikroTikProfile } from '@/actions/mikrotik';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, onSnapshot, query } from 'firebase/firestore';
 
@@ -22,6 +25,17 @@ export default function HotspotProfiles() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [isLoadingRouters, setIsLoadingRouters] = useState(true);
   const [isFetchingProfiles, setIsFetchingProfiles] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Dialog State
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingProfile, setEditingProfile] = useState<any>(null);
+  const [form, setForm] = useState({
+    name: '',
+    'rate-limit': '',
+    'shared-users': '1',
+    'keepalive-timeout': '00:02:00',
+  });
 
   // Load Routers from Firestore
   useEffect(() => {
@@ -53,7 +67,6 @@ export default function HotspotProfiles() {
 
       if (result.success) {
         setProfiles(result.data);
-        toast({ title: "Thành công", description: `Đã tải ${result.data.length} profile từ ${router.name}.` });
       } else {
         toast({ variant: "destructive", title: "Lỗi kết nối", description: result.message });
         setProfiles([]);
@@ -71,12 +84,88 @@ export default function HotspotProfiles() {
     }
   }, [selectedRouterId, routers]);
 
+  const handleOpenDialog = (profile: any = null) => {
+    if (profile) {
+      setEditingProfile(profile);
+      setForm({
+        name: profile.name || '',
+        'rate-limit': profile['rate-limit'] || '',
+        'shared-users': profile['shared-users'] || '1',
+        'keepalive-timeout': profile['keepalive-timeout'] || '00:02:00',
+      });
+    } else {
+      setEditingProfile(null);
+      setForm({
+        name: '',
+        'rate-limit': '',
+        'shared-users': '1',
+        'keepalive-timeout': '00:02:00',
+      });
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    const router = routers.find(r => r.id === selectedRouterId);
+    if (!router || !form.name) return;
+
+    setIsProcessing(true);
+    try {
+      const payload = editingProfile ? { ...form, '.id': editingProfile['.id'] } : form;
+      const result = await upsertMikroTikProfile({
+        host: router.host,
+        port: router.port,
+        username: router.username,
+        password: router.password
+      }, payload, !!editingProfile);
+
+      if (result.success) {
+        toast({ title: "Thành công", description: `Đã ${editingProfile ? 'cập nhật' : 'tạo'} profile.` });
+        setIsDialogOpen(false);
+        fetchProfiles();
+      } else {
+        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+      }
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDelete = async (profileId: string) => {
+    if (!confirm('Bạn có chắc chắn muốn xóa profile này trực tiếp trên Router?')) return;
+    const router = routers.find(r => r.id === selectedRouterId);
+    if (!router) return;
+
+    setIsProcessing(true);
+    try {
+      const result = await deleteMikroTikProfile({
+        host: router.host,
+        port: router.port,
+        username: router.username,
+        password: router.password
+      }, profileId);
+
+      if (result.success) {
+        toast({ title: "Đã xóa", description: "Profile đã được gỡ khỏi Router." });
+        fetchProfiles();
+      } else {
+        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+      }
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline">Dịch vụ MikroTik</h2>
-          <p className="text-muted-foreground">Xem các Hotspot Profiles thực tế trên Router của bạn</p>
+          <p className="text-muted-foreground">Quản lý trực tiếp User Profiles trên RouterOS v7</p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
@@ -93,15 +182,18 @@ export default function HotspotProfiles() {
           <Button variant="outline" size="icon" onClick={fetchProfiles} disabled={isFetchingProfiles || !selectedRouterId}>
             <RefreshCw className={`w-4 h-4 ${isFetchingProfiles ? 'animate-spin' : ''}`} />
           </Button>
+          <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2">
+            <Plus className="w-4 h-4" /> Thêm Profile
+          </Button>
         </div>
       </div>
 
       <Card className="bg-white border-border shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
-            <Layers className="w-5 h-5 text-primary" /> Danh sách User Profiles
+            <Layers className="w-5 h-5 text-primary" /> Danh sách User Profiles trên Router
           </CardTitle>
-          <CardDescription>Các cấu hình gói cước đang có sẵn trên MikroTik</CardDescription>
+          <CardDescription>Các cấu hình gói cước thực tế đang có sẵn trên thiết bị</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -111,7 +203,7 @@ export default function HotspotProfiles() {
                 <TableHead>Giới hạn Tốc độ</TableHead>
                 <TableHead>Shared Users</TableHead>
                 <TableHead>Keepalive</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -127,7 +219,7 @@ export default function HotspotProfiles() {
                 </TableRow>
               ) : (
                 profiles.map((p, idx) => (
-                  <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors">
+                  <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors group">
                     <TableCell className="font-bold text-primary">{p.name}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -147,8 +239,15 @@ export default function HotspotProfiles() {
                         <span className="text-xs">{p['keepalive-timeout'] || 'Mặc định'}</span>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200">Hoạt động</Badge>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(p)} className="h-8 w-8 text-slate-600 hover:text-primary">
+                          <Edit3 className="w-4 h-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(p['.id'])} className="h-8 w-8 text-slate-600 hover:text-red-500">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -158,13 +257,45 @@ export default function HotspotProfiles() {
         </CardContent>
       </Card>
 
-      <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl">
-        <p className="text-xs text-blue-600 leading-relaxed">
-          <strong>Lưu ý:</strong> Đây là dữ liệu thực tế được đồng bộ trực tiếp từ thiết bị MikroTik của bạn. 
-          Để sử dụng các profile này cho khách hàng, hãy đảm bảo bạn đã gán đúng <strong>Tên Profile</strong> 
-          vào mục <strong>Quản lý Gói cước</strong> trong hệ thống.
-        </p>
-      </div>
+      {/* Profile Editor Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>{editingProfile ? 'Chỉnh sửa Profile' : 'Tạo Profile mới'}</DialogTitle>
+            <DialogDescription>
+              Nhập các thông số kỹ thuật cho User Profile trên MikroTik.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="p-name">Tên Profile</Label>
+              <Input id="p-name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="7day_20Mbps" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="p-rate">Giới hạn Tốc độ (Rx/Tx)</Label>
+              <Input id="p-rate" value={form['rate-limit']} onChange={(e) => setForm({...form, 'rate-limit': e.target.value})} placeholder="10M/10M" />
+              <p className="text-[10px] text-muted-foreground">Ví dụ: 10M/10M (Upload/Download)</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="p-shared">Shared Users</Label>
+                <Input id="p-shared" type="number" value={form['shared-users']} onChange={(e) => setForm({...form, 'shared-users': e.target.value})} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="p-keepalive">Keepalive</Label>
+                <Input id="p-keepalive" value={form['keepalive-timeout']} onChange={(e) => setForm({...form, 'keepalive-timeout': e.target.value})} />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Hủy</Button>
+            <Button onClick={handleSave} disabled={isProcessing}>
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Lưu thay đổi
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

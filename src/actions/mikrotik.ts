@@ -48,8 +48,9 @@ export async function testMikroTikConnection(config: {
 }
 
 /**
- * Lấy danh sách Hotspot User Profiles từ MikroTik
+ * USER PROFILES ACTIONS
  */
+
 export async function getMikroTikProfiles(config: any) {
   const { host, port, username, password } = config;
   const protocol = port === '443' ? 'https' : 'http';
@@ -78,9 +79,69 @@ export async function getMikroTikProfiles(config: any) {
   }
 }
 
+export async function upsertMikroTikProfile(config: any, profileData: any, isEdit = false) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  
+  // REST API v7: PUT for create, PATCH for update
+  // URL cho update cần kèm ID (thường là .id từ RouterOS)
+  const url = isEdit 
+    ? `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${profileData['.id']}`
+    : `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`;
+
+  try {
+    const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+    const response = await fetch(url, {
+      method: isEdit ? 'PATCH' : 'PUT',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(profileData),
+      cache: 'no-store',
+    });
+
+    if (response.ok) {
+      return { success: true };
+    } else {
+      const errorText = await response.text();
+      return { success: false, message: errorText };
+    }
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
+export async function deleteMikroTikProfile(config: any, profileId: string) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  const url = `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${profileId}`;
+
+  try {
+    const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': authHeader,
+      },
+      cache: 'no-store',
+    });
+
+    if (response.ok) {
+      return { success: true };
+    } else {
+      const errorText = await response.text();
+      return { success: false, message: errorText };
+    }
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
 /**
- * Lấy danh sách Hotspot Users trực tiếp từ MikroTik
+ * HOTSPOT USERS ACTIONS
  */
+
 export async function getMikroTikUsers(config: any) {
   const { host, port, username, password } = config;
   const protocol = port === '443' ? 'https' : 'http';
@@ -109,9 +170,6 @@ export async function getMikroTikUsers(config: any) {
   }
 }
 
-/**
- * Tạo người dùng Hotspot trên MikroTik qua REST API v7
- */
 export async function createMikroTikUser(config: any) {
   const { host, port, username, password, hotspotUser, hotspotPass, profile, comment } = config;
 
@@ -133,6 +191,63 @@ export async function createMikroTikUser(config: any) {
         profile: profile,
         comment: comment || 'Created by WiFiLink Manager'
       }),
+      cache: 'no-store',
+    });
+
+    if (response.ok) {
+      return { success: true };
+    } else {
+      const errorText = await response.text();
+      return { success: false, message: errorText };
+    }
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
+export async function upsertMikroTikUser(config: any, userData: any, isEdit = false) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  
+  const url = isEdit 
+    ? `${protocol}://${host}:${port}/rest/ip/hotspot/user/${userData['.id']}`
+    : `${protocol}://${host}:${port}/rest/ip/hotspot/user`;
+
+  try {
+    const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+    const response = await fetch(url, {
+      method: isEdit ? 'PATCH' : 'PUT',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(userData),
+      cache: 'no-store',
+    });
+
+    if (response.ok) {
+      return { success: true };
+    } else {
+      const errorText = await response.text();
+      return { success: false, message: errorText };
+    }
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
+export async function deleteMikroTikUser(config: any, userId: string) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  const url = `${protocol}://${host}:${port}/rest/ip/hotspot/user/${userId}`;
+
+  try {
+    const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': authHeader,
+      },
       cache: 'no-store',
     });
 

@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Users, Loader2, RefreshCw, Server, User, Calendar, Shield, Trash2 } from 'lucide-react';
+import { Users, Loader2, RefreshCw, Server, User, Calendar, Shield, Trash2, Plus, Edit3, Save, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { getMikroTikUsers } from '@/actions/mikrotik';
+import { getMikroTikUsers, getMikroTikProfiles, upsertMikroTikUser, deleteMikroTikUser } from '@/actions/mikrotik';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, onSnapshot, query } from 'firebase/firestore';
 
@@ -20,8 +23,21 @@ export default function MikroTikUsers() {
   const [routers, setRouters] = useState<any[]>([]);
   const [selectedRouterId, setSelectedRouterId] = useState<string>('');
   const [mtUsers, setMtUsers] = useState<any[]>([]);
+  const [profiles, setProfiles] = useState<any[]>([]);
   const [isLoadingRouters, setIsLoadingRouters] = useState(true);
   const [isFetchingUsers, setIsFetchingUsers] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Dialog State
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [form, setForm] = useState({
+    name: '',
+    password: '',
+    profile: 'default',
+    comment: '',
+    disabled: 'false',
+  });
 
   // Load Routers from Firestore
   useEffect(() => {
@@ -53,11 +69,20 @@ export default function MikroTikUsers() {
 
       if (result.success) {
         setMtUsers(result.data);
-        toast({ title: "Thành công", description: `Đã tải ${result.data.length} tài khoản từ ${router.name}.` });
       } else {
         toast({ variant: "destructive", title: "Lỗi kết nối", description: result.message });
         setMtUsers([]);
       }
+
+      // Fetch profiles too for the dropdown
+      const profResult = await getMikroTikProfiles({
+        host: router.host,
+        port: router.port,
+        username: router.username,
+        password: router.password
+      });
+      if (profResult.success) setProfiles(profResult.data);
+
     } catch (error) {
       toast({ variant: "destructive", title: "Lỗi", description: "Không thể kết nối tới Router." });
     } finally {
@@ -71,12 +96,90 @@ export default function MikroTikUsers() {
     }
   }, [selectedRouterId, routers]);
 
+  const handleOpenDialog = (mtUser: any = null) => {
+    if (mtUser) {
+      setEditingUser(mtUser);
+      setForm({
+        name: mtUser.name || '',
+        password: mtUser.password || '',
+        profile: mtUser.profile || 'default',
+        comment: mtUser.comment || '',
+        disabled: mtUser.disabled || 'false',
+      });
+    } else {
+      setEditingUser(null);
+      setForm({
+        name: '',
+        password: '',
+        profile: 'default',
+        comment: '',
+        disabled: 'false',
+      });
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    const router = routers.find(r => r.id === selectedRouterId);
+    if (!router || !form.name) return;
+
+    setIsProcessing(true);
+    try {
+      const payload = editingUser ? { ...form, '.id': editingUser['.id'] } : form;
+      const result = await upsertMikroTikUser({
+        host: router.host,
+        port: router.port,
+        username: router.username,
+        password: router.password
+      }, payload, !!editingUser);
+
+      if (result.success) {
+        toast({ title: "Thành công", description: `Đã ${editingUser ? 'cập nhật' : 'tạo'} tài khoản.` });
+        setIsDialogOpen(false);
+        fetchUsers();
+      } else {
+        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+      }
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDelete = async (userId: string) => {
+    if (!confirm('Bạn có chắc chắn muốn xóa tài khoản này trực tiếp trên Router?')) return;
+    const router = routers.find(r => r.id === selectedRouterId);
+    if (!router) return;
+
+    setIsProcessing(true);
+    try {
+      const result = await deleteMikroTikUser({
+        host: router.host,
+        port: router.port,
+        username: router.username,
+        password: router.password
+      }, userId);
+
+      if (result.success) {
+        toast({ title: "Đã xóa", description: "Tài khoản đã được gỡ khỏi Router." });
+        fetchUsers();
+      } else {
+        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+      }
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline">Tài khoản Router</h2>
-          <p className="text-muted-foreground">Xem các tài khoản Hotspot thực tế đang có trên MikroTik</p>
+          <p className="text-muted-foreground">Quản lý trực tiếp tài khoản Hotspot trên thiết bị</p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
@@ -93,6 +196,9 @@ export default function MikroTikUsers() {
           <Button variant="outline" size="icon" onClick={fetchUsers} disabled={isFetchingUsers || !selectedRouterId}>
             <RefreshCw className={`w-4 h-4 ${isFetchingUsers ? 'animate-spin' : ''}`} />
           </Button>
+          <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2">
+            <Plus className="w-4 h-4" /> Thêm Tài Khoản
+          </Button>
         </div>
       </div>
 
@@ -101,7 +207,7 @@ export default function MikroTikUsers() {
           <CardTitle className="text-lg flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản trên Router
           </CardTitle>
-          <CardDescription>Dữ liệu thời gian thực đồng bộ từ thiết bị</CardDescription>
+          <CardDescription>Dữ liệu thời gian thực đồng bộ trực tiếp</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -109,24 +215,25 @@ export default function MikroTikUsers() {
               <TableRow className="bg-slate-50/50 hover:bg-slate-50/50">
                 <TableHead>Tên tài khoản</TableHead>
                 <TableHead>Profile</TableHead>
-                <TableHead>Ngày hết hạn (Comment)</TableHead>
+                <TableHead>Ghi chú (Hết hạn)</TableHead>
                 <TableHead>Trạng thái</TableHead>
+                <TableHead className="text-right">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isFetchingUsers ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang truy vấn MikroTik...</TableCell>
+                  <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang truy vấn MikroTik...</TableCell>
                 </TableRow>
               ) : mtUsers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
                     {!selectedRouterId ? "Vui lòng chọn Router để xem tài khoản." : "Không tìm thấy tài khoản nào hoặc lỗi kết nối."}
                   </TableCell>
                 </TableRow>
               ) : (
                 mtUsers.map((u, idx) => (
-                  <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors">
+                  <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors group">
                     <TableCell className="font-bold text-slate-800">
                       <div className="flex items-center gap-2">
                         <User className="w-3.5 h-3.5 text-muted-foreground" />
@@ -141,13 +248,23 @@ export default function MikroTikUsers() {
                     <TableCell className="text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Calendar className="w-3.5 h-3.5" />
-                        {u.comment || 'Không có ghi chú'}
+                        {u.comment || '---'}
                       </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200" : "bg-green-50 text-green-600 border-green-200"}>
                         {u.disabled === "true" ? "Đã khóa" : "Hoạt động"}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(u)} className="h-8 w-8 text-slate-600 hover:text-primary">
+                          <Edit3 className="w-4 h-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(u['.id'])} className="h-8 w-8 text-slate-600 hover:text-red-500">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -157,12 +274,64 @@ export default function MikroTikUsers() {
         </CardContent>
       </Card>
 
-      <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl">
-        <p className="text-xs text-amber-700 leading-relaxed">
-          <strong>Thông tin:</strong> Danh sách này bao gồm tất cả các tài khoản đang tồn tại trong phần <code>/ip hotspot user</code> của MikroTik. 
-          Các tài khoản được tạo từ hệ thống WiFiLink sẽ có phần <strong>Ngày hết hạn</strong> hiển thị ở cột <strong>Comment</strong>.
-        </p>
-      </div>
+      {/* User Editor Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>{editingUser ? 'Chỉnh sửa Tài khoản' : 'Tạo Tài khoản mới'}</DialogTitle>
+            <DialogDescription>
+              Nhập thông tin truy cập Hotspot cho thiết bị.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="u-name">Tên đăng nhập</Label>
+              <Input id="u-name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="Username" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="u-pass">Mật khẩu</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input id="u-pass" type="text" className="pl-10" value={form.password} onChange={(e) => setForm({...form, password: e.target.value})} placeholder="Password" />
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="u-profile">User Profile</Label>
+              <Select value={form.profile} onValueChange={(val) => setForm({...form, profile: val})}>
+                <SelectTrigger id="u-profile">
+                  <SelectValue placeholder="Chọn Profile" />
+                </SelectTrigger>
+                <SelectContent>
+                  {profiles.map(p => (
+                    <SelectItem key={p['.id']} value={p.name}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="u-comment">Ghi chú (Ngày hết hạn)</Label>
+              <Input id="u-comment" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD HH:mm:ss" />
+            </div>
+            <div className="flex items-center gap-2 pt-2">
+              <input 
+                type="checkbox" 
+                id="u-disabled" 
+                checked={form.disabled === 'true'} 
+                onChange={(e) => setForm({...form, disabled: e.target.checked ? 'true' : 'false'})}
+                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"
+              />
+              <Label htmlFor="u-disabled" className="cursor-pointer">Khóa tài khoản này</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Hủy</Button>
+            <Button onClick={handleSave} disabled={isProcessing}>
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Lưu thay đổi
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
