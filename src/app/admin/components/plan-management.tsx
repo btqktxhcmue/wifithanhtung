@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Package, Plus, Save, Trash2, Edit3, Zap, Clock, DollarSign, Tag, Info, Loader2, X, Image as ImageIcon, Upload } from 'lucide-react';
+import { Package, Plus, Save, Trash2, Edit3, Zap, Clock, DollarSign, Tag, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, serverTimestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
 
 export default function PlanManagement() {
   const { toast } = useToast();
@@ -36,7 +35,6 @@ export default function PlanManagement() {
     description: '',
     mikrotikProfile: 'default',
     popular: false,
-    imageUrl: '',
   };
 
   const [form, setForm] = useState(initialForm);
@@ -69,21 +67,6 @@ export default function PlanManagement() {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target;
     setForm(prev => ({ ...prev, [id]: value }));
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 1024 * 1024) { // Giới hạn 1MB cho Data URI để tối ưu Firestore
-        toast({ variant: "destructive", title: "Ảnh quá lớn", description: "Vui lòng chọn ảnh dưới 1MB." });
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setForm(prev => ({ ...prev, imageUrl: reader.result as string }));
-      };
-      reader.readAsDataURL(file);
-    }
   };
 
   const handleAddNew = () => {
@@ -154,7 +137,7 @@ export default function PlanManagement() {
       <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
         <div className="w-full">
           <h2 className="text-3xl font-bold font-headline text-slate-800">Quản Lý Giao Diện Web</h2>
-          <p className="text-muted-foreground text-sm">Tùy chỉnh các gói hiển thị cho khách và hình ảnh minh họa</p>
+          <p className="text-muted-foreground text-sm">Tùy chỉnh các gói hiển thị cho khách hàng</p>
         </div>
         {!showForm && (
           <Button onClick={handleAddNew} className="gap-2 shadow-lg shadow-primary/20 w-full sm:w-auto">
@@ -172,45 +155,13 @@ export default function PlanManagement() {
                 <CardTitle className="flex items-center justify-center sm:justify-start gap-2 text-primary">
                   <Package className="w-5 h-5" /> {form.id ? 'Chỉnh Sửa Gói' : 'Thêm Gói Cước Mới'}
                 </CardTitle>
-                <CardDescription className="text-center sm:text-left">Cấu hình thông số kỹ thuật và hình ảnh</CardDescription>
+                <CardDescription className="text-center sm:text-left">Cấu hình thông số kỹ thuật hiển thị</CardDescription>
               </div>
               <Button variant="ghost" size="icon" onClick={handleCancel}>
                 <X className="w-4 h-4" />
               </Button>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Hình ảnh minh họa</Label>
-                <div className="flex flex-col items-center gap-4 p-4 border-2 border-dashed rounded-2xl bg-slate-50/50 hover:bg-slate-50 transition-colors">
-                  {form.imageUrl ? (
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-md">
-                      <Image src={form.imageUrl} alt="Preview" fill className="object-cover" />
-                      <Button 
-                        variant="destructive" 
-                        size="icon" 
-                        className="absolute top-2 right-2 h-8 w-8 rounded-full"
-                        onClick={() => setForm({...form, imageUrl: ''})}
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-6 text-muted-foreground">
-                      <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
-                      <p className="text-xs text-center">Chưa có ảnh gói cước</p>
-                    </div>
-                  )}
-                  <div className="w-full">
-                    <Label htmlFor="img-upload" className="cursor-pointer">
-                      <div className="flex items-center justify-center gap-2 w-full py-2 bg-white border rounded-lg text-sm font-medium hover:bg-slate-50">
-                        <Upload className="w-4 h-4" /> Tải ảnh lên
-                      </div>
-                    </Label>
-                    <input id="img-upload" type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-                  </div>
-                </div>
-              </div>
-
               <div className="space-y-2">
                 <Label htmlFor="name">Tên Gói Cước</Label>
                 <Input id="name" value={form.name} onChange={handleInputChange} placeholder="Tên hiển thị cho khách" />
@@ -285,21 +236,15 @@ export default function PlanManagement() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {plans.map((p) => (
-                  <div key={p.id} className="flex flex-col p-4 rounded-2xl border border-slate-100 bg-slate-50/30 hover:border-primary/20 transition-all group gap-4">
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-200">
-                      {p.imageUrl ? (
-                        <Image src={p.imageUrl} alt={p.name} fill className="object-cover" />
-                      ) : (
-                        <div className="flex items-center justify-center h-full text-slate-400">
-                          <ImageIcon className="w-8 h-8 opacity-20" />
-                        </div>
-                      )}
-                      {p.popular && <Badge className="absolute top-2 right-2 bg-primary text-white">Hot</Badge>}
-                    </div>
+                  <div key={p.id} className="flex flex-col p-6 rounded-2xl border border-slate-100 bg-slate-50/30 hover:border-primary/20 transition-all group gap-2">
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
-                        <h4 className="font-bold text-slate-800">{p.name}</h4>
-                        <div className="flex flex-wrap gap-2 mt-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-bold text-slate-800">{p.name}</h4>
+                          {p.popular && <Badge className="bg-primary text-white text-[10px] h-4">HOT</Badge>}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{p.description}</p>
+                        <div className="flex flex-wrap gap-2 mt-3">
                           <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-100 bg-emerald-50">{p.price} VNĐ</Badge>
                           <Badge variant="outline" className="text-[10px] text-primary border-primary/10 bg-blue-50">{p.duration}</Badge>
                         </div>

@@ -119,12 +119,6 @@ export default function LandingPage() {
     imageHint: 'wifi router'
   });
 
-  const getPlanImage = (plan: any) => {
-    if (plan.imageUrl) return plan.imageUrl;
-    const placeholder = images.find(img => img.id === 'plan-basic');
-    return placeholder?.imageUrl || 'https://picsum.photos/seed/plan1/400/300';
-  };
-
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
       <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100">
@@ -141,9 +135,7 @@ export default function LandingPage() {
             <Link href="#recent" className="text-slate-500 hover:text-primary transition-all">Vừa Kích Hoạt</Link>
           </nav>
           <div className="flex items-center gap-4">
-            <Button variant="ghost" asChild className="font-semibold text-slate-500">
-              <Link href="/admin/login">Admin</Link>
-            </Button>
+            <Link href="/admin/login" className="text-sm font-semibold text-slate-500 hover:text-primary transition-colors px-3 py-2">Admin</Link>
             <Button className="rounded-xl font-bold shadow-lg" asChild>
               <Link href="#plans">Bắt Đầu</Link>
             </Button>
@@ -193,15 +185,12 @@ export default function LandingPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {plans.map((plan) => (
                   <Card key={plan.id} className={`flex flex-col border-slate-100 bg-white hover:shadow-2xl transition-all duration-500 rounded-[2rem] overflow-hidden ${plan.popular ? 'ring-2 ring-primary ring-offset-4' : 'shadow-sm'}`}>
-                    <div className="relative h-48 w-full">
-                       <Image src={getPlanImage(plan)} alt={plan.name} fill className="object-cover" />
-                       {plan.popular && (
-                         <div className="absolute top-4 right-4 z-10"><Badge className="bg-primary text-white font-bold">HOT</Badge></div>
-                       )}
-                    </div>
-                    <CardHeader className="pt-6 pb-4 text-center">
+                    <CardHeader className="pt-8 pb-4 text-center">
+                      <div className="flex justify-center mb-2">
+                        {plan.popular && <Badge className="bg-primary text-white font-bold">HOT</Badge>}
+                      </div>
                       <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
-                      <CardDescription className="line-clamp-1">{plan.description || "Internet ổn định."}</CardDescription>
+                      <CardDescription className="line-clamp-2">{plan.description || "Internet ổn định."}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex-grow space-y-6 px-8 text-center">
                       <div className="flex items-baseline justify-center gap-1">
