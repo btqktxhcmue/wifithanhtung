@@ -20,7 +20,8 @@ import {
   Package,
   Menu,
   X,
-  Layers
+  Layers,
+  UserCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +37,7 @@ import UserManagement from '@/app/admin/components/user-management';
 import TransactionHistory from '@/app/admin/components/transaction-history';
 import SystemSettings from '@/app/admin/components/system-settings';
 import HotspotProfiles from '@/app/admin/components/hotspot-profiles';
+import MikroTikUsers from '@/app/admin/components/mikrotik-users';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot } from 'firebase/firestore';
@@ -101,6 +103,7 @@ export default function AdminDashboard() {
   const navItems = [
     { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
     { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
+    { id: 'router-users', icon: UserCheck, label: 'Tài khoản Router' },
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
     { id: 'plans', icon: Package, label: 'Quản lý Gói cước' },
     { id: 'profiles', icon: Layers, label: 'Dịch vụ MikroTik' },
@@ -306,6 +309,7 @@ export default function AdminDashboard() {
           )}
 
           {activeTab === 'users' && <UserManagement />}
+          {activeTab === 'router-users' && <MikroTikUsers />}
           {activeTab === 'payments' && <TransactionHistory />}
           {activeTab === 'mikrotik' && <MikroTikConfig />}
           {activeTab === 'profiles' && <HotspotProfiles />}
