@@ -256,7 +256,6 @@ export default function AdminDashboard() {
               time: now 
             };
 
-            // Check Automation Consistency
             const normalize = (s: string) => (s || '').replace(/\r\n/g, '\n').trim();
             
             const onLoginOk = profiles.length > 0 && profiles.every((p: any) => 
@@ -398,11 +397,13 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
   ];
 
-  const automationSummary = Object.values(routersHealth).reduce((acc, curr) => {
-    if (curr.isLoading) return acc;
-    if (!curr.onLoginOk || !curr.systemScriptOk || !curr.schedulerOk) acc.allOk = false;
-    return acc;
-  }, { allOk: true });
+  const automationIssues = Object.values(routersHealth).filter(h => 
+    !h.isLoading && h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk)
+  );
+  
+  const allOk = Object.values(routersHealth).every(h => 
+    h.isLoading || h.status === 'offline' || (h.onLoginOk && h.systemScriptOk && h.schedulerOk)
+  );
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-white">
@@ -529,7 +530,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                 <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
                   <CardHeader className="flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
-                    <div>
+                    <div className="w-full">
                       <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
                       <CardDescription>Giám sát thời gian thực {routers.length} thiết bị</CardDescription>
                     </div>
@@ -549,10 +550,10 @@ export default function AdminDashboard() {
                             if (!h) return null;
                             return (
                               <div key={r.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/30 space-y-4">
-                                <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-                                  <div className="flex items-center gap-2">
+                                <div className="flex flex-col sm:flex-row justify-between items-center gap-2 text-center sm:text-left">
+                                  <div className="flex items-center gap-2 justify-center sm:justify-start">
                                     <Server className="w-4 h-4 text-primary" />
-                                    <span className="font-bold text-slate-800 text-sm sm:text-base">Tên thiết bị: <span className="text-primary">{h.name}</span></span>
+                                    <span className="font-bold text-slate-800 text-sm sm:text-base">Router: <span className="text-primary">{h.name}</span></span>
                                   </div>
                                   <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
                                     {h.status === 'online' ? 'Trực tuyến' : 'Ngoại tuyến'}
@@ -606,33 +607,48 @@ export default function AdminDashboard() {
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center gap-4">
-                      <div className={`p-3 rounded-full ${automationSummary.allOk ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
-                        {automationSummary.allOk ? <CheckCircle2 className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
+                      <div className={`p-3 rounded-full ${allOk ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                        {allOk ? <CheckCircle2 className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
                       </div>
-                      <div className="space-y-1 text-center">
+                      <div className="space-y-2 text-center w-full">
                         <p className="text-sm font-bold text-slate-800">
-                          {automationSummary.allOk ? 'Hệ thống đã sẵn sàng' : 'Cần đồng bộ Automation'}
+                          {allOk ? 'Hệ thống đã sẵn sàng' : 'Phát hiện lỗi cấu hình'}
                         </p>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          {automationSummary.allOk 
-                            ? 'Tất cả các script (On-login, KiemTraHetHan) và Scheduler đã được cài đặt chính xác.' 
-                            : 'Phát hiện thiếu Script KiemTraHetHan hoặc Scheduler Lich_Quet_Hang_Ngay trên một số thiết bị.'}
-                        </p>
+                        <div className="text-left space-y-2">
+                          {automationIssues.length > 0 ? (
+                            automationIssues.map(issue => (
+                              <div key={issue.id} className="text-[11px] p-2 bg-white rounded border border-amber-100 shadow-sm">
+                                <p className="font-bold text-amber-700 border-b border-amber-50 mb-1">{issue.name}:</p>
+                                <ul className="space-y-0.5">
+                                  {!issue.onLoginOk && <li className="flex items-center gap-1.5 text-red-500"><XCircle className="w-3 h-3" /> Thiếu/Sai On-login Script</li>}
+                                  {!issue.systemScriptOk && <li className="flex items-center gap-1.5 text-red-500"><XCircle className="w-3 h-3" /> Thiếu/Sai Script KiemTraHetHan</li>}
+                                  {!issue.schedulerOk && <li className="flex items-center gap-1.5 text-red-500"><XCircle className="w-3 h-3" /> Thiếu/Sai Lịch Quét 23:59:59</li>}
+                                </ul>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="text-xs text-muted-foreground text-center">
+                              {allOk 
+                                ? 'Tất cả các script và scheduler đã được cài đặt chính xác.' 
+                                : 'Hệ thống đang kiểm tra lại các thiết bị ngoại tuyến.'}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {!automationSummary.allOk && (
+                    {!allOk && (
                       <Button 
                         className="w-full h-11 gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20" 
                         onClick={handleUpdateScripts}
                         disabled={isUpdatingScript || routers.length === 0}
                       >
                         {isUpdatingScript ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                        Cài đặt & Đồng bộ
+                        Cài đặt & Đồng bộ tất cả
                       </Button>
                     )}
                     
-                    {automationSummary.allOk && (
+                    {allOk && (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-100">
                           <span className="text-[10px] font-bold text-emerald-700 uppercase">On-login Script</span>
@@ -648,15 +664,6 @@ export default function AdminDashboard() {
                         </div>
                       </div>
                     )}
-
-                    <div className="pt-4 border-t border-slate-100 space-y-3">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Trạng thái:</span>
-                        <span className={automationSummary.allOk ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold'}>
-                          {automationSummary.allOk ? 'Đã kích hoạt' : 'Chưa cấu hình'}
-                        </span>
-                      </div>
-                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -674,5 +681,26 @@ export default function AdminDashboard() {
         </div>
       </main>
     </div>
+  );
+}
+
+function XCircle(props: any) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="m15 9-6 6" />
+      <path d="m9 9 6 6" />
+    </svg>
   );
 }
