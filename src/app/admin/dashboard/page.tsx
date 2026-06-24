@@ -250,7 +250,6 @@ export default function AdminDashboard() {
 
             prevTrafficMapRef.current[r.id] = { rx: currentTotalRxBytes, tx: currentTotalTxBytes, time: now };
 
-            // Logic kiểm tra script linh hoạt theo mã người dùng cung cấp
             const checkOnLogin = (profiles: any[]) => {
               if (!profiles || profiles.length === 0) return false;
               return profiles.some((p: any) => 
@@ -352,6 +351,11 @@ export default function AdminDashboard() {
     router.push('/admin/login');
   };
 
+  const needsSync = routers.length > 0 && routers.some(r => {
+    const h = routersHealth[r.id];
+    return !h || h.status === 'offline' || !h.onLoginOk || !h.systemScriptOk || !h.schedulerOk;
+  });
+
   const navItems = [
     { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
     { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
@@ -431,12 +435,12 @@ export default function AdminDashboard() {
                   { label: 'Người dùng Online', value: stats.activeUsers.toString(), icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
                 ].map((stat, idx) => (
                   <Card key={idx} className="bg-white border-slate-100 shadow-sm">
-                    <CardContent className="p-4">
+                    <CardContent className="p-4 flex flex-col items-center text-center">
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${stat.bg} ${stat.color}`}>
                         <stat.icon className="w-4 h-4" />
                       </div>
-                      <p className="text-xs text-muted-foreground truncate">{stat.label}</p>
-                      <h3 className="text-sm sm:text-lg lg:text-xl font-bold mt-1 text-slate-800">{stat.value}</h3>
+                      <p className="text-xs text-muted-foreground truncate font-semibold uppercase tracking-wider">{stat.label}</p>
+                      <h3 className="text-sm sm:text-lg lg:text-xl font-black mt-1 text-slate-800">{stat.value}</h3>
                     </CardContent>
                   </Card>
                 ))}
@@ -444,7 +448,7 @@ export default function AdminDashboard() {
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                 <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
-                  <CardHeader><CardTitle className="text-lg">Tình trạng hệ thống</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-lg text-center sm:text-left">Tình trạng hệ thống</CardTitle></CardHeader>
                   <CardContent>
                     <ScrollArea className="h-[400px] pr-4">
                       <div className="space-y-6">
@@ -508,14 +512,23 @@ export default function AdminDashboard() {
                   <CardHeader><CardTitle className="text-lg text-center">Tự động hóa</CardTitle></CardHeader>
                   <CardContent className="space-y-6 text-center">
                     <div className="flex flex-col items-center gap-4">
-                      <div className={`p-4 rounded-full ${Object.values(routersHealth).every(h => h.status === 'offline' || (h.onLoginOk && h.systemScriptOk && h.schedulerOk)) ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                      <div className={`p-4 rounded-full ${!needsSync ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
                         <Sparkles className="w-8 h-8" />
                       </div>
                       <p className="text-sm font-bold">Script & Scheduler</p>
-                      <Button className="w-full h-11 gap-2" onClick={handleUpdateScripts} disabled={isUpdatingScript || routers.length === 0}>
-                        {isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} Cài đặt & Đồng bộ
+                      <Button 
+                        className="w-full h-11 gap-2" 
+                        onClick={handleUpdateScripts} 
+                        disabled={isUpdatingScript || !needsSync}
+                      >
+                        {isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} 
+                        {needsSync ? 'Cài đặt & Đồng bộ' : 'Hệ thống đã chuẩn'}
                       </Button>
-                      <p className="text-[10px] text-muted-foreground italic">Cập nhật On-login, Script và Scheduler theo tiêu chuẩn mới.</p>
+                      <p className="text-[10px] text-muted-foreground italic">
+                        {needsSync 
+                          ? 'Phát hiện cấu hình chưa đồng bộ. Vui lòng nhấn để cập nhật.' 
+                          : 'Mọi cấu hình trên Router đã khớp với tiêu chuẩn WiFiLink.'}
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
