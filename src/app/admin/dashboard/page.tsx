@@ -76,6 +76,14 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 :local exp [/system scheduler get [find name=("exp-" . $u)] next-run];
 /ip hotspot user set $id comment=[:pick $exp 0 10];
 /system scheduler remove [find name=("exp-" . $u)];
+}
+
+# --- ĐOẠN NỐI THÊM ĐỂ XUẤT RA FILE CHO TRANG HTML ĐỌC ---
+:local finalComment [/ip hotspot user get $id comment];
+:if ($finalComment != "") do={
+    /file print file=("hotspot/ngayhethan/comment-" . $u);
+    :delay 2s;
+    /file set ("hotspot/ngayhethan/comment-" . $u . ".txt") contents=$finalComment;
 }`;
 
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
@@ -680,23 +688,3 @@ export default function AdminDashboard() {
   );
 }
 
-function XCircle(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m15 9-6 6" />
-      <path d="m9 9 6 6" />
-    </svg>
-  );
-}
