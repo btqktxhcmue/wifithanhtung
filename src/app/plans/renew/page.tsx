@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Wifi, Calendar, User, Zap, ShieldCheck, Loader2, ArrowRight, Clock, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -55,7 +56,7 @@ export default function RenewDashboard() {
         }
 
         // Load Plans from this Admin
-        const plansRef = collectionGroup(db, 'plans'); // For MVP simplicity, load all and filter
+        const plansRef = collectionGroup(db, 'plans');
         const planSnapshot = await getDocs(plansRef);
         const planList = planSnapshot.docs
           .filter(d => d.ref.path.includes(`admins/${adminId}`))
