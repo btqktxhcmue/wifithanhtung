@@ -76,14 +76,6 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 :local exp [/system scheduler get [find name=("exp-" . $u)] next-run];
 /ip hotspot user set $id comment=[:pick $exp 0 10];
 /system scheduler remove [find name=("exp-" . $u)];
-}
-
-# --- ĐOẠN NỐI THÊM ĐỂ XUẤT RA FILE CHO TRANG HTML ĐỌC ---
-:local finalComment [/ip hotspot user get $id comment];
-:if ($finalComment != "") do={
-    /file print file=("hotspot/ngayhethan/comment-" . $u);
-    :delay 2s;
-    /file set ("hotspot/ngayhethan/comment-" . $u . ".txt") contents=$finalComment;
 }`;
 
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
@@ -687,4 +679,3 @@ export default function AdminDashboard() {
     </div>
   );
 }
-
