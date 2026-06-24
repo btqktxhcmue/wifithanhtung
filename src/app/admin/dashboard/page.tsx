@@ -373,8 +373,8 @@ export default function AdminDashboard() {
         <div className="flex-1 overflow-y-auto p-4 lg:p-8 custom-scrollbar">
           {activeTab === 'overview' && (
             <div className="space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-              <div className="flex justify-between items-end">
-                <div>
+              <div className="flex justify-center sm:justify-between items-center sm:items-end">
+                <div className="text-center sm:text-left">
                   <h2 className="text-2xl lg:text-3xl font-bold font-headline text-slate-800">Tổng quan</h2>
                   <p className="text-muted-foreground text-sm">Trạng thái thời gian thực của mạng hotspot</p>
                 </div>
@@ -473,8 +473,7 @@ export default function AdminDashboard() {
                           })
                         )}
                       </div>
-                    </ScrollArea>
-                  </CardContent>
+                    </CardContent>
                 </Card>
 
                 {/* Quick Info */}

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -286,12 +285,12 @@ export default function MikroTikUsers() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
+      <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
+        <div className="w-full sm:w-auto">
           <h2 className="text-3xl font-bold font-headline">Tài khoản Router</h2>
           <p className="text-muted-foreground">Quản lý và đồng bộ tài khoản trực tiếp trên thiết bị</p>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
             <SelectTrigger className="w-full sm:w-[200px] bg-white">
               <Server className="w-4 h-4 mr-2 text-primary" />
@@ -303,21 +302,23 @@ export default function MikroTikUsers() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="icon" onClick={fetchUsers} disabled={isFetchingUsers || !selectedRouterId}>
-            <RefreshCw className={`w-4 h-4 ${isFetchingUsers ? 'animate-spin' : ''}`} />
-          </Button>
-          <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2">
-            <Plus className="w-4 h-4" /> Thêm Tài Khoản
-          </Button>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button variant="outline" size="icon" onClick={fetchUsers} disabled={isFetchingUsers || !selectedRouterId} className="flex-shrink-0">
+              <RefreshCw className={`w-4 h-4 ${isFetchingUsers ? 'animate-spin' : ''}`} />
+            </Button>
+            <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2 flex-grow sm:flex-grow-0">
+              <Plus className="w-4 h-4" /> Thêm Tài Khoản
+            </Button>
+          </div>
         </div>
       </div>
 
       <Card className="bg-white border-border shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
+          <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2">
             <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản đang hoạt động
           </CardTitle>
-          <CardDescription>Mọi thay đổi sẽ được đồng bộ tức thì sang Cloud</CardDescription>
+          <CardDescription className="text-center sm:text-left">Mọi thay đổi sẽ được đồng bộ tức thì sang Cloud</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>

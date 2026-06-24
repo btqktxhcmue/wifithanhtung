@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -198,12 +197,12 @@ export default function MikroTikConfig() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
-      <div className="flex justify-between items-start">
-        <div>
+      <div className="flex flex-col sm:flex-row justify-between items-center sm:items-start text-center sm:text-left gap-4">
+        <div className="w-full">
           <h2 className="text-3xl font-bold font-headline">Quản Lý MikroTik v7</h2>
           <p className="text-muted-foreground">Quản lý nhiều Router và cấu hình thanh toán tập trung</p>
         </div>
-        <Button onClick={() => setRouterForm({ id: '', name: 'Router Mới', host: '192.168.88.1', port: '80', username: 'admin', password: '' })} variant="outline" className="gap-2">
+        <Button onClick={() => setRouterForm({ id: '', name: 'Router Mới', host: '192.168.88.1', port: '80', username: 'admin', password: '' })} variant="outline" className="gap-2 w-full sm:w-auto">
           <Plus className="w-4 h-4" /> Thêm Router Mới
         </Button>
       </div>
@@ -212,10 +211,10 @@ export default function MikroTikConfig() {
         {/* Router Form */}
         <Card className="bg-card/40 border-white/5 h-fit">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center justify-center sm:justify-start gap-2">
               <Cpu className="w-5 h-5 text-primary" /> {routerForm.id ? 'Chỉnh Sửa Router' : 'Thêm Router MikroTik'}
             </CardTitle>
-            <CardDescription>Cấu hình REST API cho RouterOS v7</CardDescription>
+            <CardDescription className="text-center sm:text-left">Cấu hình REST API cho RouterOS v7</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -244,11 +243,11 @@ export default function MikroTikConfig() {
               <Input id="password" type="password" value={routerForm.password} onChange={handleRouterInputChange} className="bg-white/5 border-white/10" />
             </div>
           </CardContent>
-          <CardFooter className="flex gap-2">
-            <Button className="flex-1 gap-2" onClick={handleSaveRouter} disabled={isSaving}>
+          <CardFooter className="flex flex-col sm:flex-row gap-2">
+            <Button className="flex-1 gap-2 w-full" onClick={handleSaveRouter} disabled={isSaving}>
               <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Router"}
             </Button>
-            <Button variant="outline" className="gap-2" onClick={() => handleTestConnection()} disabled={isTesting}>
+            <Button variant="outline" className="gap-2 w-full" onClick={() => handleTestConnection()} disabled={isTesting}>
               {isTesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Thử Kết Nối
             </Button>
           </CardFooter>
@@ -257,10 +256,10 @@ export default function MikroTikConfig() {
         {/* Payment Config */}
         <Card className="bg-card/40 border-white/5 h-fit">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center justify-center sm:justify-start gap-2">
               <Landmark className="w-5 h-5 text-accent" /> Cấu Hình VietQR Chung
             </CardTitle>
-            <CardDescription>Thông tin thụ hưởng khi khách hàng thanh toán</CardDescription>
+            <CardDescription className="text-center sm:text-left">Thông tin thụ hưởng khi khách hàng thanh toán</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -287,8 +286,8 @@ export default function MikroTikConfig() {
       {/* Router List */}
       <Card className="bg-card/40 border-white/5">
         <CardHeader>
-          <CardTitle>Danh Sách Router Đang Quản Lý</CardTitle>
-          <CardDescription>Các thiết bị đã được lưu vào hệ thống đám mây</CardDescription>
+          <CardTitle className="text-center sm:text-left">Danh Sách Router Đang Quản Lý</CardTitle>
+          <CardDescription className="text-center sm:text-left">Các thiết bị đã được lưu vào hệ thống đám mây</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoadingRouters ? (
@@ -300,17 +299,17 @@ export default function MikroTikConfig() {
           ) : (
             <div className="space-y-4">
               {routers.map((r) => (
-                <div key={r.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all">
-                  <div className="flex items-center gap-4">
+                <div key={r.id} className="flex flex-col sm:flex-row items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all gap-4">
+                  <div className="flex items-center gap-4 w-full">
                     <div className="p-2 bg-primary/10 rounded-lg text-primary">
                       <Cpu className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="flex-1">
                       <h4 className="font-bold">{r.name}</h4>
                       <p className="text-xs text-muted-foreground">{r.host}:{r.port} • User: {r.username}</p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 w-full sm:w-auto justify-end">
                     <Button variant="ghost" size="icon" onClick={() => editRouter(r)} className="hover:text-primary">
                       <Edit3 className="w-4 h-4" />
                     </Button>

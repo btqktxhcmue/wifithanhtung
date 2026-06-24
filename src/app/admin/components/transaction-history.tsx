@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -49,7 +48,7 @@ export default function TransactionHistory() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
         <div>
           <h2 className="text-3xl font-bold font-headline">Lịch sử Giao dịch</h2>
           <p className="text-muted-foreground">Theo dõi doanh thu và trạng thái thanh toán VietQR</p>

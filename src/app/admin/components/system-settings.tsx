@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -98,7 +97,7 @@ export default function SystemSettings() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
-      <div>
+      <div className="text-center sm:text-left">
         <h2 className="text-3xl font-bold font-headline">Cài Đặt Hệ Thống</h2>
         <p className="text-muted-foreground">Quản lý hồ sơ cá nhân và các thiết lập Hotspot chung</p>
       </div>
@@ -107,10 +106,10 @@ export default function SystemSettings() {
         {/* Profile Settings */}
         <Card className="bg-card/40 border-white/5 h-fit">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center justify-center sm:justify-start gap-2">
               <User className="w-5 h-5 text-primary" /> Hồ Sơ Quản Trị
             </CardTitle>
-            <CardDescription>Thông tin hiển thị trên bảng điều khiển</CardDescription>
+            <CardDescription className="text-center sm:text-left">Thông tin hiển thị trên bảng điều khiển</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -143,10 +142,10 @@ export default function SystemSettings() {
         {/* Global Hotspot Settings */}
         <Card className="bg-card/40 border-white/5 h-fit">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center justify-center sm:justify-start gap-2">
               <Settings className="w-5 h-5 text-accent" /> Cấu Hình Hotspot Chung
             </CardTitle>
-            <CardDescription>Các thiết lập áp dụng cho toàn bộ các địa điểm</CardDescription>
+            <CardDescription className="text-center sm:text-left">Các thiết lập áp dụng cho toàn bộ các địa điểm</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -198,10 +197,10 @@ export default function SystemSettings() {
 
       <Card className="bg-white/5 border-dashed border-white/10">
         <CardHeader>
-          <CardTitle className="text-sm flex items-center gap-2">
+          <CardTitle className="text-sm flex items-center justify-center sm:justify-start gap-2">
             <Key className="w-4 h-4 text-muted-foreground" /> Quyền Truy Cập API
           </CardTitle>
-          <CardDescription className="text-xs">
+          <CardDescription className="text-xs text-center sm:text-left">
             Các khóa API dùng cho việc tích hợp tự động hóa từ bên thứ ba (Webhooks, Monitoring). Hiện tại các khóa này đang được quản lý nội bộ bởi WiFiLink Pro.
           </CardDescription>
         </CardHeader>

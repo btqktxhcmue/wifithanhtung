@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -133,13 +132,13 @@ export default function PlanManagement() {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline">Quản Lý Gói Cước</h2>
           <p className="text-muted-foreground text-sm">Tùy chỉnh các gói hiển thị cho khách và profile MikroTik tương ứng</p>
         </div>
         {!showForm && (
-          <Button onClick={handleAddNew} className="gap-2 shadow-lg shadow-primary/20">
+          <Button onClick={handleAddNew} className="gap-2 shadow-lg shadow-primary/20 w-full sm:w-auto">
             <Plus className="w-4 h-4" /> Tạo Gói Mới
           </Button>
         )}
@@ -210,11 +209,11 @@ export default function PlanManagement() {
                 <Label htmlFor="popular">Đánh dấu là gói Phổ Biến</Label>
               </div>
             </CardContent>
-            <CardFooter className="flex gap-2">
-              <Button className="flex-1 gap-2" onClick={handleSave} disabled={isSaving}>
+            <CardFooter className="flex flex-col sm:flex-row gap-2">
+              <Button className="flex-1 gap-2 w-full" onClick={handleSave} disabled={isSaving}>
                 <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Gói Cước"}
               </Button>
-              <Button variant="outline" onClick={handleCancel}>Hủy</Button>
+              <Button variant="outline" className="w-full sm:w-auto" onClick={handleCancel}>Hủy</Button>
             </CardFooter>
           </Card>
         )}
@@ -222,8 +221,8 @@ export default function PlanManagement() {
         {/* List Card */}
         <Card className={cn("bg-card/40 border-white/5 h-fit", !showForm && "max-w-4xl mx-auto")}>
           <CardHeader>
-            <CardTitle>Gói Cước Hiện Tại</CardTitle>
-            <CardDescription>Danh sách các gói đang được hiển thị ở trang chủ</CardDescription>
+            <CardTitle className="text-center sm:text-left">Gói Cước Hiện Tại</CardTitle>
+            <CardDescription className="text-center sm:text-left">Danh sách các gói đang được hiển thị ở trang chủ</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -235,16 +234,16 @@ export default function PlanManagement() {
             ) : (
               <div className="space-y-4">
                 {plans.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all group">
-                    <div className="flex items-center gap-4">
+                  <div key={p.id} className="flex flex-col sm:flex-row items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 transition-all group gap-4">
+                    <div className="flex items-center gap-4 w-full">
                       <div className={`p-2 rounded-lg ${p.popular ? 'bg-primary/20 text-primary' : 'bg-secondary text-muted-foreground'}`}>
                         <Package className="w-5 h-5" />
                       </div>
-                      <div>
+                      <div className="flex-1">
                         <h4 className="font-bold flex items-center gap-2">
                           {p.name} {p.popular && <span className="text-[10px] bg-primary/20 px-1 rounded uppercase tracking-wider text-primary">Hot</span>}
                         </h4>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <span className="text-accent font-semibold">{p.price} VNĐ</span>
                           <span>•</span>
                           <span>{p.duration}</span>
@@ -253,7 +252,7 @@ export default function PlanManagement() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex gap-2 w-full sm:w-auto justify-end opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon" onClick={() => handleEdit(p)} className="hover:text-primary h-8 w-8">
                         <Edit3 className="w-4 h-4" />
                       </Button>
