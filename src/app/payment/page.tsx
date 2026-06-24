@@ -33,6 +33,7 @@ export default function PaymentPage() {
   const [paymentConfig, setPaymentConfig] = useState<any>(null);
   const [routerConfig, setRouterConfig] = useState<any>(null);
   const [planConfig, setPlanConfig] = useState<any>(null);
+  const [systemConfig, setSystemConfig] = useState<any>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
 
   useEffect(() => {
@@ -45,6 +46,10 @@ export default function PaymentPage() {
         const paymentRef = doc(db, 'admins', adminId, 'settings', 'payment');
         const paySnap = await getDoc(paymentRef);
         if (paySnap.exists()) setPaymentConfig(paySnap.data());
+
+        const systemRef = doc(db, 'admins', adminId, 'settings', 'system');
+        const systemSnap = await getDoc(systemRef);
+        if (systemSnap.exists()) setSystemConfig(systemSnap.data());
 
         const routerRef = doc(db, 'admins', adminId, 'routers', routerId);
         const routerSnap = await getDoc(routerRef);
@@ -72,25 +77,13 @@ export default function PaymentPage() {
 
   const calculateExpiry = (baseDurationStr: string, multiplier: number) => {
     const now = new Date();
-    
-    // Nếu multiplier là số tháng (3, 6) từ Select
-    if (multiplier > 1) {
-      return addMonths(now, multiplier);
-    }
-
-    // Mặc định xử lý chuỗi duration từ Plan (ví dụ: "24 Giờ", "7 Ngày")
+    if (multiplier > 1) return addMonths(now, multiplier);
     if (!baseDurationStr) return addDays(now, 1);
-    
     const val = parseInt(baseDurationStr);
     if (isNaN(val)) return addDays(now, 1);
-
-    if (baseDurationStr.toLowerCase().includes('giờ')) {
-      return addHours(now, val);
-    } else if (baseDurationStr.toLowerCase().includes('ngày')) {
-      return addDays(now, val);
-    } else if (baseDurationStr.toLowerCase().includes('tháng')) {
-      return addMonths(now, val);
-    }
+    if (baseDurationStr.toLowerCase().includes('giờ')) return addHours(now, val);
+    if (baseDurationStr.toLowerCase().includes('ngày')) return addDays(now, val);
+    if (baseDurationStr.toLowerCase().includes('tháng')) return addMonths(now, val);
     return addDays(now, 1);
   };
 
@@ -162,6 +155,8 @@ export default function PaymentPage() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const brand = systemConfig?.siteName || 'HOTSPOT MANAGER';
+
     // Background
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -173,9 +168,9 @@ export default function PaymentPage() {
 
     // Header
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 32px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('WiFiLink PRO - THÔNG TIN TRUY CẬP', canvas.width / 2, 80);
+    ctx.fillText(`${brand.toUpperCase()} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
 
     // Divider
     ctx.strokeStyle = '#ffffff22';
@@ -210,7 +205,7 @@ export default function PaymentPage() {
 
     // Download
     const link = document.createElement('a');
-    link.download = `WiFiLink_${username}.png`;
+    link.download = `${brand}_${username}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
@@ -250,7 +245,7 @@ export default function PaymentPage() {
               </div>
             </div>
             <div className="flex flex-col gap-3">
-              <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = 'http://192.168.20.1'}>
+              <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>
                 Đăng Nhập Wi-Fi
               </Button>
               <Button variant="outline" className="w-full gap-2" onClick={handleDownloadCard}>
@@ -289,7 +284,7 @@ export default function PaymentPage() {
             ) : (
               <div className="relative bg-white p-4 rounded-2xl shadow-2xl">
                 <Image 
-                  src={`https://img.vietqr.io/image/${bankAccount.bankId}-${bankAccount.accountNo}-compact.png?amount=${amount}&addInfo=WiFiLink_${username}&accountName=${encodeURIComponent(bankAccount.accountName)}`}
+                  src={`https://img.vietqr.io/image/${bankAccount.bankId}-${bankAccount.accountNo}-compact.png?amount=${amount}&addInfo=${systemConfig?.siteName || 'Hotspot'}_${username}&accountName=${encodeURIComponent(bankAccount.accountName)}`}
                   alt="Mã Thanh Toán VietQR"
                   width={280}
                   height={280}

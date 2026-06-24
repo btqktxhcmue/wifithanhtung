@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collectionGroup, getDocs } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -30,6 +30,7 @@ export default function SignupPage() {
   const [selectedMonths, setSelectedMonths] = useState<string>('1');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [siteName, setSiteName] = useState('Hotspot Manager');
 
   useEffect(() => {
     async function fetchData() {
@@ -48,6 +49,13 @@ export default function SignupPage() {
         const planList = planSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setPlans(planList);
         if (!selectedPlanId && planList.length > 0) setSelectedPlanId(planList[0].id);
+
+        const systemQuery = query(collectionGroup(db, 'settings'), limit(5));
+        const systemSnapshot = await getDocs(systemQuery);
+        const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
+        if (systemDoc) {
+          setSiteName(systemDoc.data().siteName || 'Hotspot Manager');
+        }
 
       } catch (error: any) {
         if (error.code === 'permission-denied') {
@@ -75,23 +83,22 @@ export default function SignupPage() {
       return;
     }
 
-    // Tính toán lại giá dựa trên số tháng chọn
     const basePrice = parseInt(selectedPlan.price.replace(/\D/g, '')) || 0;
     const totalPrice = basePrice * parseInt(selectedMonths);
 
-    const query = new URLSearchParams({
+    const queryParams = new URLSearchParams({
       planId: selectedPlanId,
       amount: totalPrice.toString(),
       months: selectedMonths,
       username,
       adminId: selectedRouter.adminId,
       routerId: selectedRouterId,
-      password // Truyền pass qua query để đơn giản cho MVP
+      password 
     }).toString();
 
     setTimeout(() => {
       setIsLoading(false);
-      router.push(`/payment?${query}`);
+      router.push(`/payment?${queryParams}`);
     }, 1000);
   };
 
@@ -114,7 +121,7 @@ export default function SignupPage() {
           </div>
           <CardTitle className="text-2xl font-bold font-headline">Đăng Ký Truy Cập</CardTitle>
           <CardDescription>
-            Gói: <Badge variant="secondary" className="bg-secondary/50 text-white ml-1">{currentPlan?.name || 'Đang chọn...'}</Badge>
+            Tạo tài khoản tại <span className="text-primary font-bold">{siteName}</span>
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -122,6 +129,12 @@ export default function SignupPage() {
             <div className="flex items-center justify-center p-8"><Loader2 className="animate-spin" /></div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Plan Badge Info */}
+              <div className="p-3 rounded-lg bg-primary/5 border border-primary/10 text-center">
+                <p className="text-xs text-muted-foreground mb-1 uppercase tracking-tighter">Gói cước đang chọn</p>
+                <p className="font-bold text-slate-800">{currentPlan?.name || 'Đang chọn...'}</p>
+              </div>
+
               {/* Lựa chọn Router */}
               {routers.length > 1 && (
                 <div className="space-y-2">
@@ -203,7 +216,7 @@ export default function SignupPage() {
         </CardContent>
         <CardFooter className="text-center">
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            Tài khoản của bạn sẽ được kích hoạt ngay lập tức trên Router MikroTik sau khi hệ thống nhận được thông báo chuyển khoản thành công.
+            Tài khoản của bạn sẽ được kích hoạt ngay lập tức sau khi {siteName} nhận được thanh toán thành công.
           </p>
         </CardFooter>
       </Card>

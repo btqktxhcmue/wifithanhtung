@@ -5,8 +5,8 @@ import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'WiFiLink Manager | Hotspot Tốc Độ Cao',
-  description: 'Quản lý và truy cập hotspot MikroTik tốc độ cao một cách dễ dàng.',
+  title: 'Hotspot Manager | Giải Pháp Wi-Fi Tốc Độ Cao',
+  description: 'Hệ thống quản lý và truy cập hotspot chuyên nghiệp cho các doanh nghiệp và điểm phát công cộng.',
 };
 
 export default function RootLayout({

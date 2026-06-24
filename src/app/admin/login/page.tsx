@@ -9,25 +9,43 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { auth } = useAuth();
+  const { db } = useFirestore();
   const { user, loading } = useUser();
   const { toast } = useToast();
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [siteName, setSiteName] = useState('Hotspot Admin');
 
   useEffect(() => {
     if (!loading && user) {
       router.push('/admin/dashboard');
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    async function fetchSiteName() {
+      if (!db) return;
+      try {
+        const systemQuery = query(collectionGroup(db, 'settings'), limit(5));
+        const systemSnapshot = await getDocs(systemQuery);
+        const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
+        if (systemDoc) {
+          setSiteName(systemDoc.data().siteName || 'Hotspot Admin');
+        }
+      } catch (e) {}
+    }
+    fetchSiteName();
+  }, [db]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +85,7 @@ export default function AdminLoginPage() {
           <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mb-3 border border-primary/20">
             <Wifi className="w-7 h-7 text-primary" />
           </div>
-          <h1 className="text-2xl font-bold font-headline text-foreground">WiFiLink <span className="text-primary">Admin</span></h1>
+          <h1 className="text-2xl font-bold font-headline text-foreground">{siteName} <span className="text-primary text-sm font-normal">Admin</span></h1>
         </div>
 
         <Card className="bg-card shadow-xl border-border">
@@ -86,7 +104,7 @@ export default function AdminLoginPage() {
                   <Input 
                     id="email" 
                     type="email" 
-                    placeholder="admin@wifilink.net" 
+                    placeholder="admin@hotspot.net" 
                     className="pl-10 h-11" 
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -132,7 +150,7 @@ export default function AdminLoginPage() {
             </Button>
           </CardContent>
           <CardFooter className="text-center text-[10px] text-muted-foreground">
-            Mọi truy cập đều được ghi nhật ký và giám sát bởi WiFiLink Manager.
+            Mọi truy cập đều được ghi nhật ký và giám sát bởi {siteName}.
           </CardFooter>
         </Card>
       </div>

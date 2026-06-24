@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -13,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from '@/hooks/use-toast';
 import { getMikroTikUsers, getMikroTikProfiles, upsertMikroTikUser, deleteMikroTikUser } from '@/actions/mikrotik';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, onSnapshot, query, doc, setDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, query, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, getDoc } from 'firebase/firestore';
 
 export default function MikroTikUsers() {
   const { toast } = useToast();
@@ -27,6 +28,7 @@ export default function MikroTikUsers() {
   const [isLoadingRouters, setIsLoadingRouters] = useState(true);
   const [isFetchingUsers, setIsFetchingUsers] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [siteName, setSiteName] = useState('HOTSPOT MANAGER');
 
   // Dialog State
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -39,9 +41,15 @@ export default function MikroTikUsers() {
     disabled: 'false',
   });
 
-  // Load Routers from Firestore
+  // Load Routers and Site Name from Firestore
   useEffect(() => {
     if (!db || !user) return;
+    
+    const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
+    getDoc(systemRef).then(snap => {
+      if (snap.exists()) setSiteName(snap.data().siteName || 'HOTSPOT MANAGER');
+    });
+
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const unsubscribe = onSnapshot(query(routersRef), (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -125,6 +133,8 @@ export default function MikroTikUsers() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const brand = siteName.toUpperCase();
+
     // Background
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -136,9 +146,9 @@ export default function MikroTikUsers() {
 
     // Header
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 32px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('WiFiLink PRO - THÔNG TIN TRUY CẬP', canvas.width / 2, 80);
+    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
 
     // Divider
     ctx.strokeStyle = '#ffffff22';
@@ -175,7 +185,7 @@ export default function MikroTikUsers() {
 
     // Download
     const link = document.createElement('a');
-    link.download = `WiFiLink_${mtUser.name}.png`;
+    link.download = `${brand}_${mtUser.name}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
     

@@ -10,17 +10,19 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Badge } from '@/components/ui/badge';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collectionGroup, getDocs } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
 
 export default function LandingPage() {
   const { db } = useFirestore();
   const [plans, setPlans] = useState<any[]>([]);
   const [isLoadingPlans, setIsLoadingPlans] = useState(true);
+  const [siteName, setSiteName] = useState('Hotspot Manager');
 
   useEffect(() => {
-    async function fetchPlans() {
+    async function fetchData() {
       if (!db) return;
       try {
+        // Fetch Plans
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
         const planList = querySnapshot.docs.map(doc => ({
@@ -28,10 +30,18 @@ export default function LandingPage() {
           ...doc.data()
         }));
         setPlans(planList);
+
+        // Fetch Site Config (Pick the first one found from any admin for the landing page)
+        const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
+        const systemSnapshot = await getDocs(systemQuery);
+        const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
+        if (systemDoc) {
+          setSiteName(systemDoc.data().siteName || 'Hotspot Manager');
+        }
       } catch (error: any) {
         if (error.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'collectionGroup/plans',
+            path: 'collectionGroup/system-plans',
             operation: 'list',
           }));
         }
@@ -39,13 +49,13 @@ export default function LandingPage() {
         setIsLoadingPlans(false);
       }
     }
-    fetchPlans();
+    fetchData();
   }, [db]);
 
   const images = Array.isArray(PlaceHolderImages) ? PlaceHolderImages : [];
   const heroImage = images.find(img => img.id === 'hero-wifi') || {
     imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
-    description: 'WiFiLink Connection',
+    description: 'Hotspot Connection',
     imageHint: 'wifi router'
   };
 
@@ -58,7 +68,7 @@ export default function LandingPage() {
             <div className="p-2 bg-primary/10 rounded-xl">
               <Wifi className="w-6 h-6 text-primary" />
             </div>
-            <span className="text-xl font-bold tracking-tight font-headline text-foreground">WiFiLink <span className="text-primary">Manager</span></span>
+            <span className="text-xl font-bold tracking-tight font-headline text-foreground">{siteName}</span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
             <Link href="#plans" className="hover:text-primary transition-colors text-muted-foreground">Gói Cước</Link>
@@ -89,7 +99,7 @@ export default function LandingPage() {
                 <span className="text-primary">Mọi Lúc Mọi Nơi</span>
               </h1>
               <p className="text-xl text-muted-foreground mb-10 max-w-2xl">
-                Trải nghiệm Internet liền mạch, an toàn và cực nhanh. 
+                Trải nghiệm Internet liền mạch, an toàn và cực nhanh với {siteName}. 
                 Chọn gói cước, thanh toán qua VietQR và truy cập chỉ trong vài giây.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
@@ -233,10 +243,10 @@ export default function LandingPage() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="flex items-center gap-2">
               <Wifi className="w-6 h-6 text-primary" />
-              <span className="text-xl font-bold tracking-tight font-headline text-foreground">WiFiLink <span className="text-primary">Manager</span></span>
+              <span className="text-xl font-bold tracking-tight font-headline text-foreground">{siteName}</span>
             </div>
             <div className="text-sm text-muted-foreground">
-              © {new Date().getFullYear()} WiFiLink Manager. Vận hành bởi MikroTik RouterOS.
+              © {new Date().getFullYear()} {siteName}. Vận hành bởi MikroTik RouterOS.
             </div>
             <div className="flex gap-6">
               <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Quyền riêng tư</Link>

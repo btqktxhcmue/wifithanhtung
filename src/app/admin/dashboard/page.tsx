@@ -48,7 +48,7 @@ import HotspotProfiles from '@/app/admin/components/hotspot-profiles';
 import MikroTikUsers from '@/app/admin/components/mikrotik-users';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { getMikroTikSystemStats } from '@/actions/mikrotik';
 
 interface RouterHealth {
@@ -69,6 +69,7 @@ export default function AdminDashboard() {
   const { user, loading } = useUser();
   const [activeTab, setActiveTab] = useState('overview');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [siteName, setSiteName] = useState('Hotspot Admin');
   
   // Real-time stats
   const [stats, setStats] = useState({
@@ -93,9 +94,19 @@ export default function AdminDashboard() {
     }
   }, [user, loading, router]);
 
-  // Fetch routers from Firestore
+  // Fetch routers and site name from Firestore
   useEffect(() => {
     if (!db || !user) return;
+    
+    // Fetch Site Name
+    const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
+    getDoc(systemRef).then(snap => {
+      if (snap.exists()) {
+        setSiteName(snap.data().siteName || 'Hotspot Admin');
+      }
+    });
+
+    // Fetch Routers
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const unsubscribe = onSnapshot(routersRef, (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -283,7 +294,7 @@ export default function AdminDashboard() {
           <div className="p-1.5 bg-primary/10 rounded-lg">
             <Activity className="w-5 h-5 text-primary" />
           </div>
-          <span className="text-lg font-bold font-headline text-foreground">WiFiLink <span className="text-primary">Pro</span></span>
+          <span className="text-lg font-bold font-headline text-foreground">{siteName}</span>
         </div>
 
         <nav className="space-y-1">
@@ -336,7 +347,7 @@ export default function AdminDashboard() {
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-64 bg-white border-r-slate-100">
                 <SheetHeader className="sr-only">
-                  <SheetTitle>Menu Quản Trị</SheetTitle>
+                  <SheetTitle>{siteName} Menu</SheetTitle>
                 </SheetHeader>
                 <SidebarContent />
               </SheetContent>
@@ -486,7 +497,7 @@ export default function AdminDashboard() {
                   <CardContent className="space-y-4">
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <p className="text-xs text-muted-foreground font-medium">Phiên bản hệ thống</p>
-                      <p className="text-sm font-bold text-slate-800">WiFiLink Pro v1.6.0</p>
+                      <p className="text-sm font-bold text-slate-800">{siteName} Pro v1.6.0</p>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <p className="text-xs text-muted-foreground font-medium">Giao dịch chờ xử lý</p>
