@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X } from 'lucide-react';
+import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,6 +38,7 @@ export default function MikroTikConfig() {
     bankName: 'Vietcombank (VCB)',
     accountNo: '123456789',
     accountName: 'ADMIN MANAGER',
+    phone: '',
   });
 
   // Load Routers from Firestore
@@ -332,6 +334,13 @@ export default function MikroTikConfig() {
           <div className="space-y-2">
             <Label htmlFor="accountName">Tên chủ tài khoản</Label>
             <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="Tên in trên thẻ (không dấu)" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="phone">Số điện thoại hỗ trợ</Label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+              <Input id="phone" value={paymentForm.phone} onChange={handlePaymentInputChange} className="pl-10" placeholder="Số điện thoại liên hệ" />
+            </div>
           </div>
         </CardContent>
         <CardFooter className="pt-2">

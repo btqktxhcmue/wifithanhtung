@@ -36,6 +36,7 @@
         "bankName": { "type": "string" },
         "accountNo": { "type": "string" },
         "accountName": { "type": "string" },
+        "phone": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]
