@@ -166,7 +166,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
       });
     }
 
-    // 3. Upsert Scheduler (Lich_Quet_Hang_Ngay)
+    // 3. Upsert Scheduler (Lich_Quet_Hang_Ngay) - Runs at 23:59:59
     const schedCheckRes = await fetch(`${protocol}://${host}:${port}/rest/system/scheduler`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
@@ -186,7 +186,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
           name: automationData.scheduler.name,
           'on-event': automationData.scheduler.onEvent,
           interval: automationData.scheduler.interval,
-          'start-time': 'startup'
+          'start-time': '23:59:59'
         }),
       });
     }

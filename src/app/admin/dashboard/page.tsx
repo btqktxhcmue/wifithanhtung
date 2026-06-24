@@ -267,7 +267,10 @@ export default function AdminDashboard() {
             const systemScriptOk = targetScript && normalize(targetScript.source) === normalize(SYSTEM_SCRIPT_CONTENT);
 
             const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-            const schedulerOk = targetSched && targetSched['on-event'] === 'KiemTraHetHan' && targetSched.interval === '1d 00:00:00';
+            const schedulerOk = targetSched && 
+              targetSched['on-event'] === 'KiemTraHetHan' && 
+              targetSched.interval === '1d 00:00:00' &&
+              targetSched['start-time'] === '23:59:59';
 
             updatedHealth[r.id] = {
               id: r.id,
