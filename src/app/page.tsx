@@ -79,6 +79,7 @@ export default function LandingPage() {
     
     setIsLoggingIn(true);
     try {
+      // Yêu cầu Index Composite cho collectionGroup: hotspot_users - username ASC, password ASC
       const usersQuery = query(
         collectionGroup(db, 'hotspot_users'),
         where('username', '==', loginUsername),
@@ -101,7 +102,7 @@ export default function LandingPage() {
         router.push(`/plans/renew?username=${loginUsername}&adminId=${adminId}&userId=${snapshot.docs[0].id}`);
       }
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Lỗi", description: "Không thể thực hiện đăng nhập." });
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể thực hiện đăng nhập. Có thể bạn chưa tạo Index cho tìm kiếm." });
     } finally {
       setIsLoggingIn(false);
     }
@@ -202,24 +203,24 @@ export default function LandingPage() {
                       </div>
                     )}
                     <CardHeader>
-                      <CardTitle className="text-2xl font-bold font-headline text-foreground">{plan.name}</CardTitle>
-                      <CardDescription>{plan.description}</CardDescription>
+                      <CardTitle className="text-2xl font-bold font-headline text-foreground text-center sm:text-left">{plan.name}</CardTitle>
+                      <CardDescription className="text-center sm:text-left">{plan.description}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex-grow">
-                      <div className="mb-6 flex items-baseline gap-1">
+                      <div className="mb-6 flex items-baseline justify-center sm:justify-start gap-1">
                         <span className="text-4xl font-bold text-primary">{plan.price}</span>
                         <span className="text-muted-foreground text-sm">VNĐ</span>
                       </div>
                       <ul className="space-y-4">
-                        <li className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <li className="flex items-center gap-3 text-sm text-muted-foreground justify-center sm:justify-start">
                           <Zap className="w-4 h-4 text-primary" />
                           <span>{plan.speed}</span>
                         </li>
-                        <li className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <li className="flex items-center gap-3 text-sm text-muted-foreground justify-center sm:justify-start">
                           <Globe className="w-4 h-4 text-primary" />
                           <span>{plan.duration}</span>
                         </li>
-                        <li className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <li className="flex items-center gap-3 text-sm text-muted-foreground justify-center sm:justify-start">
                           <ShieldCheck className="w-4 h-4 text-primary" />
                           <span>{plan.devices || '1 Thiết bị'}</span>
                         </li>
@@ -239,7 +240,7 @@ export default function LandingPage() {
 
         <section id="renewal" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
-            <div className="max-w-xl mx-auto text-center">
+            <div className="max-w-xl mx-auto">
               <h2 className="text-3xl font-bold mb-8 font-headline text-foreground text-center">Gia Hạn Tài Khoản</h2>
               <Card className="border-primary/20 shadow-xl bg-white overflow-hidden text-left">
                 <CardHeader className="bg-primary/5 text-center py-8">
@@ -313,7 +314,7 @@ export default function LandingPage() {
                   ))
                 ) : recentUsers.length === 0 ? (
                   <div className="col-span-2 text-center py-10 text-muted-foreground border border-dashed rounded-2xl">
-                    Chưa có hoạt động kích hoạt nào gần đây.
+                    Chưa có hoạt động kích hoạt nào gần đây (Vui lòng tạo Index để xem dữ liệu).
                   </div>
                 ) : (
                   recentUsers.map((u, idx) => (
@@ -347,51 +348,6 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
-
-        <section className="py-24 bg-slate-50">
-          <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-              <div className="text-center lg:text-left">
-                <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline text-foreground text-center lg:text-left">Kết Nối Chỉ Với 3 Bước Đơn Giản</h2>
-                <div className="space-y-8 max-w-md mx-auto lg:mx-0">
-                  {[
-                    { title: 'Chọn Gói Cước', desc: 'Duyệt qua danh sách các gói cước tốc độ cao được thiết kế cho nhu cầu của bạn.' },
-                    { title: 'Thanh Toán VietQR Tức Thì', desc: 'Quét mã QR bằng ứng dụng ngân hàng để xác thực thanh toán ngay lập tức.' },
-                    { title: 'Kích Hoạt Tự Động', desc: 'Tài khoản hotspot của bạn sẽ được tạo tự động. Chỉ cần đăng nhập và tận hưởng!' },
-                  ].map((step, idx) => (
-                    <div key={idx} className="flex gap-6 text-left">
-                      <div className="flex-shrink-0 w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary">
-                        {idx + 1}
-                      </div>
-                      <div>
-                        <h3 className="text-xl font-bold mb-2 font-headline text-foreground">{step.title}</h3>
-                        <p className="text-muted-foreground">{step.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="relative aspect-video rounded-3xl overflow-hidden border border-border shadow-2xl">
-                <Image 
-                  src="https://picsum.photos/seed/setup/800/600" 
-                  alt="Cách hoạt động" 
-                  fill 
-                  className="object-cover"
-                  data-ai-hint="network setup"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-white/90 to-transparent flex items-end p-8">
-                  <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-border shadow-sm">
-                    <div className="flex items-center gap-3 mb-2">
-                      <CheckCircle2 className="w-5 h-5 text-primary" />
-                      <span className="font-semibold text-foreground">Cấp Phát Tự Động</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">Tích hợp MikroTik API thời gian thực đảm bảo truy cập ngay sau khi thanh toán.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       <footer className="bg-white border-t border-border py-12">
@@ -403,11 +359,6 @@ export default function LandingPage() {
             </div>
             <div className="text-sm text-muted-foreground">
               © {new Date().getFullYear()} {siteName}. Vận hành bởi MikroTik RouterOS.
-            </div>
-            <div className="flex gap-6">
-              <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Quyền riêng tư</Link>
-              <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Điều khoản</Link>
-              <Link href="#" className="text-muted-foreground hover:text-primary transition-colors">Liên hệ</Link>
             </div>
           </div>
         </div>
