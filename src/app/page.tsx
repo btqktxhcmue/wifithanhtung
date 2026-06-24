@@ -46,14 +46,21 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users - Sắp xếp phía máy khách nếu chưa có index cho collectionGroup
-        const recentQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
-        const recentSnapshot = await getDocs(recentQuery);
-        const users = recentSnapshot.docs
-          .map(doc => ({ id: doc.id, ...doc.data() }))
-          .sort((a: any, b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
-          .slice(0, 10);
-        setRecentUsers(users);
+        // Fetch Recent Users - Sử dụng Index nếu đã tạo, nếu chưa Firebase sẽ báo lỗi trong console với link tạo tự động
+        try {
+          const recentQuery = query(collectionGroup(db, 'hotspot_users'), orderBy('createdAt', 'desc'), limit(10));
+          const recentSnapshot = await getDocs(recentQuery);
+          setRecentUsers(recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        } catch (e) {
+          // Fallback nếu chưa có index
+          const fallbackQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
+          const fallbackSnapshot = await getDocs(fallbackQuery);
+          const sorted = fallbackSnapshot.docs
+            .map(doc => ({ id: doc.id, ...doc.data() }))
+            .sort((a: any, b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+            .slice(0, 10);
+          setRecentUsers(sorted);
+        }
 
         // Fetch System Settings
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
@@ -156,15 +163,7 @@ export default function LandingPage() {
                 <p className="text-lg text-slate-500 leading-relaxed max-w-xl mx-auto lg:mx-0">
                   Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
                 </p>
-                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
-                  <Button size="lg" className="h-14 px-8 text-base font-bold rounded-2xl w-full sm:w-auto shadow-xl shadow-primary/25" asChild>
-                    <Link href="#plans">Xem Gói Cước <ArrowRight className="ml-2 w-4 h-4" /></Link>
-                  </Button>
-                  <div className="flex items-center gap-3 px-5 py-3 rounded-2xl bg-white border border-slate-100 shadow-sm">
-                    <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                    <span className="text-sm font-medium text-slate-600">Bảo mật chuẩn WPA3</span>
-                  </div>
-                </div>
+                {/* Đã loại bỏ nút Xem Gói Cước và nhãn WPA3 theo yêu cầu */}
               </div>
 
               <div className="relative hidden lg:block animate-in fade-in zoom-in duration-1000">
