@@ -143,9 +143,9 @@
       "schema": "Transaction",
       "description": "Lịch sử giao dịch của admin"
     },
-    "/admins/{userId}/webhook_logs/{id}": {
+    "/webhook_logs/{id}": {
       "schema": "WebhookLog",
-      "description": "Nhật ký chi tiết các yêu cầu Webhook"
+      "description": "Nhật ký Webhook chung cho toàn hệ thống"
     }
   }
 }

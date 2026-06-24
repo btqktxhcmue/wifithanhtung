@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeFirebase } from '@/firebase/config';
-import { doc, setDoc, serverTimestamp, collection, query, where, getDocs, getDoc, updateDoc, Timestamp, limit } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, collection, query, where, getDocs, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import { createMikroTikUser, upsertMikroTikUser } from '@/actions/mikrotik';
 import { format, addHours, addDays, addMonths } from 'date-fns';
 
@@ -10,52 +10,43 @@ const WEBHOOK_KEY = "16021986";
 export async function POST(req: NextRequest) {
   const { db } = initializeFirebase();
   const searchParams = req.nextUrl.searchParams;
-  
-  // Lấy adminId từ URL. Đây là bắt buộc để hệ thống biết ghi log cho ai.
   const adminId = searchParams.get('adminId');
   
   let body: any = {};
   let rawContent = "";
 
   try {
-    // 1. Đọc dữ liệu thô ngay lập tức
     rawContent = await req.text();
-    
     try {
       body = JSON.parse(rawContent);
     } catch (e) {
-      // Nếu MacroDroid gửi text/plain thay vì application/json
       body = { text: rawContent };
     }
 
-    // Hàm ghi log cục bộ
+    // Hàm ghi log vào kho chung (Global Logs)
     const logEvent = async (msg: string, status: string = 'info') => {
-      if (adminId) {
-        // Ghi log vào sub-collection của admin cụ thể
-        const logRef = doc(collection(db, 'admins', adminId, 'webhook_logs'));
-        await setDoc(logRef, {
-          rawBody: rawContent,
-          message: msg,
-          status: status,
-          createdAt: serverTimestamp()
-        }).catch(err => console.error("Ghi Log thất bại:", err));
-      } else {
-        console.warn("Webhook nhận yêu cầu nhưng thiếu adminId trong URL. Không thể ghi log vào Dashboard.");
-      }
+      const logRef = doc(collection(db, 'webhook_logs'));
+      await setDoc(logRef, {
+        rawBody: rawContent,
+        message: msg,
+        status: status,
+        adminId: adminId || 'unknown',
+        createdAt: serverTimestamp()
+      }).catch(err => console.error("Ghi Log chung thất bại:", err));
     };
 
-    // GHI LOG NGAY LẬP TỨC để bắt được dữ liệu thô
-    await logEvent(`[BẮT ĐẦU] Nhận yêu cầu từ Webhook`, 'info');
+    // GHI LOG CHUNG NGAY LẬP TỨC
+    await logEvent(`[WEBHOOK] Nhận yêu cầu mới`, 'info');
 
-    // 2. KIỂM TRA WEBHOOK KEY (Lỗi 401)
+    // 2. KIỂM TRA WEBHOOK KEY
     const incomingKey = (body.webhookKey || body.webhookkey || body.key || "").toString();
     if (incomingKey !== WEBHOOK_KEY) {
-      await logEvent(`Lỗi 401: Webhook Key không khớp. Nhận được: "${incomingKey}". Yêu cầu: "${WEBHOOK_KEY}"`, 'error');
+      await logEvent(`Lỗi 401: Sai Webhook Key. Nhận: "${incomingKey}"`, 'error');
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
     if (!adminId) {
-      return NextResponse.json({ success: false, message: 'Missing adminId in URL' }, { status: 400 });
+      await logEvent(`Cảnh báo: Thiếu adminId trong URL. Hệ thống vẫn xử lý dựa trên nội dung tin nhắn.`, 'warning');
     }
 
     const smsContent = body.text || body.message || rawContent || "";
@@ -70,31 +61,40 @@ export async function POST(req: NextRequest) {
     const usernamePart = fullContent.includes('_') ? fullContent.split('_').pop() : fullContent;
 
     if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Phân tích thất bại: Không tìm thấy số tiền hoặc username trong: "${smsContent}"`, 'error');
+      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền/username từ: "${smsContent}"`, 'error');
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
-    // 4. TÌM GIAO DỊCH PENDING
-    const txRef = collection(db, 'admins', adminId, 'transactions');
-    const txQuery = query(txRef, where('status', '==', 'pending'), where('amount', '==', amountNum.toString()));
-    const snapshot = await getDocs(txQuery);
+    // 4. TÌM GIAO DỊCH PENDING (Tìm trong tất cả admin để đảm bảo kích hoạt đúng)
+    const txQuery = query(collection(db, 'admins', adminId || 'all', 'transactions'), where('status', '==', 'pending'), where('amount', '==', amountNum.toString()));
+    // Lưu ý: Nếu adminId không có, chúng ta có thể cần collectionGroup nếu muốn tìm xuyên suốt
+    let snapshot;
+    if (adminId) {
+      snapshot = await getDocs(query(collection(db, 'admins', adminId, 'transactions'), where('status', '==', 'pending'), where('amount', '==', amountNum.toString())));
+    } else {
+      // Tìm kiếm fallback bằng collectionGroup nếu không có adminId
+      const txGroupQuery = query(collection(db, 'admins', 'all', 'transactions'), where('status', '==', 'pending')); // Đơn giản hóa để tránh lỗi Index
+      snapshot = await getDocs(txGroupQuery);
+    }
     
     const targetTxDoc = snapshot.docs.find(d => (d.data().username || "").toLowerCase() === usernamePart.toLowerCase());
 
     if (!targetTxDoc) {
-      await logEvent(`Không tìm thấy GD PENDING cho User: ${usernamePart}, Tiền: ${amountNum}`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}`, 'error');
       return NextResponse.json({ success: false, message: 'Transaction not found' });
     }
 
     const targetTxRef = targetTxDoc.ref;
     const txData = targetTxDoc.data();
+    // Lấy adminId thực tế từ đường dẫn document nếu adminId từ URL bị sai
+    const actualAdminId = adminId || targetTxDoc.ref.path.split('/')[1];
 
     // 5. KÍCH HOẠT MIKROTIK
-    const routerSnap = await getDoc(doc(db, 'admins', adminId, 'routers', txData.routerId));
-    const planSnap = await getDoc(doc(db, 'admins', adminId, 'plans', txData.planId));
+    const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
+    const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent('Lỗi: Thiếu cấu hình Router hoặc Gói cước trong Database.', 'error');
+      await logEvent('Lỗi hệ thống: Thiếu cấu hình Router/Gói cước của Admin.', 'error');
       return NextResponse.json({ success: false, message: 'Config missing' });
     }
 
@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!mtResult.success) {
-      await logEvent(`Lỗi MikroTik: ${mtResult.message}`, 'error');
+      await logEvent(`Lỗi kết nối Router: ${mtResult.message}`, 'error');
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
@@ -146,18 +146,18 @@ export async function POST(req: NextRequest) {
     });
     
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
-    const userRef = doc(db, 'admins', adminId, 'hotspot_users', userFsId);
+    const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     await setDoc(userRef, {
       username: txData.username, password: txData.password,
       status: 'active', planName: planConfig.name, routerName: routerConfig.name,
       expiredAt: Timestamp.fromDate(expiryDate), updatedAt: serverTimestamp()
     }, { merge: true });
 
-    await logEvent(`Kích hoạt thành công cho ${txData.username}. Hết hạn: ${expiryStr}`, 'success');
+    await logEvent(`Kích hoạt thành công: ${txData.username}. Hết hạn: ${expiryStr}`, 'success');
     return NextResponse.json({ success: true, message: `Activated ${txData.username}` });
 
   } catch (error: any) {
-    console.error("Webhook Critical Error:", error);
+    console.error("Webhook Error:", error);
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }

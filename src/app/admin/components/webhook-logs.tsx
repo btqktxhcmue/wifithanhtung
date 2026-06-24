@@ -31,8 +31,9 @@ export default function WebhookLogs() {
   useEffect(() => {
     if (!db || !user) return;
 
-    const logsRef = collection(db, 'admins', user.uid, 'webhook_logs');
-    const q = query(logsRef, orderBy('createdAt', 'desc'), limit(50));
+    // Truy vấn kho nhật ký chung (Global Logs)
+    const logsRef = collection(db, 'webhook_logs');
+    const q = query(logsRef, orderBy('createdAt', 'desc'), limit(100));
 
     const unsubscribe = onSnapshot(
       q,
@@ -63,15 +64,16 @@ export default function WebhookLogs() {
 
   const filteredLogs = logs.filter(l => 
     l.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.rawBody?.toLowerCase().includes(searchTerm.toLowerCase())
+    l.rawBody?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    l.adminId?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div>
-          <h2 className="text-3xl font-bold font-headline">Nhật ký Webhook</h2>
-          <p className="text-muted-foreground">Theo dõi dữ liệu thực tế nhận được từ MacroDroid</p>
+          <h2 className="text-3xl font-bold font-headline text-slate-800">Kho Nhật Ký Chung</h2>
+          <p className="text-muted-foreground text-sm">Xem và kiểm tra dữ liệu Webhook từ tất cả các trạm phát</p>
         </div>
       </div>
 
@@ -79,32 +81,40 @@ export default function WebhookLogs() {
         <CardHeader className="border-b border-white/10 bg-white/5">
           <div className="flex items-center gap-2">
             <Settings2 className="w-5 h-5 text-primary" />
-            <CardTitle className="text-lg">Cấu hình MacroDroid (BẮT BUỘC)</CardTitle>
+            <CardTitle className="text-lg">Cấu hình MacroDroid</CardTitle>
           </div>
-          <CardDescription className="text-slate-400">Dùng link này để hệ thống có thể ghi Log vào Dashboard của bạn</CardDescription>
+          <CardDescription className="text-slate-400 text-xs">Mọi dữ liệu gửi về link này đều sẽ được hiển thị công khai cho tất cả Admin bên dưới</CardDescription>
         </CardHeader>
         <CardContent className="p-6 space-y-6">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
-              <AlertCircle className="w-4 h-4" /> QUAN TRỌNG: Phải dùng URL có adminId phía dưới
+              <AlertCircle className="w-4 h-4" /> LINK WEBHOOK CỦA BẠN:
             </div>
-            <div className="flex items-center gap-2 bg-black/40 p-3 rounded-xl border border-white/10">
-              <code className="text-sm text-primary truncate flex-1">{webhookUrl}</code>
-              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white">
+            <div className="flex items-center gap-2 bg-black/40 p-3 rounded-xl border border-white/10 overflow-hidden">
+              <code className="text-[11px] text-primary truncate flex-1">{webhookUrl}</code>
+              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
                 <Copy className="w-4 h-4" />
               </Button>
             </div>
           </div>
 
-          <div className="bg-white/5 rounded-2xl p-4 border border-white/5">
-            <h4 className="text-sm font-bold mb-3 flex items-center gap-2">
-              <ExternalLink className="w-4 h-4 text-primary" /> Mẫu JSON cho MacroDroid:
-            </h4>
-            <div className="bg-black/60 rounded-lg p-4 font-code text-[12px] text-slate-300 leading-relaxed">
-              {"{"}<br />
-              &nbsp;&nbsp;"webhookKey": "16021986",<br />
-              &nbsp;&nbsp;"text": "[[sms_message]]"<br />
-              {"}"}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white/5 rounded-2xl p-4 border border-white/5">
+              <h4 className="text-xs font-bold mb-3 flex items-center gap-2 uppercase tracking-widest text-primary">
+                <ExternalLink className="w-3.5 h-3.5" /> Mẫu JSON POST:
+              </h4>
+              <div className="bg-black/60 rounded-lg p-4 font-code text-[11px] text-slate-300 leading-relaxed border border-white/5">
+                {"{"}<br />
+                &nbsp;&nbsp;"webhookKey": "16021986",<br />
+                &nbsp;&nbsp;"text": "[[sms_message]]"<br />
+                {"}"}
+              </div>
+            </div>
+            <div className="bg-white/5 rounded-2xl p-4 border border-white/5 flex flex-col justify-center">
+              <h4 className="text-xs font-bold mb-2 uppercase tracking-widest text-emerald-400">Trạng thái kho lưu trữ</h4>
+              <p className="text-[10px] text-slate-400 leading-relaxed">
+                Hệ thống đang hoạt động ở chế độ <b>Kho Chung</b>. Bất kỳ Admin nào cũng có thể nhìn thấy dữ liệu thô để cùng hỗ trợ khách hàng nhanh nhất.
+              </p>
             </div>
           </div>
         </CardContent>
@@ -113,8 +123,8 @@ export default function WebhookLogs() {
       <div className="relative w-full">
         <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
         <Input 
-          placeholder="Tìm trong nội dung Log..." 
-          className="pl-10 bg-white border-slate-200 h-11" 
+          placeholder="Tìm trong nội dung nhật ký, mã admin, bản tin thô..." 
+          className="pl-10 bg-white border-slate-200 h-11 shadow-sm" 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -122,44 +132,52 @@ export default function WebhookLogs() {
 
       <div className="grid gap-4">
         {loading ? (
-          <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary" /></div>
+          <div className="flex flex-col items-center justify-center p-20 gap-3">
+            <Loader2 className="animate-spin text-primary w-8 h-8" />
+            <p className="text-xs text-muted-foreground">Đang truy vấn kho dữ liệu chung...</p>
+          </div>
         ) : filteredLogs.length === 0 ? (
-          <Card className="p-20 text-center text-muted-foreground border-dashed bg-white">
-            <p>Chưa có yêu cầu nào gửi đến.</p>
-            <p className="text-xs mt-2">Đảm bảo MacroDroid đang gửi POST request đến đúng URL phía trên.</p>
+          <Card className="p-20 text-center text-muted-foreground border-dashed bg-white rounded-3xl">
+            <p className="font-bold">Kho nhật ký đang trống</p>
+            <p className="text-xs mt-2">Đảm bảo MacroDroid đang gửi yêu cầu HTTP POST đến địa chỉ Webhook phía trên.</p>
           </Card>
         ) : (
           filteredLogs.map((log) => (
-            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/20 transition-all shadow-sm">
+            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/30 transition-all shadow-sm group">
               <div className="flex flex-col md:flex-row">
                 <div className={`md:w-1 w-full h-1 md:h-auto ${
                   log.status === 'success' ? 'bg-emerald-500' : 
-                  log.status === 'error' ? 'bg-red-500' : 'bg-blue-500'
+                  log.status === 'error' ? 'bg-red-500' : 
+                  log.status === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
                 }`} />
-                <div className="flex-1 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex-1 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${
+                      <div className={`p-2 rounded-xl ${
                         log.status === 'success' ? 'bg-emerald-50' : 
-                        log.status === 'error' ? 'bg-red-50' : 'bg-blue-50'
+                        log.status === 'error' ? 'bg-red-50' : 
+                        log.status === 'warning' ? 'bg-amber-50' : 'bg-blue-50'
                       }`}>
-                        {log.status === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : 
-                         log.status === 'error' ? <AlertTriangle className="w-4 h-4 text-red-500" /> : 
-                         <Info className="w-4 h-4 text-blue-500" />}
+                        {log.status === 'success' ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : 
+                         log.status === 'error' ? <AlertTriangle className="w-5 h-5 text-red-500" /> : 
+                         <Info className="w-5 h-5 text-blue-500" />}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-slate-800">{log.message}</p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'dd/MM/yyyy HH:mm:ss', { locale: vi }) : '---'}
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-bold text-slate-800">{log.message}</p>
+                          <Badge variant="outline" className="text-[9px] font-mono h-4 bg-slate-50 text-slate-500 border-slate-200">ID: {log.adminId}</Badge>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'dd/MM/yyyy HH:mm:ss', { locale: vi }) : 'Vừa xong'}
                         </p>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="bg-[#0f1115] rounded-lg p-4 font-code text-[11px] text-emerald-400 overflow-x-auto border border-slate-800">
-                    <span className="text-slate-500 block mb-2 font-sans">Incoming Request Body (MacroDroid gửi gì?):</span>
+                  <div className="bg-[#0b0e14] rounded-2xl p-4 font-code text-[11px] text-emerald-400 overflow-x-auto border border-slate-800 shadow-inner group-hover:border-primary/20 transition-all">
+                    <span className="text-slate-500 block mb-2 font-sans text-[10px] uppercase tracking-widest font-bold">Incoming Raw Request Body:</span>
                     <pre className="leading-relaxed whitespace-pre-wrap">
-                      {log.rawBody || 'Trống.'}
+                      {log.rawBody || 'Bản tin trống.'}
                     </pre>
                   </div>
                 </div>

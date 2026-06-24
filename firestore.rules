@@ -3,9 +3,21 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Hàm kiểm tra chủ sở hữu (Admin)
+    // Hàm kiểm tra quản trị viên đã đăng nhập
+    function isAdmin() {
+      return request.auth != null;
+    }
+
+    // Hàm kiểm tra chủ sở hữu (Admin cụ thể)
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Nhật ký Webhook chung: Tất cả Admin đều xem được
+    match /webhook_logs/{id} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Quy tắc cho các bộ sưu tập của admin
@@ -32,13 +44,6 @@ service cloud.firestore {
         allow write: if isOwner(userId);
       }
       
-      match /webhook_logs/{id} {
-        // Cho phép admin đọc và quản lý log của chính mình
-        allow read, update, delete: if isOwner(userId);
-        // Cho phép tạo mới công khai để Webhook API có thể ghi log thô
-        allow create: if true;
-      }
-      
       match /transactions/{id} {
         // Cho phép khách tạo giao dịch mới và đọc trạng thái của chính giao dịch đó
         allow create, get: if true;
@@ -46,7 +51,7 @@ service cloud.firestore {
       }
     }
 
-    // QUY TẮC CHO COLLECTION GROUP (Dùng cho khách truy cập trang chủ/đăng ký)
+    // QUY TẮC CHO COLLECTION GROUP
     match /{path=**}/routers/{routerId} {
       allow read: if true;
     }
@@ -61,10 +66,6 @@ service cloud.firestore {
     }
     match /{path=**}/transactions/{id} {
       allow get: if true;
-    }
-    match /{path=**}/webhook_logs/{id} {
-      allow read: if false; // Không cho phép đọc log công khai qua collectionGroup
-      allow create: if true;
     }
   }
 }
