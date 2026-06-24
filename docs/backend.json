@@ -73,6 +73,7 @@
       "type": "object",
       "properties": {
         "username": { "type": "string" },
+        "fullName": { "type": "string" },
         "password": { "type": "string" },
         "planName": { "type": "string" },
         "routerName": { "type": "string" },

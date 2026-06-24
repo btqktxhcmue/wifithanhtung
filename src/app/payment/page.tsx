@@ -17,7 +17,7 @@ import { format, addHours, addDays, addMonths } from 'date-fns';
 export default function PaymentPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { db } = useFirestore();
+  const { db } = useFirebase();
   const searchParams = useSearchParams();
   
   const planId = searchParams.get('planId');
@@ -26,6 +26,7 @@ export default function PaymentPage() {
   const adminId = searchParams.get('adminId');
   const routerId = searchParams.get('routerId');
   const username = searchParams.get('username') || 'Guest';
+  const fullName = searchParams.get('fullName') || '';
   const password = searchParams.get('password') || '123456';
   
   const [status, setStatus] = useState<'pending' | 'verifying' | 'success' | 'error'>('pending');
@@ -117,6 +118,7 @@ export default function PaymentPage() {
       const userRef = doc(collection(db, 'admins', adminId, 'hotspot_users'));
       await setDoc(userRef, {
         username,
+        fullName,
         password,
         planName: planConfig.name,
         routerName: routerConfig.name,
@@ -184,24 +186,26 @@ export default function PaymentPage() {
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '24px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText('Tên tài khoản:', 100, 180);
-    ctx.fillText('Mật khẩu:', 100, 240);
-    ctx.fillText('Ngày hết hạn:', 100, 300);
+    ctx.fillText('Họ và tên:', 100, 150);
+    ctx.fillText('Tên tài khoản:', 100, 200);
+    ctx.fillText('Mật khẩu:', 100, 250);
+    ctx.fillText('Ngày hết hạn:', 100, 310);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px Arial';
-    ctx.fillText(username, 300, 180);
-    ctx.fillText(password, 300, 240);
+    ctx.fillText(fullName || 'N/A', 300, 150);
+    ctx.fillText(username, 300, 200);
+    ctx.fillText(password, 300, 250);
     
     const expiryDate = calculateExpiry(planConfig?.duration, parseInt(months));
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(format(expiryDate, 'dd/MM/yyyy HH:mm'), 300, 300);
+    ctx.fillText(format(expiryDate, 'dd/MM/yyyy HH:mm'), 300, 310);
 
     // Footer
     ctx.fillStyle = '#ffffff44';
     ctx.font = '16px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('Vui lòng lưu lại ảnh này để đăng nhập Wi-Fi.', canvas.width / 2, 360);
+    ctx.fillText('Vui lòng lưu lại ảnh này để đăng nhập Wi-Fi.', canvas.width / 2, 370);
 
     // Download
     const link = document.createElement('a');
@@ -232,7 +236,7 @@ export default function PaymentPage() {
             </div>
             <h2 className="text-3xl font-bold mb-2 font-headline">Kích Hoạt Thành Công!</h2>
             <p className="text-muted-foreground mb-8">
-              Chào <strong>{username}</strong>, tài khoản của bạn đã được tạo. Bạn có thể kết nối ngay bây giờ.
+              Chào <strong>{fullName || username}</strong>, tài khoản của bạn đã được tạo. Bạn có thể kết nối ngay bây giờ.
             </p>
             <div className="p-4 bg-white/5 rounded-xl mb-8 text-left space-y-2 border border-white/5">
               <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tài khoản:</span> <span>{username}</span></div>
@@ -323,7 +327,7 @@ export default function PaymentPage() {
             <ShieldCheck className="h-4 w-4 text-accent" />
             <AlertTitle>Cấp phát tự động</AlertTitle>
             <AlertDescription className="text-xs">
-              Tài khoản: <strong>{username}</strong> sẽ được kích hoạt với tốc độ {planConfig?.speed}.
+              Tài khoản: <strong>{username}</strong> ({fullName}) sẽ được kích hoạt với tốc độ {planConfig?.speed}.
             </AlertDescription>
           </Alert>
 

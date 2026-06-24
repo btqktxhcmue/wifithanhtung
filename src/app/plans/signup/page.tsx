@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Calendar } from 'lucide-react';
+import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Calendar, UserCircle, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,10 +14,12 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
   const router = useRouter();
   const { db } = useFirestore();
+  const { toast } = useToast();
   const searchParams = useSearchParams();
   const initialPlanId = searchParams.get('planId');
   
@@ -29,7 +31,9 @@ export default function SignupPage() {
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlanId || '');
   const [selectedMonths, setSelectedMonths] = useState<string>('1');
   const [username, setUsername] = useState('');
+  const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [siteName, setSiteName] = useState('Hotspot Manager');
 
   useEffect(() => {
@@ -73,6 +77,16 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (password !== confirmPassword) {
+      toast({
+        variant: "destructive",
+        title: "Lỗi mật khẩu",
+        description: "Mật khẩu xác nhận không trùng khớp. Vui lòng kiểm tra lại."
+      });
+      return;
+    }
+
     setIsLoading(true);
     
     const selectedRouter = routers.find(r => r.id === selectedRouterId);
@@ -91,6 +105,7 @@ export default function SignupPage() {
       amount: totalPrice.toString(),
       months: selectedMonths,
       username,
+      fullName,
       adminId: selectedRouter.adminId,
       routerId: selectedRouterId,
       password 
@@ -128,7 +143,7 @@ export default function SignupPage() {
           {isFetchingData ? (
             <div className="flex items-center justify-center p-8"><Loader2 className="animate-spin" /></div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {/* Plan Badge Info */}
               <div className="p-3 rounded-lg bg-primary/5 border border-primary/10 text-center">
                 <p className="text-xs text-muted-foreground mb-1 uppercase tracking-tighter">Gói cước đang chọn</p>
@@ -170,7 +185,22 @@ export default function SignupPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="username">Tên tài khoản Wi-Fi</Label>
+                <Label htmlFor="fullName">Họ và tên</Label>
+                <div className="relative">
+                  <UserCircle className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    id="fullName" 
+                    placeholder="Nguyễn Văn A" 
+                    className="pl-10 h-11 bg-white/5 border-white/10" 
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required 
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="username">Tên tài khoản Wi-Fi (Tên đăng nhập)</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input 
@@ -184,19 +214,36 @@ export default function SignupPage() {
                 </div>
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="password">Mật khẩu</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input 
-                    id="password" 
-                    type="password" 
-                    placeholder="Nhập mật khẩu của bạn" 
-                    className="pl-10 h-11 bg-white/5 border-white/10" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required 
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="password">Mật khẩu</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="password" 
+                      type="password" 
+                      placeholder="••••••" 
+                      className="pl-10 h-11 bg-white/5 border-white/10" 
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required 
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Xác nhận mật khẩu</Label>
+                  <div className="relative">
+                    <ShieldCheck className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="confirmPassword" 
+                      type="password" 
+                      placeholder="••••••" 
+                      className="pl-10 h-11 bg-white/5 border-white/10" 
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required 
+                    />
+                  </div>
                 </div>
               </div>
 
