@@ -46,13 +46,13 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users with Indexing
+        // Fetch Recent Users with Indexing - Optimized for performance
         try {
           const recentQuery = query(collectionGroup(db, 'hotspot_users'), orderBy('createdAt', 'desc'), limit(10));
           const recentSnapshot = await getDocs(recentQuery);
           setRecentUsers(recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         } catch (e) {
-          // Fallback if index is building
+          // Fallback if index is building or missing
           const fallbackQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
           const fallbackSnapshot = await getDocs(fallbackQuery);
           const sorted = fallbackSnapshot.docs
@@ -265,7 +265,7 @@ export default function LandingPage() {
         <section id="renewal" className="py-24 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-stretch">
-              {/* Stats Card Container */}
+              {/* Info Card with Glow Effect */}
               <div className="relative group order-2 lg:order-1">
                 <div className="absolute -inset-1 bg-gradient-to-r from-blue-400/20 to-primary/20 rounded-[2.5rem] blur-xl group-hover:blur-2xl transition-all duration-500" />
                 <div className="relative bg-white p-10 lg:p-16 rounded-[2.5rem] shadow-xl border border-slate-100 flex flex-col justify-center h-full space-y-8 text-center">

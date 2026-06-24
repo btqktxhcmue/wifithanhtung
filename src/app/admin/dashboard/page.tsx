@@ -445,7 +445,7 @@ export default function AdminDashboard() {
       <div className="mt-auto p-6 border-t border-slate-100">
         <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-500 hover:bg-red-50" onClick={handleLogout}>
           <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
-        </div>
+        </Button>
       </div>
     </div>
   );
