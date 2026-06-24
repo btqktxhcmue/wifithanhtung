@@ -153,7 +153,7 @@ export default function PlanManagement() {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
         <div className="w-full">
-          <h2 className="text-3xl font-bold font-headline">Quản Lý Giao Diện Web</h2>
+          <h2 className="text-3xl font-bold font-headline text-slate-800">Quản Lý Giao Diện Web</h2>
           <p className="text-muted-foreground text-sm">Tùy chỉnh các gói hiển thị cho khách và hình ảnh minh họa</p>
         </div>
         {!showForm && (
@@ -180,7 +180,7 @@ export default function PlanManagement() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label>Hình ảnh gói cước</Label>
+                <Label>Hình ảnh minh họa</Label>
                 <div className="flex flex-col items-center gap-4 p-4 border-2 border-dashed rounded-2xl bg-slate-50/50 hover:bg-slate-50 transition-colors">
                   {form.imageUrl ? (
                     <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-md">
@@ -197,13 +197,13 @@ export default function PlanManagement() {
                   ) : (
                     <div className="flex flex-col items-center justify-center py-6 text-muted-foreground">
                       <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
-                      <p className="text-xs text-center">Chưa có ảnh (Kéo thả hoặc nhấn nút để tải ảnh của bạn lên)</p>
+                      <p className="text-xs text-center">Chưa có ảnh gói cước</p>
                     </div>
                   )}
                   <div className="w-full">
                     <Label htmlFor="img-upload" className="cursor-pointer">
                       <div className="flex items-center justify-center gap-2 w-full py-2 bg-white border rounded-lg text-sm font-medium hover:bg-slate-50">
-                        <Upload className="w-4 h-4" /> Tải ảnh lên từ máy tính
+                        <Upload className="w-4 h-4" /> Tải ảnh lên
                       </div>
                     </Label>
                     <input id="img-upload" type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
