@@ -475,24 +475,17 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 lg:gap-4">
-            <Button variant="ghost" size="icon" className="relative hidden sm:flex text-slate-600 hover:bg-slate-50">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-primary rounded-full border-2 border-white" />
-            </Button>
-            <div className="hidden sm:block h-8 w-px bg-slate-100" />
-            <div className="flex items-center gap-2 lg:gap-3">
-              <div className="text-right hidden sm:block">
-                <p className="text-xs font-semibold text-slate-800">{user?.displayName || 'Quản trị viên'}</p>
-                <p className="text-[10px] text-muted-foreground">{user?.email}</p>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-blue-400 overflow-hidden shadow-sm">
-                {user?.photoURL ? (
-                  <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                   <div className="w-full h-full flex items-center justify-center bg-slate-100 text-primary text-[10px] font-bold">AD</div>
-                )}
-              </div>
+          <div className="flex items-center gap-2 lg:gap-3">
+            <div className="text-right hidden sm:block">
+              <p className="text-xs font-semibold text-slate-800">{user?.displayName || 'Quản trị viên'}</p>
+              <p className="text-[10px] text-muted-foreground">{user?.email}</p>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-blue-400 overflow-hidden shadow-sm">
+              {user?.photoURL ? (
+                <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                 <div className="w-full h-full flex items-center justify-center bg-slate-100 text-primary text-[10px] font-bold">AD</div>
+              )}
             </div>
           </div>
         </header>

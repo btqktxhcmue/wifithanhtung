@@ -46,8 +46,9 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users (10) - Fetch all then sort client-side to avoid Index requirement for collectionGroup
-        const recentSnapshot = await getDocs(collectionGroup(db, 'hotspot_users'));
+        // Fetch Recent Users (Giới hạn 50 bản ghi để tiết kiệm chi phí trước khi sắp xếp client-side)
+        const recentQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
+        const recentSnapshot = await getDocs(recentQuery);
         const users = recentSnapshot.docs
           .map(doc => ({ id: doc.id, ...doc.data() }))
           .filter((u: any) => u.createdAt)
@@ -69,12 +70,6 @@ export default function LandingPage() {
         }
       } catch (error: any) {
         console.error("Error fetching landing page data:", error);
-        if (error.code === 'permission-denied') {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'collectionGroup/public-access',
-            operation: 'list',
-          }));
-        }
       } finally {
         setIsLoadingPlans(false);
         setIsLoadingRecent(false);
