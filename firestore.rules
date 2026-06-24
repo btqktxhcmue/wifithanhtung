@@ -32,6 +32,13 @@ service cloud.firestore {
         allow write: if isOwner(userId);
       }
       
+      match /webhook_logs/{id} {
+        // Cho phép admin đọc và quản lý log của chính mình
+        allow read, update, delete: if isOwner(userId);
+        // Cho phép tạo mới công khai để Webhook API có thể ghi log thô
+        allow create: if true;
+      }
+      
       match /transactions/{id} {
         // Cho phép khách tạo giao dịch mới và đọc trạng thái của chính giao dịch đó
         allow create, get: if true;
@@ -54,6 +61,10 @@ service cloud.firestore {
     }
     match /{path=**}/transactions/{id} {
       allow get: if true;
+    }
+    match /{path=**}/webhook_logs/{id} {
+      allow read: if false; // Không cho phép đọc log công khai qua collectionGroup
+      allow create: if true;
     }
   }
 }
