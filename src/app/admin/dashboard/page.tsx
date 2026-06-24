@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -266,10 +267,11 @@ export default function AdminDashboard() {
             const systemScriptOk = targetScript && normalize(targetScript.source) === normalize(SYSTEM_SCRIPT_CONTENT);
 
             const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
+            // Logic so sanh mem deo: Chi can chua cac thong so chinh la OK
             const schedulerOk = targetSched && 
-              targetSched['on-event'] === 'KiemTraHetHan' && 
-              targetSched.interval === '1d 00:00:00' &&
-              targetSched['start-time'] === '23:59:59';
+              (targetSched['on-event'] || '').includes('KiemTraHetHan') && 
+              ((targetSched.interval || '').includes('1d') || targetSched.interval === '24:00:00') &&
+              (targetSched['start-time'] || '').includes('23:59:59');
 
             updatedHealth[r.id] = {
               id: r.id,
