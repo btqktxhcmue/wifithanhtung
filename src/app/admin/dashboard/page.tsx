@@ -390,7 +390,7 @@ export default function AdminDashboard() {
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
                       <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
-                      <CardDescription>Cập nhật mỗi 3 giây: <span className="text-primary font-bold">{routerHealth.name}</span></CardDescription>
+                      <CardDescription>Tên thiết bị: <span className="text-primary font-bold">{routerHealth.name}</span></CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
