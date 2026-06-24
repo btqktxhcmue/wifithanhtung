@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -21,7 +22,8 @@ import {
   Menu,
   X,
   Layers,
-  UserCheck
+  UserCheck,
+  CalendarDays
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,7 +56,9 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeUsers: 0,
-    revenue: 0,
+    totalRevenue: 0,
+    monthlyRevenue: 0,
+    yearlyRevenue: 0,
     pendingTx: 0
   });
 
@@ -79,11 +83,36 @@ export default function AdminDashboard() {
 
     const txRef = collection(db, 'admins', user.uid, 'transactions');
     const unsubTx = onSnapshot(txRef, (snapshot) => {
-      const all = snapshot.docs.map(d => d.data());
-      const totalRev = all.filter(t => t.status === 'success').reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+
+      const all = snapshot.docs.map(d => {
+        const data = d.data();
+        return {
+          ...data,
+          amount: Number(data.amount || 0),
+          createdAtDate: data.createdAt?.toDate ? data.createdAt.toDate() : new Date()
+        };
+      });
+
+      const successTx = all.filter(t => t.status === 'success');
+      
+      const totalRevenue = successTx.reduce((acc, curr) => acc + curr.amount, 0);
+      
+      const monthlyRevenue = successTx
+        .filter(t => t.createdAtDate.getMonth() === currentMonth && t.createdAtDate.getFullYear() === currentYear)
+        .reduce((acc, curr) => acc + curr.amount, 0);
+        
+      const yearlyRevenue = successTx
+        .filter(t => t.createdAtDate.getFullYear() === currentYear)
+        .reduce((acc, curr) => acc + curr.amount, 0);
+
       setStats(prev => ({
         ...prev,
-        revenue: totalRev,
+        totalRevenue,
+        monthlyRevenue,
+        yearlyRevenue,
         pendingTx: all.filter(t => t.status === 'pending').length
       }));
     });
@@ -228,10 +257,10 @@ export default function AdminDashboard() {
               {/* Stats Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {[
-                  { label: 'Doanh Thu', value: `${stats.revenue.toLocaleString()}đ`, change: 'Cập nhật tức thì', icon: CreditCard, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+                  { label: 'Doanh Thu Tháng', value: `${stats.monthlyRevenue.toLocaleString()}đ`, change: 'Tháng này', icon: CalendarDays, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+                  { label: 'Doanh Thu Năm', value: `${stats.yearlyRevenue.toLocaleString()}đ`, change: 'Năm nay', icon: TrendingUp, color: 'text-amber-500', bg: 'bg-amber-50' },
+                  { label: 'Tổng Doanh Thu', value: `${stats.totalRevenue.toLocaleString()}đ`, change: 'Tất cả thời gian', icon: CreditCard, color: 'text-indigo-500', bg: 'bg-indigo-50' },
                   { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Trên tổng ${stats.totalUsers}`, icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
-                  { label: 'Giao dịch chờ', value: stats.pendingTx.toString(), change: 'Cần xác thực', icon: TrendingUp, color: 'text-amber-500', bg: 'bg-amber-50' },
-                  { label: 'Trạng thái Router', value: 'Trực tuyến', change: 'Mọi thứ ổn định', icon: Activity, color: 'text-indigo-500', bg: 'bg-indigo-50' },
                 ].map((stat, idx) => (
                   <Card key={idx} className="bg-white border-slate-100 shadow-sm">
                     <CardContent className="p-4 lg:p-6">
@@ -296,8 +325,8 @@ export default function AdminDashboard() {
                       <p className="text-sm font-bold text-slate-800">WiFiLink v1.5.0</p>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                      <p className="text-xs text-muted-foreground font-medium">Địa chỉ IP quản trị</p>
-                      <p className="text-sm font-bold text-slate-800">14.232.xxx.xxx</p>
+                      <p className="text-xs text-muted-foreground font-medium">Giao dịch chờ xử lý</p>
+                      <p className="text-sm font-bold text-amber-600">{stats.pendingTx} đơn hàng</p>
                     </div>
                     <Button variant="outline" className="w-full text-xs h-9 border-slate-200 text-slate-600 hover:bg-slate-50" asChild>
                       <Link href="/">Quay lại Trang chủ</Link>
