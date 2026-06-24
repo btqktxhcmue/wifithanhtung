@@ -3,12 +3,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Hàm kiểm tra chủ sở hữu
+    // Hàm kiểm tra chủ sở hữu (Admin)
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Quy tắc cho các bộ sưu tập của admin (truy cập trực tiếp)
+    // Quy tắc cho các bộ sưu tập của admin
     match /admins/{userId} {
       allow read, write: if isOwner(userId);
 
@@ -28,16 +28,18 @@ service cloud.firestore {
       }
 
       match /hotspot_users/{id} {
-        allow read: if true; // Cho phép đọc để khách hàng đăng nhập gia hạn
+        allow read: if true; 
         allow write: if isOwner(userId);
       }
       
       match /transactions/{id} {
-        allow read, write: if isOwner(userId);
+        // Cho phép khách tạo giao dịch mới và đọc trạng thái của chính giao dịch đó
+        allow create, get: if true;
+        allow update, delete, list: if isOwner(userId);
       }
     }
 
-    // QUY TẮC CHO COLLECTION GROUP
+    // QUY TẮC CHO COLLECTION GROUP (Dùng cho khách truy cập trang chủ/đăng ký)
     match /{path=**}/routers/{routerId} {
       allow read: if true;
     }
@@ -49,6 +51,9 @@ service cloud.firestore {
     }
     match /{path=**}/hotspot_users/{id} {
       allow read: if true;
+    }
+    match /{path=**}/transactions/{id} {
+      allow get: if true;
     }
   }
 }

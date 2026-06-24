@@ -82,7 +82,6 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
 
-# Kiem tra neu ngay co dang mmm/dd/yyyy (kieu cu feb/27/2026)
 :if ($today ~ ".../../....") do={
     :local months "janfebmaraprmayjunjulaugsepoctnovdec"
     :local m [:pick $today 0 3]
@@ -91,48 +90,37 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
     :set dd [:pick $today 4 6]
     :set yy [:pick $today 7 11]
 } else={
-    # Kiem tra neu ngay co dang yyyy-mm-dd (kieu moi 2026-02-27)
     :set yy [:pick $today 0 4]
     :set mm [:pick $today 5 7]
     :set dd [:pick $today 8 10]
 }
 
 :local curDateNum [:tonum ($yy . $mm . $dd)]
-:log info "MAY QUET: Hom nay la $yy-$mm-$dd (So: $curDateNum)"
-
-# --- XU LY HOTSPOT ---
 /ip hotspot user {
     :foreach i in=[find where comment~"^[0-9]"] do={
         :local uCom [get $i comment]
         :if ([:len $uCom] >= 10) do={
             :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
             :local expDateNum [:tonum ($eY . $eM . $eD)]
-            
-            # Xoa neu ngay het han NHO HON HOAC BANG ngay hom nay
             :if ($expDateNum <= $curDateNum) do={
                 :local uName [get $i name]
                 /ip hotspot active remove [find where user=$uName]
                 /ip hotspot cookie remove [find where user=$uName]
                 remove $i
-                :log warn "DA XOA HOTSPOT: $uName (Het han $uCom)"
             }
         }
     }
 }
-
-# --- XU LY PPPOE ---
 /ppp secret {
     :foreach i in=[find where comment~"^[0-9]"] do={
         :local uCom [get $i comment]
         :if ([:len $uCom] >= 10) do={
             :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
             :local expDateNum [:tonum ($eY . $eM . $eD)]
-            
             :if ($expDateNum <= $curDateNum) do={
                 :local uName [get $i name]
                 /ppp active remove [find where name=$uName]
                 remove $i
-                :log warn "DA XOA PPPOE: $uName (Het han $uCom)"
             }
         }
     }
@@ -249,32 +237,14 @@ export default function AdminDashboard() {
               txRateMbps = ((currentTotalTxBytes - prev.tx) * 8) / timeDiff / (1024 * 1024);
             }
 
-            prevTrafficMapRef.current[r.id] = { 
-              rx: currentTotalRxBytes, 
-              tx: currentTotalTxBytes, 
-              time: now 
-            };
+            prevTrafficMapRef.current[r.id] = { rx: currentTotalRxBytes, tx: currentTotalTxBytes, time: now };
 
             const normalize = (s: string) => (s || '').replace(/\r\n/g, '\n').trim();
-            const normalizedOnLogin = normalize(ON_LOGIN_SCRIPT);
-            const normalizedSystemScript = normalize(SYSTEM_SCRIPT_CONTENT);
-            
-            const onLoginOk = profiles.length > 0 && profiles.every((p: any) => 
-              normalize(p['on-login']) === normalizedOnLogin
-            );
-
+            const onLoginOk = profiles.length > 0 && profiles.every((p: any) => normalize(p['on-login']) === normalize(ON_LOGIN_SCRIPT));
             const targetScript = scripts.find((s: any) => s.name === 'KiemTraHetHan');
-            const systemScriptOk = targetScript && normalize(targetScript.source) === normalizedSystemScript;
-
+            const systemScriptOk = targetScript && normalize(targetScript.source) === normalize(SYSTEM_SCRIPT_CONTENT);
             const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-            
-            const interval = targetSched?.interval || '';
-            const isIntervalOk = interval.includes('1d') || interval === '24:00:00' || interval === '1d 00:00:00';
-
-            const schedulerOk = targetSched && 
-              (targetSched['on-event'] || '').includes('KiemTraHetHan') && 
-              isIntervalOk &&
-              (targetSched['start-time'] || '').includes('23:59:59');
+            const schedulerOk = targetSched && (targetSched['on-event'] || '').includes('KiemTraHetHan');
 
             updatedHealth[r.id] = {
               id: r.id,
@@ -313,11 +283,7 @@ export default function AdminDashboard() {
 
     const usersRef = collection(db, 'admins', user.uid, 'hotspot_users');
     const unsubUsers = onSnapshot(usersRef, (snapshot) => {
-      const all = snapshot.docs.map(d => d.data());
-      setStats(prev => ({
-        ...prev,
-        totalUsers: all.length
-      }));
+      setStats(prev => ({ ...prev, totalUsers: snapshot.docs.length }));
     });
 
     const txRef = collection(db, 'admins', user.uid, 'transactions');
@@ -325,63 +291,34 @@ export default function AdminDashboard() {
       const now = new Date();
       const currentMonth = now.getMonth();
       const currentYear = now.getFullYear();
-
-      const all = snapshot.docs.map(d => {
-        const data = d.data();
-        return {
-          ...data,
-          amount: Number(data.amount || 0),
-          createdAtDate: data.createdAt?.toDate ? data.createdAt.toDate() : new Date()
-        };
-      });
-
-      const successTx = all.filter(t => t.status === 'success');
-      const totalRevenue = successTx.reduce((acc, curr) => acc + curr.amount, 0);
-      const monthlyRevenue = successTx
-        .filter(t => t.createdAtDate.getMonth() === currentMonth && t.createdAtDate.getFullYear() === currentYear)
-        .reduce((acc, curr) => acc + curr.amount, 0);
-      const yearlyRevenue = successTx
-        .filter(t => t.createdAtDate.getFullYear() === currentYear)
-        .reduce((acc, curr) => acc + curr.amount, 0);
-
+      const all = snapshot.docs.map(d => ({ ...d.data(), amount: Number(d.data().amount || 0), createdAtDate: d.data().createdAt?.toDate ? d.data().createdAt.toDate() : new Date() }));
+      const successTx = all.filter((t: any) => t.status === 'success');
+      
       setStats(prev => ({
         ...prev,
-        totalRevenue,
-        monthlyRevenue,
-        yearlyRevenue,
-        pendingTx: all.filter(t => t.status === 'pending').length
+        totalRevenue: successTx.reduce((acc: number, curr: any) => acc + curr.amount, 0),
+        monthlyRevenue: successTx.filter((t: any) => t.createdAtDate.getMonth() === currentMonth && t.createdAtDate.getFullYear() === currentYear).reduce((acc: number, curr: any) => acc + curr.amount, 0),
+        yearlyRevenue: successTx.filter((t: any) => t.createdAtDate.getFullYear() === currentYear).reduce((acc: number, curr: any) => acc + curr.amount, 0),
+        pendingTx: all.filter((t: any) => t.status === 'pending').length
       }));
     });
 
-    return () => {
-      unsubUsers();
-      unsubTx();
-    };
+    return () => { unsubUsers(); unsubTx(); };
   }, [db, user]);
 
   const handleUpdateScripts = async () => {
     if (routers.length === 0) return;
     setIsUpdatingScript(true);
     let successCount = 0;
-
     for (const r of routers) {
-      const result = await syncMikroTikAutomation({
-        host: r.host,
-        port: r.port,
-        username: r.username,
-        password: r.password
-      }, {
+      const result = await syncMikroTikAutomation({ host: r.host, port: r.port, username: r.username, password: r.password }, {
         onLoginScript: ON_LOGIN_SCRIPT,
         systemScript: { name: 'KiemTraHetHan', source: SYSTEM_SCRIPT_CONTENT },
         scheduler: { name: 'Lich_Quet_Hang_Ngay', onEvent: 'KiemTraHetHan', interval: '1d 00:00:00' }
       });
       if (result.success) successCount++;
     }
-
-    toast({
-      title: "Cập nhật Automation",
-      description: `Đã cập nhật script và scheduler cho ${successCount}/${routers.length} thiết bị.`
-    });
+    toast({ title: "Cập nhật Automation", description: `Đã cập nhật cho ${successCount}/${routers.length} thiết bị.` });
     setIsUpdatingScript(false);
   };
 
@@ -403,45 +340,25 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
   ];
 
-  const automationIssues = Object.values(routersHealth).filter(h => 
-    h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk)
-  );
-  
-  const allOk = Object.values(routersHealth).every(h => 
-    h.status === 'offline' || (h.onLoginOk && h.systemScriptOk && h.schedulerOk)
-  );
-
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-white">
       <div className="p-6">
         <div className="flex items-center gap-2 mb-8">
-          <div className="p-1.5 bg-primary/10 rounded-lg">
-            <Activity className="w-5 h-5 text-primary" />
-          </div>
-          <span className="text-lg font-bold font-headline text-foreground">{siteName}</span>
+          <Activity className="w-5 h-5 text-primary" />
+          <span className="text-lg font-bold font-headline">{siteName}</span>
         </div>
-
         <nav className="space-y-1">
           {navItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => {
-                setActiveTab(item.id);
-                setIsMobileMenuOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
-                activeTab === item.id 
-                ? 'bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20' 
-                : 'text-muted-foreground hover:bg-slate-50 hover:text-primary'
-              }`}
+              onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${activeTab === item.id ? 'bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20' : 'text-muted-foreground hover:bg-slate-50 hover:text-primary'}`}
             >
-              <item.icon className="w-4 h-4" />
-              {item.label}
+              <item.icon className="w-4 h-4" /> {item.label}
             </button>
           ))}
         </nav>
       </div>
-
       <div className="mt-auto p-6 border-t border-slate-100">
         <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-500 hover:bg-red-50" onClick={handleLogout}>
           <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
@@ -452,75 +369,37 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
-      <aside className="hidden lg:flex w-64 border-r border-slate-100 bg-white flex-col">
-        <SidebarContent />
-      </aside>
-
+      <aside className="hidden lg:flex w-64 border-r border-slate-100 bg-white flex-col"><SidebarContent /></aside>
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-slate-100 flex items-center justify-between px-4 lg:px-8 bg-white/80 backdrop-blur-sm">
-          <div className="flex items-center gap-4">
-            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden text-slate-600">
-                  <Menu className="w-6 h-6" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-64 bg-white border-r-slate-100">
-                <SheetHeader className="sr-only">
-                  <SheetTitle>{siteName} Menu</SheetTitle>
-                </SheetHeader>
-                <SidebarContent />
-              </SheetContent>
-            </Sheet>
-            
-            <div className="hidden md:relative md:block md:w-96">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Tìm kiếm nhanh..." className="pl-10 bg-slate-50 border-none h-10 ring-offset-transparent focus-visible:ring-primary/20" />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 lg:gap-3">
+          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+            <SheetTrigger asChild><Button variant="ghost" size="icon" className="lg:hidden"><Menu className="w-6 h-6" /></Button></SheetTrigger>
+            <SheetContent side="left" className="p-0 w-64"><SidebarContent /></SheetContent>
+          </Sheet>
+          <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">
-              <p className="text-xs font-semibold text-slate-800">{user?.displayName || 'Quản trị viên'}</p>
+              <p className="text-xs font-semibold text-slate-800">{user?.displayName || 'Admin'}</p>
               <p className="text-[10px] text-muted-foreground">{user?.email}</p>
             </div>
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-blue-400 overflow-hidden shadow-sm">
-              {user?.photoURL ? (
-                <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
-              ) : (
-                 <div className="w-full h-full flex items-center justify-center bg-slate-100 text-primary text-[10px] font-bold">AD</div>
-              )}
-            </div>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-indigo-400 flex items-center justify-center text-white text-[10px] font-bold">AD</div>
           </div>
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 lg:p-8 custom-scrollbar">
           {activeTab === 'overview' && (
             <div className="space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-              <div className="flex justify-center sm:justify-between items-center sm:items-end">
-                <div className="text-center w-full sm:w-auto">
-                  <h2 className="text-2xl lg:text-3xl font-bold font-headline text-slate-800">Tổng quan</h2>
-                  <p className="text-muted-foreground text-sm">Trạng thái thời gian thực của mạng hotspot</p>
-                </div>
-              </div>
-
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {[
-                  { label: 'Doanh Thu Tháng', value: `${stats.monthlyRevenue.toLocaleString()}đ`, change: 'Tháng này', icon: CalendarDays, color: 'text-emerald-500', bg: 'bg-emerald-50' },
-                  { label: 'Doanh Thu Năm', value: `${stats.yearlyRevenue.toLocaleString()}đ`, change: 'Năm nay', icon: TrendingUp, color: 'text-amber-500', bg: 'bg-amber-50' },
-                  { label: 'Tổng Doanh Thu', value: `${stats.totalRevenue.toLocaleString()}đ`, change: 'Tất cả thời gian', icon: CreditCard, color: 'text-indigo-500', bg: 'bg-indigo-50' },
-                  { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Live từ MikroTik`, icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
+                  { label: 'Doanh Thu Tháng', value: `${stats.monthlyRevenue.toLocaleString()}đ`, icon: CalendarDays, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+                  { label: 'Doanh Thu Năm', value: `${stats.yearlyRevenue.toLocaleString()}đ`, icon: TrendingUp, color: 'text-amber-500', bg: 'bg-amber-50' },
+                  { label: 'Tổng Doanh Thu', value: `${stats.totalRevenue.toLocaleString()}đ`, icon: CreditCard, color: 'text-indigo-500', bg: 'bg-indigo-50' },
+                  { label: 'Người dùng Online', value: stats.activeUsers.toString(), icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
                 ].map((stat, idx) => (
-                  <Card key={idx} className="bg-white border-slate-100 shadow-sm overflow-hidden">
-                    <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-                      <div className="flex justify-between items-start mb-3 sm:mb-4">
-                        <div className={`mx-auto lg:mx-0 p-1.5 sm:p-2 rounded-lg ${stat.bg} ${stat.color}`}>
-                          <stat.icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                        </div>
-                        <Badge variant="outline" className="hidden lg:flex text-[10px] border-slate-100 bg-slate-50/50 text-slate-500">{stat.change}</Badge>
-                      </div>
-                      <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground truncate">{stat.label}</p>
-                      <h3 className="text-sm sm:text-xl lg:text-2xl font-bold mt-0.5 sm:mt-1 font-headline text-slate-800 truncate">{stat.value}</h3>
+                  <Card key={idx} className="bg-white border-slate-100 shadow-sm">
+                    <CardContent className="p-4">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${stat.bg} ${stat.color}`}><stat.icon className="w-4 h-4" /></div>
+                      <p className="text-xs text-muted-foreground truncate">{stat.label}</p>
+                      <h3 className="text-sm sm:text-lg lg:text-xl font-bold mt-1 text-slate-800">{stat.value}</h3>
                     </CardContent>
                   </Card>
                 ))}
@@ -528,71 +407,28 @@ export default function AdminDashboard() {
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                 <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
-                  <CardHeader className="flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
-                    <div className="w-full">
-                      <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
-                      <CardDescription>Giám sát thời gian thực {routers.length} thiết bị</CardDescription>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Live Poll</span>
-                    </div>
-                  </CardHeader>
+                  <CardHeader><CardTitle className="text-lg">Tình trạng hệ thống</CardTitle></CardHeader>
                   <CardContent>
                     <ScrollArea className="h-[400px] pr-4">
                       <div className="space-y-6">
-                        {routers.length === 0 ? (
-                          <div className="text-center py-20 text-muted-foreground">Chưa có router nào được cấu hình.</div>
-                        ) : (
+                        {routers.length === 0 ? <div className="text-center py-20 text-muted-foreground">Chưa có router nào.</div> : (
                           routers.map((r) => {
                             const h = routersHealth[r.id];
                             if (!h) return null;
                             return (
                               <div key={r.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/30 space-y-4">
-                                <div className="flex flex-col sm:flex-row justify-between items-center gap-2 text-center sm:text-left">
-                                  <div className="flex items-center gap-2 justify-center sm:justify-start">
-                                    <Server className="w-4 h-4 text-primary" />
-                                    <span className="font-bold text-slate-800 text-sm sm:text-base">Router: <span className="text-primary">{h.name}</span></span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Badge variant="outline" className="bg-blue-50 text-primary border-blue-100">
-                                      {h.onlineCount} Online
-                                    </Badge>
-                                    <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
-                                      {h.status === 'online' ? 'Trực tuyến' : 'Ngoại tuyến'}
-                                    </Badge>
-                                  </div>
+                                <div className="flex justify-between items-center">
+                                  <div className="flex items-center gap-2"><Server className="w-4 h-4 text-primary" /><span className="font-bold text-sm">{h.name}</span></div>
+                                  <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>{h.status === 'online' ? 'Online' : 'Offline'}</Badge>
                                 </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                  <div className="space-y-3">
-                                    <div className="space-y-1">
-                                      <div className="flex justify-between text-[10px] font-bold uppercase text-muted-foreground">
-                                        <span className="flex items-center gap-1"><Cpu className="w-3 h-3" /> CPU</span>
-                                        <span className={parseInt(h.cpu) > 80 ? 'text-red-500' : 'text-slate-700'}>{h.cpu}%</span>
-                                      </div>
-                                      <Progress value={parseInt(h.cpu)} className="h-1.5" />
-                                    </div>
-                                    <div className="space-y-1">
-                                      <div className="flex justify-between text-[10px] font-bold uppercase text-muted-foreground">
-                                        <span className="flex items-center gap-1"><HardDrive className="w-3 h-3" /> RAM</span>
-                                        <span className={parseInt(h.ram) > 80 ? 'text-red-500' : 'text-slate-700'}>{h.ram}%</span>
-                                      </div>
-                                      <Progress value={parseInt(h.ram)} className="h-1.5" />
-                                    </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  <div className="space-y-2">
+                                    <div className="flex justify-between text-[10px] font-bold uppercase"><span className="flex items-center gap-1"><Cpu className="w-3 h-3" /> CPU</span><span>{h.cpu}%</span></div>
+                                    <Progress value={parseInt(h.cpu)} className="h-1.5" />
                                   </div>
-
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5 shadow-sm">
-                                      <Download className="w-3.5 h-3.5 text-emerald-500" />
-                                      <span className="text-[9px] uppercase text-muted-foreground font-bold">RX Speed</span>
-                                      <span className="text-xs font-bold text-slate-800">{h.rx}</span>
-                                    </div>
-                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5 shadow-sm">
-                                      <Upload className="w-3.5 h-3.5 text-blue-500" />
-                                      <span className="text-[9px] uppercase text-muted-foreground font-bold">TX Speed</span>
-                                      <span className="text-xs font-bold text-slate-800">{h.tx}</span>
-                                    </div>
+                                  <div className="space-y-2">
+                                    <div className="flex justify-between text-[10px] font-bold uppercase"><span className="flex items-center gap-1"><HardDrive className="w-3 h-3" /> RAM</span><span>{h.ram}%</span></div>
+                                    <Progress value={parseInt(h.ram)} className="h-1.5" />
                                   </div>
                                 </div>
                               </div>
@@ -605,75 +441,18 @@ export default function AdminDashboard() {
                 </Card>
 
                 <Card className="bg-white border-slate-100 shadow-sm h-fit">
-                  <CardHeader className="text-center">
-                    <CardTitle className="text-lg text-slate-800">Cấu hình script</CardTitle>
-                    <CardDescription>Tự động hóa ngày hết hạn & Quét định kỳ</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center gap-4">
-                      <div className={`p-3 rounded-full ${allOk ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
-                        {allOk ? <CheckCircle2 className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
-                      </div>
-                      <div className="space-y-2 text-center w-full">
-                        <p className="text-sm font-bold text-slate-800">
-                          {allOk ? 'Hệ thống đã sẵn sàng' : 'Phát hiện lỗi cấu hình'}
-                        </p>
-                        <div className="text-left space-y-2">
-                          {automationIssues.length > 0 ? (
-                            automationIssues.map(issue => (
-                              <div key={issue.id} className="text-[11px] p-2 bg-white rounded border border-amber-100 shadow-sm">
-                                <p className="font-bold text-amber-700 border-b border-amber-50 mb-1">{issue.name}:</p>
-                                <ul className="space-y-0.5">
-                                  {!issue.onLoginOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><XCircleIcon className="w-3 h-3" /> Sai On-login Script</li>}
-                                  {!issue.systemScriptOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><XCircleIcon className="w-3 h-3" /> Sai Script Quét</li>}
-                                  {!issue.schedulerOk && <li className="flex items-center gap-1.5 text-red-500 font-bold"><XCircleIcon className="w-3 h-3" /> Sai Lịch Quét 23:59:59</li>}
-                                </ul>
-                              </div>
-                            ))
-                          ) : (
-                            <p className="text-xs text-muted-foreground text-center">
-                              {allOk 
-                                ? 'Tất cả các script và scheduler đã được cài đặt chính xác.' 
-                                : 'Hệ thống đang kiểm tra lại các thiết bị.'}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                  <CardHeader><CardTitle className="text-lg text-center">Tự động hóa</CardTitle></CardHeader>
+                  <CardContent className="space-y-6 text-center">
+                    <div className="flex flex-col items-center gap-4">
+                      <div className={`p-4 rounded-full ${Object.values(routersHealth).every(h => h.status === 'offline' || (h.onLoginOk && h.systemScriptOk && h.schedulerOk)) ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}><Sparkles className="w-8 h-8" /></div>
+                      <p className="text-sm font-bold">Script & Scheduler</p>
+                      <Button className="w-full h-11 gap-2" onClick={handleUpdateScripts} disabled={isUpdatingScript || routers.length === 0}>{isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} Cài đặt & Đồng bộ</Button>
                     </div>
-
-                    {!allOk && (
-                      <Button 
-                        className="w-full h-11 gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20" 
-                        onClick={handleUpdateScripts}
-                        disabled={isUpdatingScript || routers.length === 0}
-                      >
-                        {isUpdatingScript ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                        Cài đặt & Đồng bộ tất cả
-                      </Button>
-                    )}
-                    
-                    {allOk && (
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-100">
-                          <span className="text-[10px] font-bold text-emerald-700 uppercase">On-login Script</span>
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        </div>
-                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-100">
-                          <span className="text-[10px] font-bold text-emerald-700 uppercase">Script Quét Hết Hạn</span>
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        </div>
-                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-100">
-                          <span className="text-[10px] font-bold text-emerald-700 uppercase">Lịch Quét Hàng Ngày</span>
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        </div>
-                      </div>
-                    )}
                   </CardContent>
                 </Card>
               </div>
             </div>
           )}
-
           {activeTab === 'users' && <UserManagement />}
           {activeTab === 'router-users' && <MikroTikUsers />}
           {activeTab === 'payments' && <TransactionHistory />}
