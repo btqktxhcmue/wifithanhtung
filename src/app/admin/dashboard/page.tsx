@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -20,7 +19,8 @@ import {
   Zap,
   Package,
   Menu,
-  X
+  X,
+  Layers
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +35,7 @@ import PlanManagement from '@/app/admin/components/plan-management';
 import UserManagement from '@/app/admin/components/user-management';
 import TransactionHistory from '@/app/admin/components/transaction-history';
 import SystemSettings from '@/app/admin/components/system-settings';
+import HotspotProfiles from '@/app/admin/components/hotspot-profiles';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot } from 'firebase/firestore';
@@ -102,6 +103,7 @@ export default function AdminDashboard() {
     { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
     { id: 'plans', icon: Package, label: 'Quản lý Gói cước' },
+    { id: 'profiles', icon: Layers, label: 'Dịch vụ MikroTik' },
     { id: 'mikrotik', icon: Cpu, label: 'Cấu hình MikroTik' },
     { id: 'assistant', icon: MessageSquareCode, label: 'Trợ lý AI' },
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
@@ -109,20 +111,20 @@ export default function AdminDashboard() {
 
   if (loading || !user) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-background">
+      <div className="h-screen w-screen flex items-center justify-center bg-white">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
 
   const SidebarContent = () => (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-white">
       <div className="p-6">
         <div className="flex items-center gap-2 mb-8">
-          <div className="p-1.5 bg-primary/20 rounded-lg">
+          <div className="p-1.5 bg-primary/10 rounded-lg">
             <Activity className="w-5 h-5 text-primary" />
           </div>
-          <span className="text-lg font-bold font-headline">WiFiLink <span className="text-accent">Pro</span></span>
+          <span className="text-lg font-bold font-headline text-foreground">WiFiLink <span className="text-primary">Pro</span></span>
         </div>
 
         <nav className="space-y-1">
@@ -135,8 +137,8 @@ export default function AdminDashboard() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
                 activeTab === item.id 
-                ? 'bg-primary text-primary-foreground font-semibold' 
-                : 'text-muted-foreground hover:bg-white/5 hover:text-white'
+                ? 'bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20' 
+                : 'text-muted-foreground hover:bg-slate-50 hover:text-primary'
               }`}
             >
               <item.icon className="w-4 h-4" />
@@ -146,8 +148,8 @@ export default function AdminDashboard() {
         </nav>
       </div>
 
-      <div className="mt-auto p-6 border-t border-white/5">
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-400" onClick={handleLogout}>
+      <div className="mt-auto p-6 border-t border-slate-100">
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground hover:text-red-500 hover:bg-red-50" onClick={handleLogout}>
           <LogOut className="w-4 h-4 mr-3" /> Đăng xuất
         </Button>
       </div>
@@ -155,25 +157,25 @@ export default function AdminDashboard() {
   );
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-screen bg-slate-50 overflow-hidden">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 border-r border-white/5 bg-card/50 flex-col">
+      <aside className="hidden lg:flex w-64 border-r border-slate-100 bg-white flex-col">
         <SidebarContent />
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Topbar */}
-        <header className="h-16 border-b border-white/5 flex items-center justify-between px-4 lg:px-8 bg-card/20 backdrop-blur-sm">
+        <header className="h-16 border-b border-slate-100 flex items-center justify-between px-4 lg:px-8 bg-white/80 backdrop-blur-sm">
           <div className="flex items-center gap-4">
             {/* Mobile Menu Trigger */}
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden">
+                <Button variant="ghost" size="icon" className="lg:hidden text-slate-600">
                   <Menu className="w-6 h-6" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-64 bg-card border-r-white/5">
+              <SheetContent side="left" className="p-0 w-64 bg-white border-r-slate-100">
                 <SheetHeader className="sr-only">
                   <SheetTitle>Menu Quản Trị</SheetTitle>
                 </SheetHeader>
@@ -183,26 +185,26 @@ export default function AdminDashboard() {
             
             <div className="hidden md:relative md:block md:w-96">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Tìm kiếm nhanh..." className="pl-10 bg-white/5 border-none h-10" />
+              <Input placeholder="Tìm kiếm nhanh..." className="pl-10 bg-slate-50 border-none h-10 ring-offset-transparent focus-visible:ring-primary/20" />
             </div>
           </div>
 
           <div className="flex items-center gap-2 lg:gap-4">
-            <Button variant="ghost" size="icon" className="relative hidden sm:flex">
-              <Bell className="w-5 h-5 text-muted-foreground" />
-              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-accent rounded-full border-2 border-background" />
+            <Button variant="ghost" size="icon" className="relative hidden sm:flex text-slate-600 hover:bg-slate-50">
+              <Bell className="w-5 h-5" />
+              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-primary rounded-full border-2 border-white" />
             </Button>
-            <div className="hidden sm:block h-8 w-px bg-white/10" />
+            <div className="hidden sm:block h-8 w-px bg-slate-100" />
             <div className="flex items-center gap-2 lg:gap-3">
               <div className="text-right hidden sm:block">
-                <p className="text-xs font-semibold">{user.displayName || 'Quản trị viên'}</p>
+                <p className="text-xs font-semibold text-slate-800">{user.displayName || 'Quản trị viên'}</p>
                 <p className="text-[10px] text-muted-foreground">{user.email}</p>
               </div>
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent overflow-hidden">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-blue-400 overflow-hidden shadow-sm">
                 {user.photoURL ? (
                   <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
-                   <div className="w-full h-full flex items-center justify-center bg-secondary text-[10px] font-bold">AD</div>
+                   <div className="w-full h-full flex items-center justify-center bg-slate-100 text-primary text-[10px] font-bold">AD</div>
                 )}
               </div>
             </div>
@@ -215,7 +217,7 @@ export default function AdminDashboard() {
             <div className="space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="flex justify-between items-end">
                 <div>
-                  <h2 className="text-2xl lg:text-3xl font-bold font-headline">Tổng quan</h2>
+                  <h2 className="text-2xl lg:text-3xl font-bold font-headline text-slate-800">Tổng quan</h2>
                   <p className="text-muted-foreground text-sm">Trạng thái thời gian thực của mạng hotspot</p>
                 </div>
               </div>
@@ -223,21 +225,21 @@ export default function AdminDashboard() {
               {/* Stats Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {[
-                  { label: 'Doanh Thu', value: `${stats.revenue.toLocaleString()}đ`, change: 'Cập nhật tức thì', icon: CreditCard, color: 'text-green-400' },
-                  { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Trên tổng ${stats.totalUsers}`, icon: Users, color: 'text-primary' },
-                  { label: 'Giao dịch chờ', value: stats.pendingTx.toString(), change: 'Cần xác thực', icon: TrendingUp, color: 'text-orange-400' },
-                  { label: 'Trạng thái Router', value: 'Trực tuyến', change: 'Mọi thứ ổn định', icon: Activity, color: 'text-accent' },
+                  { label: 'Doanh Thu', value: `${stats.revenue.toLocaleString()}đ`, change: 'Cập nhật tức thì', icon: CreditCard, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+                  { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Trên tổng ${stats.totalUsers}`, icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
+                  { label: 'Giao dịch chờ', value: stats.pendingTx.toString(), change: 'Cần xác thực', icon: TrendingUp, color: 'text-amber-500', bg: 'bg-amber-50' },
+                  { label: 'Trạng thái Router', value: 'Trực tuyến', change: 'Mọi thứ ổn định', icon: Activity, color: 'text-indigo-500', bg: 'bg-indigo-50' },
                 ].map((stat, idx) => (
-                  <Card key={idx} className="bg-card/40 border-white/5">
+                  <Card key={idx} className="bg-white border-slate-100 shadow-sm">
                     <CardContent className="p-4 lg:p-6">
                       <div className="flex justify-between items-start mb-4">
-                        <div className={`p-2 rounded-lg bg-white/5 ${stat.color}`}>
+                        <div className={`p-2 rounded-lg ${stat.bg} ${stat.color}`}>
                           <stat.icon className="w-5 h-5" />
                         </div>
-                        <Badge variant="outline" className="text-[9px] lg:text-[10px] border-white/10">{stat.change}</Badge>
+                        <Badge variant="outline" className="text-[9px] lg:text-[10px] border-slate-100 bg-slate-50/50 text-slate-500">{stat.change}</Badge>
                       </div>
                       <p className="text-xs lg:text-sm text-muted-foreground">{stat.label}</p>
-                      <h3 className="text-xl lg:text-2xl font-bold mt-1 font-headline">{stat.value}</h3>
+                      <h3 className="text-xl lg:text-2xl font-bold mt-1 font-headline text-slate-800">{stat.value}</h3>
                     </CardContent>
                   </Card>
                 ))}
@@ -245,56 +247,56 @@ export default function AdminDashboard() {
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                 {/* Network Health */}
-                <Card className="lg:col-span-2 bg-card/40 border-white/5">
+                <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
                   <CardHeader>
-                    <CardTitle className="text-lg">Tình trạng hệ thống</CardTitle>
+                    <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
                     <CardDescription>Giám sát tài nguyên máy chủ quản lý</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Sử dụng API MikroTik</span>
-                        <span>Tốt (0.4s)</span>
+                        <span className="text-muted-foreground font-medium">Sử dụng API MikroTik</span>
+                        <span className="text-emerald-600 font-bold">Tốt (0.4s)</span>
                       </div>
-                      <Progress value={20} className="h-1.5" />
+                      <Progress value={20} className="h-1.5 bg-slate-100" />
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Băng thông sử dụng (Trung bình)</span>
-                        <span>125 Mbps</span>
+                        <span className="text-muted-foreground font-medium">Băng thông sử dụng (Trung bình)</span>
+                        <span className="text-primary font-bold">125 Mbps</span>
                       </div>
-                      <Progress value={65} className="h-1.5 bg-accent/10" />
+                      <Progress value={65} className="h-1.5 bg-slate-100" />
                     </div>
-                    <div className="pt-4 border-t border-white/5">
-                      <div className="flex items-center gap-3 p-3 bg-accent/5 rounded-xl border border-accent/10">
-                        <div className="p-2 bg-accent/20 rounded-lg">
-                          <Zap className="w-4 h-4 text-accent" />
+                    <div className="pt-4 border-t border-slate-50">
+                      <div className="flex items-center gap-3 p-3 bg-blue-50/50 rounded-xl border border-blue-100/50">
+                        <div className="p-2 bg-white rounded-lg shadow-sm">
+                          <Zap className="w-4 h-4 text-primary" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold truncate">VietQR Webhook: Hoạt động</p>
+                          <p className="text-xs font-bold truncate text-slate-800">VietQR Webhook: Hoạt động</p>
                           <p className="text-[10px] text-muted-foreground truncate">Lắng nghe thông báo thanh toán thời gian thực</p>
                         </div>
-                        <ArrowUpRight className="flex-shrink-0 w-4 h-4 text-accent" />
+                        <ArrowUpRight className="flex-shrink-0 w-4 h-4 text-primary/40" />
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Quick Info */}
-                <Card className="bg-card/40 border-white/5">
+                <Card className="bg-white border-slate-100 shadow-sm">
                   <CardHeader>
-                    <CardTitle className="text-lg">Thông tin nhanh</CardTitle>
+                    <CardTitle className="text-lg text-slate-800">Thông tin nhanh</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-1">
-                      <p className="text-xs text-muted-foreground">Phiên bản hệ thống</p>
-                      <p className="text-sm font-bold">WiFiLink v1.5.0</p>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <p className="text-xs text-muted-foreground font-medium">Phiên bản hệ thống</p>
+                      <p className="text-sm font-bold text-slate-800">WiFiLink v1.5.0</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-1">
-                      <p className="text-xs text-muted-foreground">Địa chỉ IP quản trị</p>
-                      <p className="text-sm font-bold">14.232.xxx.xxx</p>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <p className="text-xs text-muted-foreground font-medium">Địa chỉ IP quản trị</p>
+                      <p className="text-sm font-bold text-slate-800">14.232.xxx.xxx</p>
                     </div>
-                    <Button variant="outline" className="w-full text-xs h-9" asChild>
+                    <Button variant="outline" className="w-full text-xs h-9 border-slate-200 text-slate-600 hover:bg-slate-50" asChild>
                       <Link href="/">Quay lại Trang chủ</Link>
                     </Button>
                   </CardContent>
@@ -306,6 +308,7 @@ export default function AdminDashboard() {
           {activeTab === 'users' && <UserManagement />}
           {activeTab === 'payments' && <TransactionHistory />}
           {activeTab === 'mikrotik' && <MikroTikConfig />}
+          {activeTab === 'profiles' && <HotspotProfiles />}
           {activeTab === 'assistant' && <RouterAssistant />}
           {activeTab === 'plans' && <PlanManagement />}
           {activeTab === 'settings' && <SystemSettings />}
