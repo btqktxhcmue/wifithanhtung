@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -30,7 +29,7 @@ import {
   AlertCircle,
   Sparkles,
   Zap,
-  XCircle
+  XCircle as LucideXCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -66,6 +65,7 @@ interface RouterHealth {
   onLoginOk: boolean;
   systemScriptOk: boolean;
   schedulerOk: boolean;
+  onlineCount: number;
 }
 
 const ON_LOGIN_SCRIPT = `:local u $user;
@@ -195,7 +195,8 @@ export default function AdminDashboard() {
           isLoading: true,
           onLoginOk: true,
           systemScriptOk: true,
-          schedulerOk: true
+          schedulerOk: true,
+          onlineCount: 0
         };
       });
       setRoutersHealth(initialHealth);
@@ -208,6 +209,7 @@ export default function AdminDashboard() {
 
     const fetchAllHealth = async () => {
       const updatedHealth = { ...routersHealth };
+      let totalOnlineAcrossRouters = 0;
 
       const promises = routers.map(async (r) => {
         try {
@@ -219,11 +221,13 @@ export default function AdminDashboard() {
           });
 
           if (result.success) {
-            const { identity, resource, interfaces, profiles, scripts, schedulers } = result;
+            const { identity, resource, interfaces, profiles, scripts, schedulers, activeOnlineCount } = result;
             const cpuLoad = resource['cpu-load'] || '0';
             const totalRam = parseInt(resource['total-memory'] || '1');
             const freeRam = parseInt(resource['free-memory'] || '0');
             const ramUsage = Math.round(((totalRam - freeRam) / totalRam) * 100);
+
+            totalOnlineAcrossRouters += (activeOnlineCount || 0);
 
             let currentTotalRxBytes = 0;
             let currentTotalTxBytes = 0;
@@ -278,7 +282,8 @@ export default function AdminDashboard() {
               isLoading: false,
               onLoginOk: !!onLoginOk,
               systemScriptOk: !!systemScriptOk,
-              schedulerOk: !!schedulerOk
+              schedulerOk: !!schedulerOk,
+              onlineCount: activeOnlineCount || 0
             };
           } else {
             updatedHealth[r.id] = { ...updatedHealth[r.id], status: 'offline', isLoading: false };
@@ -290,6 +295,7 @@ export default function AdminDashboard() {
 
       await Promise.all(promises);
       setRoutersHealth(updatedHealth);
+      setStats(prev => ({ ...prev, activeUsers: totalOnlineAcrossRouters }));
     };
 
     fetchAllHealth();
@@ -305,8 +311,7 @@ export default function AdminDashboard() {
       const all = snapshot.docs.map(d => d.data());
       setStats(prev => ({
         ...prev,
-        totalUsers: all.length,
-        activeUsers: all.filter(u => u.status === 'active').length
+        totalUsers: all.length
       }));
     });
 
@@ -506,15 +511,15 @@ export default function AdminDashboard() {
                   { label: 'Doanh Thu Tháng', value: `${stats.monthlyRevenue.toLocaleString()}đ`, change: 'Tháng này', icon: CalendarDays, color: 'text-emerald-500', bg: 'bg-emerald-50' },
                   { label: 'Doanh Thu Năm', value: `${stats.yearlyRevenue.toLocaleString()}đ`, change: 'Năm nay', icon: TrendingUp, color: 'text-amber-500', bg: 'bg-amber-50' },
                   { label: 'Tổng Doanh Thu', value: `${stats.totalRevenue.toLocaleString()}đ`, change: 'Tất cả thời gian', icon: CreditCard, color: 'text-indigo-500', bg: 'bg-indigo-50' },
-                  { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Trên tổng ${stats.totalUsers}`, icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
+                  { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Live từ MikroTik`, icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
                 ].map((stat, idx) => (
                   <Card key={idx} className="bg-white border-slate-100 shadow-sm">
-                    <CardContent className="p-4 lg:p-6">
+                    <CardContent className="p-4 lg:p-6 text-center lg:text-left">
                       <div className="flex justify-between items-start mb-4">
-                        <div className={`p-2 rounded-lg ${stat.bg} ${stat.color}`}>
+                        <div className={`mx-auto lg:mx-0 p-2 rounded-lg ${stat.bg} ${stat.color}`}>
                           <stat.icon className="w-5 h-5" />
                         </div>
-                        <Badge variant="outline" className="text-[9px] lg:text-[10px] border-slate-100 bg-slate-50/50 text-slate-500">{stat.change}</Badge>
+                        <Badge variant="outline" className="hidden lg:flex text-[10px] border-slate-100 bg-slate-50/50 text-slate-500">{stat.change}</Badge>
                       </div>
                       <p className="text-xs lg:text-sm text-muted-foreground">{stat.label}</p>
                       <h3 className="text-xl lg:text-2xl font-bold mt-1 font-headline text-slate-800">{stat.value}</h3>
@@ -551,9 +556,14 @@ export default function AdminDashboard() {
                                     <Server className="w-4 h-4 text-primary" />
                                     <span className="font-bold text-slate-800 text-sm sm:text-base">Router: <span className="text-primary">{h.name}</span></span>
                                   </div>
-                                  <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
-                                    {h.status === 'online' ? 'Trực tuyến' : 'Ngoại tuyến'}
-                                  </Badge>
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="bg-blue-50 text-primary border-blue-100">
+                                      {h.onlineCount} Online
+                                    </Badge>
+                                    <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
+                                      {h.status === 'online' ? 'Trực tuyến' : 'Ngoại tuyến'}
+                                    </Badge>
+                                  </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -616,9 +626,9 @@ export default function AdminDashboard() {
                               <div key={issue.id} className="text-[11px] p-2 bg-white rounded border border-amber-100 shadow-sm">
                                 <p className="font-bold text-amber-700 border-b border-amber-50 mb-1">{issue.name}:</p>
                                 <ul className="space-y-0.5">
-                                  {!issue.onLoginOk && <li className="flex items-center gap-1.5 text-red-500"><XCircle className="w-3 h-3" /> Thiếu/Sai On-login Script</li>}
-                                  {!issue.systemScriptOk && <li className="flex items-center gap-1.5 text-red-500"><XCircle className="w-3 h-3" /> Thiếu/Sai Script KiemTraHetHan</li>}
-                                  {!issue.schedulerOk && <li className="flex items-center gap-1.5 text-red-500"><XCircle className="w-3 h-3" /> Thiếu/Sai Lịch Quét 23:59:59</li>}
+                                  {!issue.onLoginOk && <li className="flex items-center gap-1.5 text-red-500"><LucideXCircle className="w-3 h-3" /> Thiếu/Sai On-login Script</li>}
+                                  {!issue.systemScriptOk && <li className="flex items-center gap-1.5 text-red-500"><LucideXCircle className="w-3 h-3" /> Thiếu/Sai Script KiemTraHetHan</li>}
+                                  {!issue.schedulerOk && <li className="flex items-center gap-1.5 text-red-500"><LucideXCircle className="w-3 h-3" /> Thiếu/Sai Lịch Quét 23:59:59</li>}
                                 </ul>
                               </div>
                             ))

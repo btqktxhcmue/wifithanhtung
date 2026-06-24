@@ -99,6 +99,20 @@ export async function getMikroTikSystemStats(config: any) {
     });
     const schedulers = schedResponse.ok ? await schedResponse.json() : [];
 
+    // 7. Get Active Hotspot Users
+    const activeHotspotRes = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/active`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const activeHotspot = activeHotspotRes.ok ? await activeHotspotRes.json() : [];
+
+    // 8. Get Active PPP Users
+    const activePPPRes = await fetch(`${protocol}://${host}:${port}/rest/ppp/active`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const activePPP = activePPPRes.ok ? await activePPPRes.json() : [];
+
     return {
       success: true,
       identity: identity,
@@ -106,7 +120,8 @@ export async function getMikroTikSystemStats(config: any) {
       interfaces: interfaces,
       profiles: profiles,
       scripts: scripts,
-      schedulers: schedulers
+      schedulers: schedulers,
+      activeOnlineCount: (Array.isArray(activeHotspot) ? activeHotspot.length : 0) + (Array.isArray(activePPP) ? activePPP.length : 0)
     };
   } catch (error: any) {
     return { success: false, message: error.message };
