@@ -9,45 +9,35 @@ const WEBHOOK_KEY = "16021986";
 
 export async function POST(req: NextRequest) {
   const { db } = initializeFirebase();
+  const searchParams = req.nextUrl.searchParams;
+  
+  // Lấy adminId từ URL để biết log này thuộc về ai
+  let adminId = searchParams.get('adminId');
+  
   let body: any = {};
-  let adminId: string | null = null;
   let rawContent = "";
 
   try {
-    // 1. Đọc dữ liệu thô ngay lập tức
-    try {
-      const clonedReq = req.clone();
-      body = await clonedReq.json();
-      rawContent = JSON.stringify(body);
-    } catch (e) {
-      // Nếu không phải JSON, thử đọc text
-      rawContent = await req.text();
-    }
-
-    // 2. TÌM ADMIN ID ĐỂ GHI LOG (Bắt buộc phải có để hiển thị trong tab Webhook Logs)
-    // Ưu tiên tìm qua prefix trong nội dung tin nhắn (ví dụ: WIFI_username)
-    const smsContent = body.text || body.message || rawContent || "";
-    const sitePrefixMatch = smsContent.match(/^([a-zA-Z0-9]+)_/);
+    // 1. Đọc dữ liệu thô
+    const textContent = await req.text();
+    rawContent = textContent;
     
-    if (sitePrefixMatch) {
-      const sitePrefix = sitePrefixMatch[1];
-      const adminQuery = query(collectionGroup(db, 'settings'), where('siteName', '==', sitePrefix), limit(1));
-      const adminSnap = await getDocs(adminQuery);
-      if (!adminSnap.empty) {
-        adminId = adminSnap.docs[0].ref.path.split('/')[1];
-      }
+    try {
+      body = JSON.parse(textContent);
+    } catch (e) {
+      // Nếu không phải JSON, tạo object giả lập từ text
+      body = { text: textContent };
     }
 
-    // Nếu vẫn không tìm thấy Admin qua prefix, lấy Admin đầu tiên trong hệ thống (Dành cho bản prototype/đơn người dùng)
+    // 2. GHI LOG NGAY LẬP TỨC (Không điều kiện)
+    // Nếu không có adminId trong URL, cố gắng tìm admin đầu tiên để người dùng vẫn thấy log
     if (!adminId) {
-      const firstAdminQuery = query(collection(db, 'admins'), limit(1));
-      const firstAdminSnap = await getDocs(firstAdminQuery);
-      if (!firstAdminSnap.empty) {
-        adminId = firstAdminSnap.docs[0].id;
-      }
+      try {
+        const firstAdminSnap = await getDocs(query(collection(db, 'admins'), limit(1)));
+        if (!firstAdminSnap.empty) adminId = firstAdminSnap.docs[0].id;
+      } catch (e) {}
     }
 
-    // Hàm hỗ trợ ghi log (Chỉ hoạt động nếu tìm được adminId)
     const logEvent = async (msg: string, status: string = 'info') => {
       if (adminId) {
         const logRef = doc(collection(db, 'admins', adminId, 'webhook_logs'));
@@ -56,26 +46,26 @@ export async function POST(req: NextRequest) {
           message: msg,
           status: status,
           createdAt: serverTimestamp()
-        });
+        }).catch(err => console.error("Firestore Log Error:", err));
       }
     };
 
-    // 3. GHI LOG BAN ĐẦU (Để kiểm tra MacroDroid gửi gì)
-    await logEvent(`Nhận yêu cầu Webhook: ${smsContent.substring(0, 100)}...`, 'info');
+    await logEvent(`[WEBHOOK INCOMING] Nhận bản tin từ MacroDroid`, 'info');
 
-    // 4. KIỂM TRA WEBHOOK KEY
+    // 3. KIỂM TRA WEBHOOK KEY
     const incomingKey = (body.webhookKey || body.webhookkey || body.key || "").toString();
     if (incomingKey !== WEBHOOK_KEY) {
-      await logEvent(`Lỗi 401: Sai Webhook Key (${incomingKey}). Vui lòng kiểm tra lại cấu hình MacroDroid.`, 'error');
+      await logEvent(`Lỗi 401: Sai Webhook Key (${incomingKey}). Bạn phải gửi kèm "webhookKey": "${WEBHOOK_KEY}"`, 'error');
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!smsContent) {
-      await logEvent('Lỗi: Nội dung tin nhắn trống hoặc sai định dạng JSON', 'error');
-      return NextResponse.json({ success: false, message: 'Empty content' });
+    const smsContent = body.text || body.message || rawContent || "";
+    if (!smsContent || smsContent.length < 5) {
+      await logEvent('Lỗi: Nội dung tin nhắn quá ngắn hoặc trống', 'error');
+      return NextResponse.json({ success: false, message: 'Content too short' });
     }
 
-    // 5. PHÂN TÍCH NỘI DUNG TIN NHẮN
+    // 4. PHÂN TÍCH NỘI DUNG TIN NHẮN
     const amountMatch = smsContent.match(/(?:\+|Số tiền GD:?\s*\+?)([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
@@ -85,42 +75,38 @@ export async function POST(req: NextRequest) {
     const usernamePart = fullContent.includes('_') ? fullContent.split('_').pop() : fullContent;
 
     if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Phân tích thất bại: Không tìm thấy số tiền hoặc username trong nội dung: "${smsContent}"`, 'error');
+      await logEvent(`Phân tích thất bại: Không tìm thấy số tiền hoặc username. Nội dung: "${smsContent}"`, 'error');
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
-    // 6. TÌM GIAO DỊCH PENDING
-    const txQuery = query(
-      collectionGroup(db, 'transactions'),
-      where('status', '==', 'pending'),
-      where('amount', '==', amountNum.toString())
-    );
-
+    // 5. TÌM GIAO DỊCH PENDING
+    // Vì adminId đã có từ URL, chúng ta tìm trực tiếp trong subcollection của admin đó để nhanh và chính xác
+    const txRef = collection(db, 'admins', adminId!, 'transactions');
+    const txQuery = query(txRef, where('status', '==', 'pending'), where('amount', '==', amountNum.toString()));
     const snapshot = await getDocs(txQuery);
+    
     const targetTxDoc = snapshot.docs.find(d => (d.data().username || "").toLowerCase() === usernamePart.toLowerCase());
 
     if (!targetTxDoc) {
-      await logEvent(`Không tìm thấy giao dịch PENDING nào khớp với User: ${usernamePart} và Số tiền: ${amountNum}`, 'error');
+      await logEvent(`Không tìm thấy GD PENDING khớp với User: ${usernamePart} và Số tiền: ${amountNum}`, 'error');
       return NextResponse.json({ success: false, message: 'Transaction not found' });
     }
 
-    const txRef = targetTxDoc.ref;
+    const targetTxRef = targetTxDoc.ref;
     const txData = targetTxDoc.data();
-    adminId = txRef.path.split('/')[1]; // Cập nhật adminId chính xác từ giao dịch
 
-    // 7. LẤY CẤU HÌNH & KÍCH HOẠT MIKROTIK
-    const routerSnap = await getDoc(doc(db, 'admins', adminId, 'routers', txData.routerId));
-    const planSnap = await getDoc(doc(db, 'admins', adminId, 'plans', txData.planId));
+    // 6. LẤY CẤU HÌNH & KÍCH HOẠT MIKROTIK
+    const routerSnap = await getDoc(doc(db, 'admins', adminId!, 'routers', txData.routerId));
+    const planSnap = await getDoc(doc(db, 'admins', adminId!, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent('Lỗi hệ thống: Không tìm thấy cấu hình Router hoặc Gói cước tương ứng.', 'error');
+      await logEvent('Lỗi: Thiếu cấu hình Router hoặc Gói cước.', 'error');
       return NextResponse.json({ success: false, message: 'Config missing' });
     }
 
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // Tính ngày hết hạn
     const calculateExpiry = (duration: string, monthsStr: string) => {
       const base = new Date();
       const val = parseInt(duration) || 30;
@@ -155,19 +141,19 @@ export async function POST(req: NextRequest) {
 
     if (!mtResult.success) {
       await logEvent(`Lỗi MikroTik: ${mtResult.message}`, 'error');
-      await updateDoc(txRef, { webhookLog: `MikroTik Error: ${mtResult.message}` });
+      await updateDoc(targetTxRef, { webhookLog: `MikroTik Error: ${mtResult.message}` });
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
-    // 8. HOÀN TẤT
-    await updateDoc(txRef, { 
+    // 7. HOÀN TẤT
+    await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Thành công: Đã kích hoạt đến ${expiryStr}`,
+      webhookLog: `Kích hoạt thành công đến ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
-    const userRef = doc(db, 'admins', adminId, 'hotspot_users', userFsId);
+    const userRef = doc(db, 'admins', adminId!, 'hotspot_users', userFsId);
     await setDoc(userRef, {
       username: txData.username, password: txData.password,
       status: 'active', planName: planConfig.name, routerName: routerConfig.name,
@@ -178,16 +164,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, message: `Activated ${txData.username}` });
 
   } catch (error: any) {
-    console.error("Webhook Internal Error:", error);
-    if (adminId) {
-      const errRef = doc(collection(db, 'admins', adminId, 'webhook_logs'));
-      await setDoc(errRef, {
-        rawBody: rawContent,
-        message: `Lỗi hệ thống 500: ${error.message}`,
-        status: 'error',
-        createdAt: serverTimestamp()
-      }).catch(() => {});
-    }
+    console.error("Webhook Error:", error);
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }

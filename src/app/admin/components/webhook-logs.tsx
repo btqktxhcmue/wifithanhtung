@@ -59,7 +59,8 @@ export default function WebhookLogs() {
     });
   };
 
-  const webhookUrl = `${baseUrl}/api/webhook/payment`;
+  // Webhook URL bây giờ bao gồm adminId để hệ thống biết log này của ai
+  const webhookUrl = user ? `${baseUrl}/api/webhook/payment?adminId=${user.uid}` : 'Đang tải...';
 
   const filteredLogs = logs.filter(l => 
     l.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -71,7 +72,7 @@ export default function WebhookLogs() {
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div>
           <h2 className="text-3xl font-bold font-headline">Nhật ký Webhook</h2>
-          <p className="text-muted-foreground">Theo dõi và cấu hình các yêu cầu từ MacroDroid</p>
+          <p className="text-muted-foreground">Theo dõi dữ liệu thô gửi đến từ MacroDroid</p>
         </div>
       </div>
 
@@ -80,12 +81,12 @@ export default function WebhookLogs() {
         <CardHeader className="border-b border-white/10 bg-white/5">
           <div className="flex items-center gap-2">
             <Settings2 className="w-5 h-5 text-primary" />
-            <CardTitle className="text-lg">Thông tin cấu hình MacroDroid</CardTitle>
+            <CardTitle className="text-lg">Cấu hình MacroDroid mới (Quan trọng)</CardTitle>
           </div>
-          <CardDescription className="text-slate-400">Sử dụng thông tin dưới đây để thiết lập trong ứng dụng MacroDroid của bạn</CardDescription>
+          <CardDescription className="text-slate-400">Vui lòng cập nhật URL mới có chứa mã Admin của bạn</CardDescription>
         </CardHeader>
         <CardContent className="p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6">
             <div className="space-y-3">
               <label className="text-xs font-bold uppercase tracking-widest text-slate-500">HTTP Webhook URL (POST)</label>
               <div className="flex items-center gap-2 bg-black/40 p-3 rounded-xl border border-white/10 group">
@@ -94,19 +95,13 @@ export default function WebhookLogs() {
                   <Copy className="w-4 h-4" />
                 </Button>
               </div>
-            </div>
-            <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-500">Webhook Key (Xác thực)</label>
-              <div className="flex items-center gap-2 bg-black/40 p-3 rounded-xl border border-white/10">
-                <code className="text-sm text-emerald-400 font-mono">16021986</code>
-                <Badge variant="outline" className="ml-auto text-[10px] border-white/10 text-slate-400">Cố định</Badge>
-              </div>
+              <p className="text-[10px] text-amber-400 font-bold">** URL này đã được gắn mã định danh cá nhân để đảm bảo hiển thị Log.</p>
             </div>
           </div>
 
           <div className="bg-white/5 rounded-2xl p-4 border border-white/5">
             <h4 className="text-sm font-bold mb-3 flex items-center gap-2">
-              <ExternalLink className="w-4 h-4 text-primary" /> Hướng dẫn thiết lập JSON Body:
+              <ExternalLink className="w-4 h-4 text-primary" /> Mẫu JSON Body cho MacroDroid:
             </h4>
             <div className="bg-black/60 rounded-lg p-4 font-code text-[12px] text-slate-300 leading-relaxed">
               {"{"}<br />
@@ -114,9 +109,6 @@ export default function WebhookLogs() {
               &nbsp;&nbsp;"text": "[[sms_message]]"<br />
               {"}"}
             </div>
-            <p className="mt-4 text-xs text-slate-400 italic">
-              * Thay [[sms_message]] bằng biến chứa nội dung tin nhắn biến động từ ngân hàng của bạn.
-            </p>
           </div>
         </CardContent>
       </Card>
@@ -124,7 +116,7 @@ export default function WebhookLogs() {
       <div className="relative w-full">
         <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
         <Input 
-          placeholder="Tìm theo tin nhắn hoặc dữ liệu thô..." 
+          placeholder="Tìm trong dữ liệu thô..." 
           className="pl-10 bg-white border-slate-200 h-11 shadow-sm" 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -136,7 +128,7 @@ export default function WebhookLogs() {
           <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary" /></div>
         ) : filteredLogs.length === 0 ? (
           <Card className="p-20 text-center text-muted-foreground border-dashed bg-white">
-            Chưa có bản tin Webhook nào được ghi nhận. Hãy đảm bảo MacroDroid đã gửi đúng Webhook URL.
+            Chưa có Log nào. Hãy copy URL phía trên và gửi thử yêu cầu từ MacroDroid.
           </Card>
         ) : (
           filteredLogs.map((log) => (
@@ -158,28 +150,19 @@ export default function WebhookLogs() {
                          <Info className="w-4 h-4 text-blue-500" />}
                       </div>
                       <div>
-                        <p className={`text-sm font-bold ${
-                          log.status === 'success' ? 'text-emerald-700' : 
-                          log.status === 'error' ? 'text-red-700' : 'text-slate-800'
-                        }`}>{log.message}</p>
+                        <p className="text-sm font-bold text-slate-800">{log.message}</p>
                         <p className="text-[10px] text-muted-foreground">
                           {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'dd/MM/yyyy HH:mm:ss', { locale: vi }) : '---'}
                         </p>
                       </div>
                     </div>
-                    <Badge variant="outline" className="text-[10px] font-mono opacity-60">ID: {log.id.slice(-6)}</Badge>
                   </div>
                   
                   <div className="bg-[#0f1115] rounded-lg p-4 font-code text-[11px] text-emerald-400 overflow-x-auto border border-slate-800 shadow-inner">
-                    <div className="flex gap-3">
-                      <Terminal className="w-4 h-4 text-slate-600 flex-shrink-0 mt-0.5" />
-                      <div className="flex flex-col gap-1 w-full">
-                        <span className="text-slate-500 opacity-50 mb-1">Incoming Request Body:</span>
-                        <pre className="leading-relaxed whitespace-pre-wrap">
-                          {log.rawBody || 'No data received.'}
-                        </pre>
-                      </div>
-                    </div>
+                    <span className="text-slate-500 block mb-2">Dữ liệu thô nhận được (Raw Body):</span>
+                    <pre className="leading-relaxed whitespace-pre-wrap">
+                      {log.rawBody || 'Không có dữ liệu.'}
+                    </pre>
                   </div>
                 </div>
               </div>
