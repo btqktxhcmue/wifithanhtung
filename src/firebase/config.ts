@@ -12,10 +12,20 @@ const firebaseConfig = {
   appId: "1:716960816765:web:2bb4705e0d25d218f55b14"
 };
 
+let app: FirebaseApp;
+let auth: Auth;
+let db: Firestore;
+
 function initializeFirebase(): { app: FirebaseApp; auth: Auth; db: Firestore } {
-  const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-  const auth = getAuth(app);
-  const db = getFirestore(app);
+  if (getApps().length === 0) {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+  } else {
+    app = getApps()[0];
+    auth = getAuth(app);
+    db = getFirestore(app);
+  }
   return { app, auth, db };
 }
 

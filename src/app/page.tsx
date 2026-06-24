@@ -33,12 +33,10 @@ export default function LandingPage() {
     async function fetchData() {
       if (!db) return;
       try {
-        // Fetch Plans
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
         setPlans(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
 
-        // Fetch System Settings
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
         const systemSnapshot = await getDocs(systemQuery);
         const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
@@ -96,7 +94,6 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
-      {/* Header */}
       <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -121,13 +118,12 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-20">
-        {/* Hero Section */}
         <section className="relative py-20 lg:py-28 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="relative group flex flex-col items-center">
+              <div className="relative group flex flex-col items-center h-full">
                 <div className="absolute -inset-2 bg-gradient-to-r from-primary/40 to-indigo-500/40 rounded-[2.5rem] blur-2xl opacity-60" />
-                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full min-h-[400px]">
+                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider mb-6">
                     <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
                   </div>
@@ -135,20 +131,19 @@ export default function LandingPage() {
                     Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
                     Chỉ Với Một Lần Quét
                   </h1>
-                  <p className="text-lg text-slate-500 leading-relaxed max-w-lg mb-8">
+                  <p className="text-lg text-slate-500 leading-relaxed max-w-lg">
                     Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
                   </p>
                 </Card>
               </div>
 
-              <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-[400px]">
+              <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-full min-h-[450px]">
                 <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" data-ai-hint={heroImage.imageHint} />
               </div>
             </div>
           </div>
         </section>
 
-        {/* Plans Section */}
         <section id="plans" className="py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-4 mb-16">
@@ -195,35 +190,34 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Renewal Section */}
         <section id="renewal" className="py-24 bg-slate-50 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="relative group flex flex-col items-center">
+              <div className="relative group flex flex-col items-center h-full">
                 <div className="absolute -inset-2 bg-gradient-to-r from-indigo-500/30 to-primary/30 rounded-[2.5rem] blur-2xl opacity-60" />
-                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full min-h-[400px]">
+                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
                   <h2 className="text-3xl lg:text-5xl font-bold text-slate-900 font-headline mb-6">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
                   <p className="text-lg text-slate-500 leading-relaxed max-w-md mb-8">
-                    Kiểm tra thời gian sử dụng và gia hạn tài khoản chỉ với vài thao tác. Thời gian sẽ được hệ thống tự động cộng dồn.
+                    Kiểm tra thời gian sử dụng và gia hạn tài khoản chỉ với vài thao tác. Hệ thống tự động cộng dồn thời gian cho bạn.
                   </p>
-                  <div className="flex gap-12 justify-center pt-4">
-                    <div className="text-center"><p className="text-3xl font-bold">10k+</p><p className="text-xs text-slate-400 font-bold uppercase">Users</p></div>
-                    <div className="text-center"><p className="text-3xl font-bold">24/7</p><p className="text-xs text-slate-400 font-bold uppercase">Uptime</p></div>
+                  <div className="grid grid-cols-2 gap-12 pt-4">
+                    <div className="text-center"><p className="text-3xl font-bold text-primary">10k+</p><p className="text-xs text-slate-400 font-bold uppercase">Users</p></div>
+                    <div className="text-center"><p className="text-3xl font-bold text-primary">24/7</p><p className="text-xs text-slate-400 font-bold uppercase">Uptime</p></div>
                   </div>
                 </Card>
               </div>
 
-              <Card className="rounded-[2.5rem] bg-white p-8 shadow-2xl h-[400px] flex flex-col justify-center">
+              <Card className="relative rounded-[2.5rem] bg-white p-8 shadow-2xl h-full flex flex-col justify-center">
                 <div className="bg-primary/5 p-8 rounded-[2rem] text-center mb-8 border border-primary/10">
                   <LogIn className="w-8 h-8 text-primary mx-auto mb-3" />
                   <h3 className="text-xl font-bold">Tra Cứu & Gia Hạn</h3>
                 </div>
                 <form onSubmit={handleRenewalLogin} className="space-y-6">
                   <div className="space-y-2">
-                    <Input placeholder="Username" className="h-12 rounded-xl" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} required />
+                    <Input placeholder="Tên đăng nhập" className="h-12 rounded-xl" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Input type="password" placeholder="Password" className="h-12 rounded-xl" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
+                    <Input type="password" placeholder="Mật khẩu" className="h-12 rounded-xl" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                   </div>
                   <Button type="submit" className="w-full h-12 rounded-xl font-bold" disabled={isLoggingIn}>
                     {isLoggingIn ? <Loader2 className="animate-spin" /> : "Vào Trang Gia Hạn"}

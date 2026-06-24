@@ -55,9 +55,7 @@ export default function AdminLoginPage() {
     
     setIsLoggingIn(true);
     try {
-      // Thiết lập chế độ lưu tài khoản (Persistence)
       await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
-      
       await signInWithEmailAndPassword(auth, email, password);
       toast({
         title: "Đăng nhập thành công",
