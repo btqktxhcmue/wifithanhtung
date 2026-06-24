@@ -11,35 +11,29 @@ import {
   Activity, 
   MessageSquareCode, 
   LogOut, 
-  Bell, 
-  Search,
+  Menu,
   TrendingUp,
   Cpu,
   Package,
-  Menu,
   Layers,
   UserCheck,
   CalendarDays,
   HardDrive,
-  Download,
-  Upload,
   RefreshCw,
   Server,
-  Code,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
   Zap,
-  XCircle as XCircleIcon
+  CheckCircle2,
+  XCircle as XCircleIcon,
+  Sparkles,
+  ChevronRight,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import Link from 'next/link';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
 import RouterAssistant from '@/app/admin/components/router-assistant';
 import PlanManagement from '@/app/admin/components/plan-management';
@@ -123,7 +117,8 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
                 remove $i
             }
         }
-    }`;
+    }
+}`;
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -456,6 +451,20 @@ export default function AdminDashboard() {
                                     <Progress value={parseInt(h.ram)} className="h-1.5" />
                                   </div>
                                 </div>
+                                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                                  <div className="flex flex-col items-center gap-1">
+                                    <span className="text-[9px] uppercase font-bold text-muted-foreground">On-login</span>
+                                    {h.onLoginOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                                  </div>
+                                  <div className="flex flex-col items-center gap-1">
+                                    <span className="text-[9px] uppercase font-bold text-muted-foreground">Exp-Script</span>
+                                    {h.systemScriptOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                                  </div>
+                                  <div className="flex flex-col items-center gap-1">
+                                    <span className="text-[9px] uppercase font-bold text-muted-foreground">Scheduler</span>
+                                    {h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                                  </div>
+                                </div>
                               </div>
                             );
                           })
@@ -476,6 +485,7 @@ export default function AdminDashboard() {
                       <Button className="w-full h-11 gap-2" onClick={handleUpdateScripts} disabled={isUpdatingScript || routers.length === 0}>
                         {isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} Cài đặt & Đồng bộ
                       </Button>
+                      <p className="text-[10px] text-muted-foreground italic">Nhấn để cài đặt hệ thống tự động gán ngày hết hạn khi đăng nhập.</p>
                     </div>
                   </CardContent>
                 </Card>

@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2, Loader2, LogIn, User, Lock, Activity, UserCheck, Clock } from 'lucide-react';
+import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -15,17 +15,13 @@ import { useFirestore } from '@/firebase';
 import { collectionGroup, getDocs, query, limit, where, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { formatDistanceToNow } from 'date-fns';
-import { vi } from 'date-fns/locale';
 
 export default function LandingPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { db } = useFirestore();
   const [plans, setPlans] = useState<any[]>([]);
-  const [recentUsers, setRecentUsers] = useState<any[]>([]);
   const [isLoadingPlans, setIsLoadingPlans] = useState(true);
-  const [isLoadingRecent, setIsLoadingRecent] = useState(true);
   const [siteName, setSiteName] = useState('Hotspot Manager');
 
   // Login for Renewal state
@@ -40,26 +36,7 @@ export default function LandingPage() {
         // Fetch Plans
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
-        const planList = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        setPlans(planList);
-
-        // Fetch Recent Users
-        try {
-          const recentQuery = query(collectionGroup(db, 'hotspot_users'), orderBy('createdAt', 'desc'), limit(10));
-          const recentSnapshot = await getDocs(recentQuery);
-          setRecentUsers(recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        } catch (e) {
-          const fallbackQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
-          const fallbackSnapshot = await getDocs(fallbackQuery);
-          const sorted = fallbackSnapshot.docs
-            .map(doc => ({ id: doc.id, ...doc.data() }))
-            .sort((a: any, b: any) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
-            .slice(0, 10);
-          setRecentUsers(sorted);
-        }
+        setPlans(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
 
         // Fetch System Settings
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
@@ -68,11 +45,10 @@ export default function LandingPage() {
         if (systemDoc) {
           setSiteName(systemDoc.data().siteName || 'Hotspot Manager');
         }
-      } catch (error: any) {
-        console.error("Error fetching landing page data:", error);
+      } catch (error) {
+        console.error("Error fetching data:", error);
       } finally {
         setIsLoadingPlans(false);
-        setIsLoadingRecent(false);
       }
     }
     fetchData();
@@ -101,12 +77,11 @@ export default function LandingPage() {
       } else {
         const pathParts = snapshot.docs[0].ref.path.split('/');
         const adminId = pathParts[1];
-        
         toast({ title: "Thành công", description: "Đang chuyển đến trang cá nhân..." });
         router.push(`/plans/renew?username=${loginUsername}&adminId=${adminId}&userId=${snapshot.docs[0].id}`);
       }
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Lỗi", description: "Vui lòng kiểm tra lại thông tin đăng nhập." });
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể xác thực tài khoản." });
     } finally {
       setIsLoggingIn(false);
     }
@@ -133,7 +108,6 @@ export default function LandingPage() {
           <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold">
             <Link href="#plans" className="text-slate-500 hover:text-primary transition-all">Gói Cước</Link>
             <Link href="#renewal" className="text-slate-500 hover:text-primary transition-all">Gia Hạn</Link>
-            <Link href="#recent" className="text-slate-500 hover:text-primary transition-all">Hoạt Động</Link>
           </nav>
           <div className="flex items-center gap-4">
             <Button variant="ghost" asChild className="font-semibold text-slate-500">
@@ -148,35 +122,27 @@ export default function LandingPage() {
 
       <main className="flex-grow pt-20">
         {/* Hero Section */}
-        <section className="relative py-20 lg:py-28">
+        <section className="relative py-20 lg:py-28 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch">
-              <div className="relative group flex items-center justify-center">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 to-indigo-400/30 rounded-[2.5rem] blur-2xl opacity-70" />
-                <Card className="relative bg-white/90 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center w-full h-full text-center space-y-8">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div className="relative group flex flex-col items-center">
+                <div className="absolute -inset-2 bg-gradient-to-r from-primary/40 to-indigo-500/40 rounded-[2.5rem] blur-2xl opacity-60" />
+                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full min-h-[400px]">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider mb-6">
                     <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
                   </div>
-                  <div className="space-y-6">
-                    <h1 className="text-4xl lg:text-5xl font-black text-slate-900 leading-tight font-headline">
-                      Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
-                      Chỉ Với Một Lần Quét
-                    </h1>
-                    <p className="text-lg text-slate-500 leading-relaxed max-w-lg">
-                      Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
-                    </p>
-                  </div>
+                  <h1 className="text-4xl lg:text-5xl font-black text-slate-900 leading-tight font-headline mb-6">
+                    Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
+                    Chỉ Với Một Lần Quét
+                  </h1>
+                  <p className="text-lg text-slate-500 leading-relaxed max-w-lg mb-8">
+                    Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
+                  </p>
                 </Card>
               </div>
 
-              <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white bg-white min-h-[400px]">
-                <Image 
-                  src={heroImage.imageUrl} 
-                  alt={heroImage.description} 
-                  fill
-                  className="object-cover"
-                  data-ai-hint={heroImage.imageHint}
-                />
+              <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-[400px]">
+                <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" data-ai-hint={heroImage.imageHint} />
               </div>
             </div>
           </div>
@@ -187,7 +153,7 @@ export default function LandingPage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-4 mb-16">
               <h2 className="text-3xl lg:text-4xl font-bold text-slate-900 font-headline">Gói Cước Truy Cập</h2>
-              <p className="text-slate-500 max-w-2xl mx-auto">Lựa chọn gói cước phù hợp. Thanh toán và nhận tài khoản ngay lập tức.</p>
+              <p className="text-slate-500 max-w-2xl mx-auto">Thanh toán tự động qua VietQR - Nhận tài khoản sau 30 giây.</p>
             </div>
 
             {isLoadingPlans ? (
@@ -197,13 +163,11 @@ export default function LandingPage() {
                 {plans.map((plan) => (
                   <Card key={plan.id} className={`flex flex-col border-slate-100 bg-white hover:shadow-2xl transition-all duration-500 rounded-[2rem] overflow-hidden ${plan.popular ? 'ring-2 ring-primary ring-offset-4' : 'shadow-sm'}`}>
                     {plan.popular && (
-                      <div className="absolute top-4 right-4 z-10">
-                        <Badge className="bg-primary text-white font-bold px-3 py-1">PHỔ BIẾN</Badge>
-                      </div>
+                      <div className="absolute top-4 right-4 z-10"><Badge className="bg-primary text-white font-bold">HOT</Badge></div>
                     )}
                     <CardHeader className="pt-10 pb-6 text-center">
                       <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
-                      <CardDescription>{plan.description || "Internet tốc độ cao."}</CardDescription>
+                      <CardDescription>{plan.description || "Internet ổn định."}</CardDescription>
                     </CardHeader>
                     <CardContent className="flex-grow space-y-6 px-8 text-center">
                       <div className="flex items-baseline justify-center gap-1">
@@ -232,15 +196,15 @@ export default function LandingPage() {
         </section>
 
         {/* Renewal Section */}
-        <section id="renewal" className="py-24 bg-slate-50">
+        <section id="renewal" className="py-24 bg-slate-50 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch">
-              <div className="relative group flex items-center justify-center">
-                <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400/30 to-primary/30 rounded-[2.5rem] blur-2xl opacity-70" />
-                <Card className="relative bg-white/90 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center w-full h-full text-center space-y-8">
-                  <h2 className="text-3xl lg:text-5xl font-bold text-slate-900 font-headline">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
-                  <p className="text-lg text-slate-500 leading-relaxed max-w-md">
-                    Bạn đã có tài khoản Wi-Fi? Hãy đăng nhập để kiểm tra thời gian sử dụng và mua thêm gói cước gia hạn. Hệ thống tự động cộng dồn thời gian cho bạn.
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div className="relative group flex flex-col items-center">
+                <div className="absolute -inset-2 bg-gradient-to-r from-indigo-500/30 to-primary/30 rounded-[2.5rem] blur-2xl opacity-60" />
+                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full min-h-[400px]">
+                  <h2 className="text-3xl lg:text-5xl font-bold text-slate-900 font-headline mb-6">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
+                  <p className="text-lg text-slate-500 leading-relaxed max-w-md mb-8">
+                    Kiểm tra thời gian sử dụng và gia hạn tài khoản chỉ với vài thao tác. Thời gian sẽ được hệ thống tự động cộng dồn.
                   </p>
                   <div className="flex gap-12 justify-center pt-4">
                     <div className="text-center"><p className="text-3xl font-bold">10k+</p><p className="text-xs text-slate-400 font-bold uppercase">Users</p></div>
@@ -249,18 +213,16 @@ export default function LandingPage() {
                 </Card>
               </div>
 
-              <Card className="rounded-[2.5rem] bg-white p-8 shadow-2xl flex flex-col justify-center">
-                <div className="bg-primary p-8 rounded-[2rem] text-center mb-8">
-                  <LogIn className="w-8 h-8 text-white mx-auto mb-3" />
-                  <h3 className="text-xl font-bold text-white">Tra Cứu & Gia Hạn</h3>
+              <Card className="rounded-[2.5rem] bg-white p-8 shadow-2xl h-[400px] flex flex-col justify-center">
+                <div className="bg-primary/5 p-8 rounded-[2rem] text-center mb-8 border border-primary/10">
+                  <LogIn className="w-8 h-8 text-primary mx-auto mb-3" />
+                  <h3 className="text-xl font-bold">Tra Cứu & Gia Hạn</h3>
                 </div>
                 <form onSubmit={handleRenewalLogin} className="space-y-6">
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase text-slate-400">Tên tài khoản</Label>
                     <Input placeholder="Username" className="h-12 rounded-xl" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase text-slate-400">Mật khẩu</Label>
                     <Input type="password" placeholder="Password" className="h-12 rounded-xl" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                   </div>
                   <Button type="submit" className="w-full h-12 rounded-xl font-bold" disabled={isLoggingIn}>
@@ -274,7 +236,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="bg-slate-900 text-white py-12 text-center">
-        <p>© {new Date().getFullYear()} {siteName}. Powered by MikroTik.</p>
+        <p>© {new Date().getFullYear()} {siteName}. WiFiLink Pro Solution.</p>
       </footer>
     </div>
   );
