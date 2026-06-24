@@ -78,11 +78,19 @@ export async function getMikroTikSystemStats(config: any) {
     });
     const interfaces = intResponse.ok ? await intResponse.json() : [];
 
+    // 4. Get Profiles (for Script Checking)
+    const profResponse = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const profiles = profResponse.ok ? await profResponse.json() : [];
+
     return {
       success: true,
       identity: identity,
-      resource: resources[0] || resources || {}, // ROS v7 might return object directly or array
-      interfaces: interfaces
+      resource: resources[0] || resources || {},
+      interfaces: interfaces,
+      profiles: profiles
     };
   } catch (error: any) {
     return { success: false, message: error.message };
@@ -121,11 +129,42 @@ export async function getMikroTikProfiles(config: any) {
   }
 }
 
+export async function applyMikroTikOnLoginScript(config: any, scriptContent: string) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+
+  try {
+    const profResponse = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    if (!profResponse.ok) return { success: false, message: "Không thể lấy danh sách profile" };
+    const profiles = await profResponse.json();
+
+    const results = await Promise.all(profiles.map(async (p: any) => {
+      const updateUrl = `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${p['.id']}`;
+      return fetch(updateUrl, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': authHeader,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 'on-login': scriptContent }),
+      });
+    }));
+
+    const allOk = results.every(r => r.ok);
+    return { success: allOk };
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
 export async function upsertMikroTikProfile(config: any, profileData: any, isEdit = false) {
   const { host, port, username, password } = config;
   const protocol = port === '443' ? 'https' : 'http';
   
-  // REST API v7: PUT for create, PATCH for update
   const url = isEdit 
     ? `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${profileData['.id']}`
     : `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`;
@@ -230,7 +269,7 @@ export async function createMikroTikUser(config: any) {
         name: hotspotUser,
         password: hotspotPass,
         profile: profile,
-        comment: comment || 'Created by WiFiLink Manager'
+        comment: comment || 'Created by Manager'
       }),
       cache: 'no-store',
     });

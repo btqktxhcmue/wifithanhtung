@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -13,14 +12,10 @@ import {
   LogOut, 
   Bell, 
   Search,
-  Plus,
-  ArrowUpRight,
   TrendingUp,
   Cpu,
-  Zap,
   Package,
   Menu,
-  X,
   Layers,
   UserCheck,
   CalendarDays,
@@ -28,7 +23,11 @@ import {
   Download,
   Upload,
   RefreshCw,
-  Server
+  Server,
+  Code,
+  CheckCircle2,
+  AlertCircle,
+  Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,7 +48,8 @@ import MikroTikUsers from '@/app/admin/components/mikrotik-users';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
-import { getMikroTikSystemStats } from '@/actions/mikrotik';
+import { getMikroTikSystemStats, applyMikroTikOnLoginScript } from '@/actions/mikrotik';
+import { useToast } from '@/hooks/use-toast';
 
 interface RouterHealth {
   id: string;
@@ -60,18 +60,38 @@ interface RouterHealth {
   tx: string;
   status: 'online' | 'offline';
   isLoading: boolean;
+  scriptsOk: boolean;
 }
+
+const ON_LOGIN_SCRIPT = `:local u $user;
+:local id [/ip hotspot user find where name=$u];
+:local c [/ip hotspot user get $id comment];
+:if ($c = "") do={
+/system scheduler add name=("exp-" . $u) interval=30d start-date=[/system clock get date] start-time=[/system clock get time];
+:local exp [/system scheduler get [find name=("exp-" . $u)] next-run];
+/ip hotspot user set $id comment=[:pick $exp 0 10];
+/system scheduler remove [find name=("exp-" . $u)];
+}
+
+# --- ĐOẠN NỐI THÊM ĐỂ XUẤT RA FILE CHO TRANG HTML ĐỌC ---
+:local finalComment [/ip hotspot user get $id comment];
+:if ($finalComment != "") do={
+    /file print file=("hotspot/ngayhethan/comment-" . $u);
+    :delay 2s;
+    /file set ("hotspot/ngayhethan/comment-" . $u . ".txt") contents=$finalComment;
+}`;
 
 export default function AdminDashboard() {
   const router = useRouter();
+  const { toast } = useToast();
   const { auth } = useAuth();
   const { db } = useFirestore();
   const { user, loading } = useUser();
   const [activeTab, setActiveTab] = useState('overview');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [siteName, setSiteName] = useState('Hotspot Admin');
+  const [isUpdatingScript, setIsUpdatingScript] = useState(false);
   
-  // Real-time stats
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeUsers: 0,
@@ -81,11 +101,8 @@ export default function AdminDashboard() {
     pendingTx: 0
   });
 
-  // Multi-Router Health Stats
   const [routers, setRouters] = useState<any[]>([]);
   const [routersHealth, setRoutersHealth] = useState<Record<string, RouterHealth>>({});
-
-  // For calculating current throughput (Mbps) per router
   const prevTrafficMapRef = useRef<Record<string, { rx: number; tx: number; time: number }>>({});
 
   useEffect(() => {
@@ -94,11 +111,9 @@ export default function AdminDashboard() {
     }
   }, [user, loading, router]);
 
-  // Fetch routers and site name from Firestore
   useEffect(() => {
     if (!db || !user) return;
     
-    // Fetch Site Name
     const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
     getDoc(systemRef).then(snap => {
       if (snap.exists()) {
@@ -106,13 +121,11 @@ export default function AdminDashboard() {
       }
     });
 
-    // Fetch Routers
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const unsubscribe = onSnapshot(routersRef, (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setRouters(docs);
       
-      // Initialize health state for new routers
       const initialHealth: Record<string, RouterHealth> = {};
       docs.forEach(r => {
         initialHealth[r.id] = routersHealth[r.id] || {
@@ -123,7 +136,8 @@ export default function AdminDashboard() {
           rx: '0 Mbps',
           tx: '0 Mbps',
           status: 'online',
-          isLoading: true
+          isLoading: true,
+          scriptsOk: true
         };
       });
       setRoutersHealth(initialHealth);
@@ -131,7 +145,6 @@ export default function AdminDashboard() {
     return () => unsubscribe();
   }, [db, user]);
 
-  // Polling All Routers Stats every 3 seconds
   useEffect(() => {
     if (routers.length === 0 || activeTab !== 'overview') return;
 
@@ -148,7 +161,7 @@ export default function AdminDashboard() {
           });
 
           if (result.success) {
-            const { identity, resource, interfaces } = result;
+            const { identity, resource, interfaces, profiles } = result;
             const cpuLoad = resource['cpu-load'] || '0';
             const totalRam = parseInt(resource['total-memory'] || '1');
             const freeRam = parseInt(resource['free-memory'] || '0');
@@ -179,6 +192,12 @@ export default function AdminDashboard() {
               time: now 
             };
 
+            const scriptsOk = profiles.length > 0 && profiles.every((p: any) => {
+              const profileScript = (p['on-login'] || '').replace(/\r\n/g, '\n').trim();
+              const targetScript = ON_LOGIN_SCRIPT.replace(/\r\n/g, '\n').trim();
+              return profileScript === targetScript;
+            });
+
             updatedHealth[r.id] = {
               id: r.id,
               name: identity?.name || r.name,
@@ -187,7 +206,8 @@ export default function AdminDashboard() {
               rx: rxRateMbps.toFixed(2) + ' Mbps',
               tx: txRateMbps.toFixed(2) + ' Mbps',
               status: 'online',
-              isLoading: false
+              isLoading: false,
+              scriptsOk: scriptsOk
             };
           } else {
             updatedHealth[r.id] = { ...updatedHealth[r.id], status: 'offline', isLoading: false };
@@ -202,7 +222,7 @@ export default function AdminDashboard() {
     };
 
     fetchAllHealth();
-    const interval = setInterval(fetchAllHealth, 3000);
+    const interval = setInterval(fetchAllHealth, 5000);
     return () => clearInterval(interval);
   }, [routers, activeTab]);
 
@@ -235,13 +255,10 @@ export default function AdminDashboard() {
       });
 
       const successTx = all.filter(t => t.status === 'success');
-      
       const totalRevenue = successTx.reduce((acc, curr) => acc + curr.amount, 0);
-      
       const monthlyRevenue = successTx
         .filter(t => t.createdAtDate.getMonth() === currentMonth && t.createdAtDate.getFullYear() === currentYear)
         .reduce((acc, curr) => acc + curr.amount, 0);
-        
       const yearlyRevenue = successTx
         .filter(t => t.createdAtDate.getFullYear() === currentYear)
         .reduce((acc, curr) => acc + curr.amount, 0);
@@ -261,6 +278,28 @@ export default function AdminDashboard() {
     };
   }, [db, user]);
 
+  const handleUpdateScripts = async () => {
+    if (routers.length === 0) return;
+    setIsUpdatingScript(true);
+    let successCount = 0;
+
+    for (const r of routers) {
+      const result = await applyMikroTikOnLoginScript({
+        host: r.host,
+        port: r.port,
+        username: r.username,
+        password: r.password
+      }, ON_LOGIN_SCRIPT);
+      if (result.success) successCount++;
+    }
+
+    toast({
+      title: "Cập nhật Script",
+      description: `Đã cập nhật script cho ${successCount}/${routers.length} thiết bị.`
+    });
+    setIsUpdatingScript(false);
+  };
+
   const handleLogout = async () => {
     if (!auth) return;
     await signOut(auth);
@@ -279,13 +318,7 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
   ];
 
-  if (loading || !user) {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-white">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  const allScriptsOk = Object.values(routersHealth).every(h => h.scriptsOk);
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-white">
@@ -328,17 +361,13 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
-      {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 border-r border-slate-100 bg-white flex-col">
         <SidebarContent />
       </aside>
 
-      {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden">
-        {/* Topbar */}
         <header className="h-16 border-b border-slate-100 flex items-center justify-between px-4 lg:px-8 bg-white/80 backdrop-blur-sm">
           <div className="flex items-center gap-4">
-            {/* Mobile Menu Trigger */}
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="lg:hidden text-slate-600">
@@ -381,18 +410,16 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-4 lg:p-8 custom-scrollbar">
           {activeTab === 'overview' && (
             <div className="space-y-6 lg:space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="flex justify-center sm:justify-between items-center sm:items-end">
-                <div className="text-center sm:text-left">
+                <div className="text-center w-full sm:w-auto">
                   <h2 className="text-2xl lg:text-3xl font-bold font-headline text-slate-800">Tổng quan</h2>
                   <p className="text-muted-foreground text-sm">Trạng thái thời gian thực của mạng hotspot</p>
                 </div>
               </div>
 
-              {/* Stats Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {[
                   { label: 'Doanh Thu Tháng', value: `${stats.monthlyRevenue.toLocaleString()}đ`, change: 'Tháng này', icon: CalendarDays, color: 'text-emerald-500', bg: 'bg-emerald-50' },
@@ -416,9 +443,8 @@ export default function AdminDashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-                {/* Multi-Network Health */}
                 <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
-                  <CardHeader className="flex flex-row items-center justify-between">
+                  <CardHeader className="flex flex-col sm:flex-row items-center justify-between text-center sm:text-left gap-4">
                     <div>
                       <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
                       <CardDescription>Giám sát thời gian thực {routers.length} thiết bị</CardDescription>
@@ -439,10 +465,10 @@ export default function AdminDashboard() {
                             if (!h) return null;
                             return (
                               <div key={r.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/30 space-y-4">
-                                <div className="flex justify-between items-center">
+                                <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
                                   <div className="flex items-center gap-2">
                                     <Server className="w-4 h-4 text-primary" />
-                                    <span className="font-bold text-slate-800">Tên thiết bị: <span className="text-primary">{h.name}</span></span>
+                                    <span className="font-bold text-slate-800 text-sm sm:text-base">Tên thiết bị: <span className="text-primary">{h.name}</span></span>
                                   </div>
                                   <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
                                     {h.status === 'online' ? 'Trực tuyến' : 'Ngoại tuyến'}
@@ -468,12 +494,12 @@ export default function AdminDashboard() {
                                   </div>
 
                                   <div className="grid grid-cols-2 gap-2">
-                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5">
+                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5 shadow-sm">
                                       <Download className="w-3.5 h-3.5 text-emerald-500" />
                                       <span className="text-[9px] uppercase text-muted-foreground font-bold">RX Speed</span>
                                       <span className="text-xs font-bold text-slate-800">{h.rx}</span>
                                     </div>
-                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5">
+                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5 shadow-sm">
                                       <Upload className="w-3.5 h-3.5 text-blue-500" />
                                       <span className="text-[9px] uppercase text-muted-foreground font-bold">TX Speed</span>
                                       <span className="text-xs font-bold text-slate-800">{h.tx}</span>
@@ -489,27 +515,53 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
 
-                {/* Quick Info */}
                 <Card className="bg-white border-slate-100 shadow-sm h-fit">
-                  <CardHeader>
-                    <CardTitle className="text-lg text-slate-800">Thông tin nhanh</CardTitle>
+                  <CardHeader className="text-center">
+                    <CardTitle className="text-lg text-slate-800">Cấu hình script</CardTitle>
+                    <CardDescription>Đồng bộ onlogin script cho các profile</CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                      <p className="text-xs text-muted-foreground font-medium">Phiên bản hệ thống</p>
-                      <p className="text-sm font-bold text-slate-800">{siteName} Pro v1.6.0</p>
+                  <CardContent className="space-y-6">
+                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center gap-4">
+                      <div className={`p-3 rounded-full ${allScriptsOk ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                        {allScriptsOk ? <CheckCircle2 className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-slate-800">
+                          {allScriptsOk ? 'Đã đồng bộ tốt' : 'Cần cập nhật Script'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {allScriptsOk ? 'Tất cả profile đã được cài đặt onlogin script.' : 'Một số profile chưa có script hoặc không khớp.'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                      <p className="text-xs text-muted-foreground font-medium">Giao dịch chờ xử lý</p>
-                      <p className="text-sm font-bold text-amber-600">{stats.pendingTx} đơn hàng</p>
+
+                    {!allScriptsOk && (
+                      <Button 
+                        className="w-full h-11 gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20" 
+                        onClick={handleUpdateScripts}
+                        disabled={isUpdatingScript || routers.length === 0}
+                      >
+                        {isUpdatingScript ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Code className="w-4 h-4" />}
+                        Cập nhật script
+                      </Button>
+                    )}
+                    
+                    {allScriptsOk && (
+                      <div className="flex items-center justify-center gap-2 text-[10px] text-emerald-600 font-bold uppercase tracking-widest">
+                        <Sparkles className="w-3 h-3" /> Script Sẵn Sàng
+                      </div>
+                    )}
+
+                    <div className="pt-4 border-t border-slate-100 space-y-3">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">Giao dịch chờ:</span>
+                        <span className="font-bold text-amber-600">{stats.pendingTx} đơn</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">Tổng số Router:</span>
+                        <span className="font-bold text-primary">{routers.length} trạm</span>
+                      </div>
                     </div>
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                      <p className="text-xs text-muted-foreground font-medium">Tổng số Router</p>
-                      <p className="text-sm font-bold text-primary">{routers.length} thiết bị</p>
-                    </div>
-                    <Button variant="outline" className="w-full text-xs h-9 border-slate-200 text-slate-600 hover:bg-slate-50" asChild>
-                      <Link href="/">Quay lại Trang chủ</Link>
-                    </Button>
                   </CardContent>
                 </Card>
               </div>
