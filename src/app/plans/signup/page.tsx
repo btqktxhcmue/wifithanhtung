@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
@@ -144,30 +143,27 @@ export default function SignupPage() {
             <div className="flex items-center justify-center p-8"><Loader2 className="animate-spin" /></div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Plan Badge Info */}
               <div className="p-3 rounded-lg bg-primary/5 border border-primary/10 text-center">
                 <p className="text-xs text-muted-foreground mb-1 uppercase tracking-tighter">Gói cước đang chọn</p>
                 <p className="font-bold text-slate-800">{currentPlan?.name || 'Đang chọn...'}</p>
               </div>
 
-              {/* Lựa chọn Router */}
-              {routers.length > 1 && (
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
-                    <MapPin className="w-3.5 h-3.5 text-accent" /> Chọn địa điểm
-                  </Label>
-                  <RadioGroup value={selectedRouterId} onValueChange={setSelectedRouterId} className="grid gap-2">
-                    {routers.map((router) => (
-                      <div key={router.id} className="flex items-center space-x-2 p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/20 transition-all cursor-pointer">
-                        <RadioGroupItem value={router.id} id={`router-${router.id}`} />
-                        <Label htmlFor={`router-${router.id}`} className="flex-1 cursor-pointer font-medium">{router.name}</Label>
-                      </div>
+              <div className="space-y-2">
+                <Label htmlFor="router" className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
+                  <MapPin className="w-3.5 h-3.5 text-primary" /> Chọn địa điểm
+                </Label>
+                <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
+                  <SelectTrigger className="h-11 bg-white/5 border-white/10">
+                    <SelectValue placeholder="Chọn địa điểm" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {routers.map(router => (
+                      <SelectItem key={router.id} value={router.id}>{router.name}</SelectItem>
                     ))}
-                  </RadioGroup>
-                </div>
-              )}
+                  </SelectContent>
+                </Select>
+              </div>
 
-              {/* Lựa chọn Thời gian */}
               <div className="space-y-2">
                 <Label htmlFor="duration" className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
                   <Calendar className="w-3.5 h-3.5 text-primary" /> Thời hạn đăng ký
@@ -250,7 +246,7 @@ export default function SignupPage() {
               <div className="pt-2 border-t border-white/5">
                 <div className="flex justify-between items-end mb-4">
                   <span className="text-sm text-muted-foreground">Tổng thanh toán:</span>
-                  <span className="text-xl font-bold text-accent">
+                  <span className="text-xl font-bold text-red-600">
                     {(parseInt(currentPlan?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()} VNĐ
                   </span>
                 </div>
