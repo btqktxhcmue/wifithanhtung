@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collectionGroup, getDocs, query, limit, where, orderBy } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
@@ -46,14 +46,19 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users (10)
-        const recentQuery = query(
-          collectionGroup(db, 'hotspot_users'),
-          orderBy('createdAt', 'desc'),
-          limit(10)
-        );
-        const recentSnapshot = await getDocs(recentQuery);
-        setRecentUsers(recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        // Fetch Recent Users (10) - Fetch all then sort client-side to avoid Index requirement for collectionGroup
+        const recentSnapshot = await getDocs(collectionGroup(db, 'hotspot_users'));
+        const users = recentSnapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() }))
+          .filter((u: any) => u.createdAt)
+          .sort((a: any, b: any) => {
+            const timeA = a.createdAt?.toMillis?.() || 0;
+            const timeB = b.createdAt?.toMillis?.() || 0;
+            return timeB - timeA;
+          })
+          .slice(0, 10);
+        
+        setRecentUsers(users);
 
         // Fetch System Settings
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
@@ -63,6 +68,7 @@ export default function LandingPage() {
           setSiteName(systemDoc.data().siteName || 'Hotspot Manager');
         }
       } catch (error: any) {
+        console.error("Error fetching landing page data:", error);
         if (error.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: 'collectionGroup/public-access',
@@ -145,7 +151,6 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-20">
-        {/* Hero Section */}
         <section className="relative overflow-hidden py-20 lg:py-32 bg-slate-50">
           <div className="container mx-auto px-4 relative z-10">
             <div className="max-w-3xl">
@@ -186,7 +191,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Plans Section */}
         <section id="plans" className="py-24 bg-background">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
@@ -243,17 +247,17 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Renewal Login Section */}
         <section id="renewal" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
-            <div className="max-w-xl mx-auto">
-              <Card className="border-primary/20 shadow-xl bg-white overflow-hidden">
+            <div className="max-w-xl mx-auto text-center">
+              <h2 className="text-3xl font-bold mb-8 font-headline text-foreground">Gia Hạn Tài Khoản</h2>
+              <Card className="border-primary/20 shadow-xl bg-white overflow-hidden text-left">
                 <CardHeader className="bg-primary/5 text-center py-8">
                   <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3">
                     <LogIn className="w-6 h-6 text-primary" />
                   </div>
-                  <CardTitle className="text-2xl font-bold font-headline">Gia Hạn Tài Khoản</CardTitle>
-                  <CardDescription>Đăng nhập để xem ngày hết hạn và mua thêm thời gian sử dụng</CardDescription>
+                  <CardTitle className="text-2xl font-bold font-headline">Đăng Nhập Gia Hạn</CardTitle>
+                  <CardDescription>Xem ngày hết hạn và mua thêm thời gian sử dụng</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-8">
                   <form onSubmit={handleRenewalLogin} className="space-y-4">
@@ -297,7 +301,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Recent Activations Section */}
         <section id="recent" className="py-24 bg-background">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
@@ -308,7 +311,7 @@ export default function LandingPage() {
               </div>
               <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground">Kích Hoạt Gần Đây</h2>
               <p className="text-muted-foreground max-w-xl mx-auto">
-                Hàng trăm người dùng đã tham gia mạng lưới của chúng tôi. Dưới đây là 10 tài khoản mới nhất.
+                Thông tin 10 tài khoản Wi-Fi vừa được kích hoạt thành công trên hệ thống.
               </p>
             </div>
 
@@ -319,7 +322,9 @@ export default function LandingPage() {
                     <div key={i} className="h-20 bg-slate-50 animate-pulse rounded-xl" />
                   ))
                 ) : recentUsers.length === 0 ? (
-                  <div className="col-span-2 text-center py-10 text-muted-foreground">Chưa có người dùng nào được kích hoạt.</div>
+                  <div className="col-span-2 text-center py-10 text-muted-foreground border border-dashed rounded-2xl">
+                    Chưa có hoạt động kích hoạt nào gần đây.
+                  </div>
                 ) : (
                   recentUsers.map((u, idx) => (
                     <Card key={idx} className="bg-white border-slate-100 shadow-sm hover:border-emerald-200 transition-colors">
@@ -329,7 +334,7 @@ export default function LandingPage() {
                             <UserCheck className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="font-bold text-slate-800 text-sm">{u.username.substring(0, 3)}***</p>
+                            <p className="font-bold text-slate-800 text-sm">{(u.username || '').substring(0, 3)}***</p>
                             <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase tracking-widest">
                               <Zap className="w-3 h-3" /> {u.planName}
                             </div>
@@ -353,8 +358,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* How it works Section */}
-        <section id="how-it-works" className="py-24 bg-slate-50">
+        <section className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
               <div className="text-center lg:text-left">
