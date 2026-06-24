@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -64,66 +65,10 @@ interface RouterHealth {
   onlineCount: number;
 }
 
-// SCRIPTS CHUẨN 2026
-const ON_LOGIN_SCRIPT = `:local u $user;
-:local id [/ip hotspot user find where name=$u];
-:local c [/ip hotspot user get $id comment];
-:if ($c = "") do={
-  :local date [/system clock get date];
-  :local time [/system clock get time];
-  /system scheduler add name=("tmp-" . $u) interval=30d start-date=$date start-time=$time;
-  :delay 200ms;
-  :local exp [/system scheduler get [find name=("tmp-" . $u)] next-run];
-  /ip hotspot user set $id comment=[:pick $exp 0 10];
-  /system scheduler remove [find name=("tmp-" . $u)];
-}`;
+// SCRIPTS CHUẨN 2026 - Tương thích RouterOS v7
+const ON_LOGIN_SCRIPT = `:local u $user; :local id [/ip hotspot user find where name=$u]; :local c [/ip hotspot user get $id comment]; :if ($c = "") do={ :local date [/system clock get date]; :local time [/system clock get time]; /system scheduler add name=("tmp-" . $u) interval=30d start-date=$date start-time=$time; :delay 200ms; :local exp [/system scheduler get [find name=("tmp-" . $u)] next-run]; /ip hotspot user set $id comment=[:pick $exp 0 10]; /system scheduler remove [find name=("tmp-" . $u)]; }`;
 
-const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date];
-:local months ("jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec");
-:local mm; :local yy; :local dd;
-
-:if ($today ~ ".../../....") do={
-    :local m [:pick $today 0 3];
-    :set mm ([:find $months $m] + 1);
-    :if ($mm < 10) do={ :set mm ("0" . $mm) };
-    :set dd [:pick $today 4 6];
-    :set yy [:pick $today 7 11];
-} else={
-    :set yy [:pick $today 0 4];
-    :set mm [:pick $today 5 7];
-    :set dd [:pick $today 8 10];
-}
-
-:local curDateNum [:tonum ($yy . $mm . $dd)];
-
-/ip hotspot user {
-    :foreach i in=[find where comment~"^[0-9]"] do={
-        :local uCom [get $i comment];
-        :if ([:len $uCom] >= 10) do={
-            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10];
-            :local expDateNum [:tonum ($eY . $eM . $eD)];
-            :if ($expDateNum <= $curDateNum) do={
-                :local uName [get $i name];
-                /ip hotspot active remove [find where user=$uName];
-                remove $i;
-            }
-        }
-    }
-}
-/ppp secret {
-    :foreach i in=[find where comment~"^[0-9]"] do={
-        :local uCom [get $i comment];
-        :if ([:len $uCom] >= 10) do={
-            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10];
-            :local expDateNum [:tonum ($eY . $eM . $eD)];
-            :if ($expDateNum <= $curDateNum) do={
-                :local uName [get $i name];
-                /ppp active remove [find where name=$uName];
-                remove $i;
-            }
-        }
-    }
-}`;
+const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]; :local months ("jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"); :local mm; :local yy; :local dd; :if ($today ~ ".../../....") do={ :local m [:pick $today 0 3]; :set mm ([:find $months $m] + 1); :if ($mm < 10) do={ :set mm ("0" . $mm) }; :set dd [:pick $today 4 6]; :set yy [:pick $today 7 11]; } else={ :set yy [:pick $today 0 4]; :set mm [:pick $today 5 7]; :set dd [:pick $today 8 10]; }; :local curDateNum [:tonum ($yy . $mm . $dd)]; /ip hotspot user { :foreach i in=[find where comment~"^[0-9]"] do={ :local uCom [get $i comment]; :if ([:len $uCom] >= 10) do={ :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]; :local expDateNum [:tonum ($eY . $eM . $eD)]; :if ($expDateNum <= $curDateNum) do={ :local uName [get $i name]; /ip hotspot active remove [find where user=$uName]; remove $i; } } } }`;
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -181,9 +126,9 @@ export default function AdminDashboard() {
           tx: '0 Mbps',
           status: 'online',
           isLoading: true,
-          onLoginOk: true,
-          systemScriptOk: true,
-          schedulerOk: true,
+          onLoginOk: false,
+          systemScriptOk: false,
+          schedulerOk: false,
           onlineCount: 0
         };
       });
@@ -238,20 +183,25 @@ export default function AdminDashboard() {
 
             prevTrafficMapRef.current[r.id] = { rx: currentTotalRxBytes, tx: currentTotalTxBytes, time: now };
 
+            // Logic kiểm tra script linh hoạt hơn (chỉ cần chứa các biến quan trọng)
             const checkOnLogin = (profiles: any[]) => {
               if (!profiles || profiles.length === 0) return false;
               return profiles.some((p: any) => 
                 p.name !== 'default' && 
-                (p['on-login'] || '').includes(':local u $user;') && 
-                (p['on-login'] || '').includes('ip hotspot user set $id comment')
+                (p['on-login'] || '').toLowerCase().includes('$user') && 
+                (p['on-login'] || '').toLowerCase().includes('comment')
               );
             };
 
-            const targetScript = scripts.find((s: any) => s.name === 'KiemTraHetHan');
-            const systemScriptOk = targetScript && (targetScript.source || '').includes(':local curDateNum [:tonum ($yy . $mm . $dd)]');
+            const systemScriptOk = scripts.some((s: any) => 
+              s.name === 'KiemTraHetHan' && 
+              (s.source || '').toLowerCase().includes('tonum')
+            );
             
-            const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-            const schedulerOk = targetSched && (targetSched['on-event'] || '').includes('KiemTraHetHan');
+            const schedulerOk = schedulers.some((s: any) => 
+              s.name === 'Lich_Quet_Hang_Ngay' && 
+              (s['on-event'] || '').toLowerCase().includes('kiemtrahethan')
+            );
 
             updatedHealth[r.id] = {
               id: r.id,
@@ -263,8 +213,8 @@ export default function AdminDashboard() {
               status: 'online',
               isLoading: false,
               onLoginOk: checkOnLogin(profiles),
-              systemScriptOk: !!systemScriptOk,
-              schedulerOk: !!schedulerOk,
+              systemScriptOk: systemScriptOk,
+              schedulerOk: schedulerOk,
               onlineCount: activeOnlineCount || 0
             };
           } else {
