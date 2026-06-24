@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -196,13 +197,13 @@ export default function PlanManagement() {
                   ) : (
                     <div className="flex flex-col items-center justify-center py-6 text-muted-foreground">
                       <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
-                      <p className="text-xs">Chưa có ảnh (Sẽ dùng ảnh mặc định)</p>
+                      <p className="text-xs text-center">Chưa có ảnh (Kéo thả hoặc nhấn nút để tải ảnh của bạn lên)</p>
                     </div>
                   )}
                   <div className="w-full">
                     <Label htmlFor="img-upload" className="cursor-pointer">
                       <div className="flex items-center justify-center gap-2 w-full py-2 bg-white border rounded-lg text-sm font-medium hover:bg-slate-50">
-                        <Upload className="w-4 h-4" /> Tải ảnh lên
+                        <Upload className="w-4 h-4" /> Tải ảnh lên từ máy tính
                       </div>
                     </Label>
                     <input id="img-upload" type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />

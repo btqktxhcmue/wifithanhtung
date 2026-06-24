@@ -27,6 +27,7 @@ export default function LandingPage() {
   const [isLoadingPlans, setIsLoadingPlans] = useState(true);
   const [isLoadingRecent, setIsLoadingRecent] = useState(true);
   const [siteName, setSiteName] = useState('Hotspot Manager');
+  const [systemConfig, setSystemConfig] = useState<any>(null);
 
   // Login for Renewal state
   const [loginUsername, setLoginUsername] = useState('');
@@ -42,12 +43,14 @@ export default function LandingPage() {
         const querySnapshot = await getDocs(plansQuery);
         setPlans(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
 
-        // Fetch Site Name
+        // Fetch Site Config
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
         const systemSnapshot = await getDocs(systemQuery);
         const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
         if (systemDoc) {
-          setSiteName(systemDoc.data().siteName || 'Hotspot Manager');
+          const data = systemDoc.data();
+          setSystemConfig(data);
+          setSiteName(data.siteName || 'Hotspot Manager');
         }
       } catch (error) {
         console.error("Error fetching data:", error);
@@ -108,11 +111,13 @@ export default function LandingPage() {
   };
 
   const images = Array.isArray(PlaceHolderImages) ? PlaceHolderImages : [];
-  const heroImage = images.find(img => img.id === 'hero-wifi') || {
+  
+  // Ưu tiên dùng heroImageUrl từ config hệ thống nếu có
+  const heroImage = systemConfig?.heroImageUrl ? { imageUrl: systemConfig.heroImageUrl, description: 'Hero Image', imageHint: '' } : (images.find(img => img.id === 'hero-wifi') || {
     imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
     description: 'Hotspot Connection',
     imageHint: 'wifi router'
-  };
+  });
 
   const getPlanImage = (plan: any) => {
     if (plan.imageUrl) return plan.imageUrl;
@@ -162,7 +167,7 @@ export default function LandingPage() {
                     Chỉ Với Một Lần Quét
                   </h1>
                   <p className="text-lg text-slate-500 leading-relaxed max-w-lg">
-                    Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
+                    {systemConfig?.welcomeMessage || "Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn."}
                   </p>
                 </Card>
               </div>

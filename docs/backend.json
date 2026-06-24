@@ -48,6 +48,7 @@
         "siteName": { "type": "string" },
         "welcomeMessage": { "type": "string" },
         "redirectUrl": { "type": "string" },
+        "heroImageUrl": { "type": "string", "description": "URL hoặc Data URI của ảnh nền chính" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },
