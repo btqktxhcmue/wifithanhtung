@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Users, Loader2, RefreshCw, Server, User, Calendar, Shield, Trash2, Plus, Edit3, Save, Lock } from 'lucide-react';
+import { Users, Loader2, RefreshCw, Server, User, Calendar, Shield, Trash2, Plus, Edit3, Save, Lock, Ticket, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -119,14 +119,79 @@ export default function MikroTikUsers() {
     setIsDialogOpen(true);
   };
 
+  const handleDownloadCard = (mtUser: any) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Background
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Border
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    // Header
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 32px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('WiFiLink PRO - THÔNG TIN TRUY CẬP', canvas.width / 2, 80);
+
+    // Divider
+    ctx.strokeStyle = '#ffffff22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(100, 110);
+    ctx.lineTo(500, 110);
+    ctx.stroke();
+
+    // Data labels
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '24px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Tên tài khoản:', 100, 170);
+    ctx.fillText('Mật khẩu:', 100, 220);
+    ctx.fillText('Gói cước:', 100, 270);
+    ctx.fillText('Hết hạn:', 100, 320);
+
+    // Data values
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px Arial';
+    ctx.fillText(mtUser.name || 'N/A', 300, 170);
+    ctx.fillText(mtUser.password || '---', 300, 220);
+    ctx.fillText(mtUser.profile || 'default', 300, 270);
+    
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(mtUser.comment || 'Không giới hạn', 300, 320);
+
+    // Footer
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '14px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 370);
+
+    // Download
+    const link = document.createElement('a');
+    link.download = `WiFiLink_${mtUser.name}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    
+    toast({
+      title: "Đã tạo thẻ",
+      description: `Đã tải xuống ảnh thẻ cho tài khoản ${mtUser.name}`,
+    });
+  };
+
   const syncUserToFirebase = async (userData: any) => {
     if (!db || !user) return;
     const router = routers.find(r => r.id === selectedRouterId);
-    // Sử dụng tên tài khoản làm ID tài liệu Firestore (hoặc slug hóa)
     const fsUserId = userData.name.replace(/[^a-zA-Z0-9]/g, '_');
     const userRef = doc(db, 'admins', user.uid, 'hotspot_users', fsUserId);
     
-    // Parse ngày hết hạn từ comment nếu có
     let expiredAt = null;
     try {
       if (userData.comment && userData.comment.includes('-')) {
@@ -169,9 +234,7 @@ export default function MikroTikUsers() {
       }, payload, !!editingUser);
 
       if (result.success) {
-        // Đồng bộ sang Firebase
         await syncUserToFirebase(form);
-        
         toast({ title: "Thành công", description: `Đã cập nhật trên Router và Cloud.` });
         setIsDialogOpen(false);
         fetchUsers();
@@ -192,7 +255,6 @@ export default function MikroTikUsers() {
 
     setIsProcessing(true);
     try {
-      // 1. Xóa trên Router
       const result = await deleteMikroTikUser({
         host: router.host,
         port: router.port,
@@ -201,7 +263,6 @@ export default function MikroTikUsers() {
       }, mtUser['.id']);
 
       if (result.success) {
-        // 2. Xóa trên Firebase
         const fsUserId = mtUser.name.replace(/[^a-zA-Z0-9]/g, '_');
         const userRef = doc(db, 'admins', user.uid, 'hotspot_users', fsUserId);
         deleteDoc(userRef).catch(e => {
@@ -228,7 +289,7 @@ export default function MikroTikUsers() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline">Tài khoản Router</h2>
-          <p className="text-muted-foreground">Quản lý và đồng bộ tài khoản giữa Router và Cloud</p>
+          <p className="text-muted-foreground">Quản lý và đồng bộ tài khoản trực tiếp trên thiết bị</p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
@@ -256,7 +317,7 @@ export default function MikroTikUsers() {
           <CardTitle className="text-lg flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản đang hoạt động
           </CardTitle>
-          <CardDescription>Mọi thay đổi sẽ được đồng bộ tức thì sang danh sách Người dùng Hotspot</CardDescription>
+          <CardDescription>Mọi thay đổi sẽ được đồng bộ tức thì sang Cloud</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -307,10 +368,29 @@ export default function MikroTikUsers() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(u)} className="h-8 w-8 text-slate-600 hover:text-primary">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleDownloadCard(u)} 
+                          title="Tải ảnh thẻ Wi-Fi"
+                          className="h-8 w-8 text-slate-600 hover:text-accent"
+                        >
+                          <Ticket className="w-4 h-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleOpenDialog(u)} 
+                          className="h-8 w-8 text-slate-600 hover:text-primary"
+                        >
                           <Edit3 className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(u)} className="h-8 w-8 text-slate-600 hover:text-red-500">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleDelete(u)} 
+                          className="h-8 w-8 text-slate-600 hover:text-red-500"
+                        >
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
@@ -329,7 +409,7 @@ export default function MikroTikUsers() {
           <DialogHeader>
             <DialogTitle>{editingUser ? 'Chỉnh sửa Tài khoản' : 'Tạo Tài khoản mới'}</DialogTitle>
             <DialogDescription>
-              Thông tin sẽ được đồng bộ lên Cloud để quản lý tập trung.
+              Thông tin sẽ được đồng bộ trực tiếp lên Router MikroTik.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
