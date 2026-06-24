@@ -504,23 +504,24 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+              {/* Stats Grid - 2 columns on mobile, 4 columns on desktop */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 {[
                   { label: 'Doanh Thu Tháng', value: `${stats.monthlyRevenue.toLocaleString()}đ`, change: 'Tháng này', icon: CalendarDays, color: 'text-emerald-500', bg: 'bg-emerald-50' },
                   { label: 'Doanh Thu Năm', value: `${stats.yearlyRevenue.toLocaleString()}đ`, change: 'Năm nay', icon: TrendingUp, color: 'text-amber-500', bg: 'bg-amber-50' },
                   { label: 'Tổng Doanh Thu', value: `${stats.totalRevenue.toLocaleString()}đ`, change: 'Tất cả thời gian', icon: CreditCard, color: 'text-indigo-500', bg: 'bg-indigo-50' },
                   { label: 'Người dùng Online', value: stats.activeUsers.toString(), change: `Live từ MikroTik`, icon: Users, color: 'text-primary', bg: 'bg-blue-50' },
                 ].map((stat, idx) => (
-                  <Card key={idx} className="bg-white border-slate-100 shadow-sm">
-                    <CardContent className="p-4 lg:p-6 text-center lg:text-left">
-                      <div className="flex justify-between items-start mb-4">
-                        <div className={`mx-auto lg:mx-0 p-2 rounded-lg ${stat.bg} ${stat.color}`}>
-                          <stat.icon className="w-5 h-5" />
+                  <Card key={idx} className="bg-white border-slate-100 shadow-sm overflow-hidden">
+                    <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+                      <div className="flex justify-between items-start mb-3 sm:mb-4">
+                        <div className={`mx-auto lg:mx-0 p-1.5 sm:p-2 rounded-lg ${stat.bg} ${stat.color}`}>
+                          <stat.icon className="w-4 h-4 sm:w-5 sm:h-5" />
                         </div>
                         <Badge variant="outline" className="hidden lg:flex text-[10px] border-slate-100 bg-slate-50/50 text-slate-500">{stat.change}</Badge>
                       </div>
-                      <p className="text-xs lg:text-sm text-muted-foreground">{stat.label}</p>
-                      <h3 className="text-xl lg:text-2xl font-bold mt-1 font-headline text-slate-800">{stat.value}</h3>
+                      <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground truncate">{stat.label}</p>
+                      <h3 className="text-sm sm:text-xl lg:text-2xl font-bold mt-0.5 sm:mt-1 font-headline text-slate-800 truncate">{stat.value}</h3>
                     </CardContent>
                   </Card>
                 ))}
