@@ -107,6 +107,7 @@
         "rawBody": { "type": "string" },
         "message": { "type": "string" },
         "status": { "type": "string" },
+        "adminId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
     }

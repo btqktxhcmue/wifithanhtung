@@ -3,24 +3,25 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Hàm kiểm tra quản trị viên đã đăng nhập
+    // Hàm kiểm tra người dùng đã đăng nhập (Quản trị viên)
     function isAdmin() {
       return request.auth != null;
     }
 
-    // Hàm kiểm tra chủ sở hữu (Admin cụ thể)
+    // Hàm kiểm tra chủ sở hữu (Admin cụ thể cho các dữ liệu riêng tư)
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Nhật ký Webhook chung: Tất cả Admin đều xem được
+    // NHẬT KÝ WEBHOOK CHUNG (GLOBAL LOGS)
+    // Cho phép bất kỳ ai cũng có thể tạo log (để API Webhook hoạt động không cần auth)
+    // Chỉ những Admin đã đăng nhập mới có quyền đọc, cập nhật hoặc xóa log
     match /webhook_logs/{id} {
-      allow read: if isAdmin();
       allow create: if true;
-      allow update, delete: if isAdmin();
+      allow read, update, delete: if isAdmin();
     }
 
-    // Quy tắc cho các bộ sưu tập của admin
+    // Quy tắc cho các bộ sưu tập riêng của từng admin
     match /admins/{userId} {
       allow read, write: if isOwner(userId);
 
@@ -51,7 +52,7 @@ service cloud.firestore {
       }
     }
 
-    // QUY TẮC CHO COLLECTION GROUP
+    // QUY TẮC CHO COLLECTION GROUP (Hỗ trợ truy vấn xuyên suốt các admin)
     match /{path=**}/routers/{routerId} {
       allow read: if true;
     }
