@@ -1,28 +1,29 @@
+
 {
   "placeholderImages": [
     {
       "id": "hero-wifi",
-      "description": "Kết nối Wi-Fi tốc độ cao hiện đại",
-      "imageUrl": "https://picsum.photos/seed/wifi1/1200/800",
-      "imageHint": "wifi connection"
+      "description": "Premium Business Wi-Fi Experience",
+      "imageUrl": "https://picsum.photos/seed/wifi-premium/1200/800",
+      "imageHint": "modern workspace"
     },
     {
       "id": "plan-basic",
-      "description": "Biểu tượng gói cước cơ bản",
+      "description": "Fast Internet Connectivity",
       "imageUrl": "https://picsum.photos/seed/plan1/400/300",
-      "imageHint": "internet router"
+      "imageHint": "network speed"
     },
     {
       "id": "plan-premium",
-      "description": "Internet tốc độ cao cao cấp",
+      "description": "High Performance Connectivity",
       "imageUrl": "https://picsum.photos/seed/plan2/400/300",
-      "imageHint": "fiber optic"
+      "imageHint": "digital connection"
     },
     {
       "id": "admin-stats",
-      "description": "Minh họa thống kê bảng điều khiển",
+      "description": "Professional Data Analytics",
       "imageUrl": "https://picsum.photos/seed/stats/800/600",
-      "imageHint": "data analysis"
+      "imageHint": "business dashboard"
     }
   ]
 }
