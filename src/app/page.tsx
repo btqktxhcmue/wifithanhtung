@@ -60,13 +60,13 @@ export default function LandingPage() {
     }
     fetchData();
 
-    // Listen for recent users (Realtime)
+    // Listen for recent users (Realtime) - Updated to 20 users
     if (db) {
       const recentUsersQuery = query(
         collectionGroup(db, 'hotspot_users'),
         where('status', '==', 'active'),
         orderBy('createdAt', 'desc'),
-        limit(10)
+        limit(20)
       );
       
       const unsub = onSnapshot(recentUsersQuery, (snapshot) => {
@@ -257,7 +257,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Recent Activity Section - Bottom */}
+        {/* Recent Activity Section - Bottom - Updated to 2 columns on mobile and 20 users */}
         <section id="recent" className="py-20 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-3 mb-12">
@@ -268,7 +268,7 @@ export default function LandingPage() {
               <p className="text-muted-foreground">Tài khoản được hệ thống tự động mở sau khi nhận được thanh toán</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {isLoadingRecent ? (
                 <div className="col-span-full flex justify-center py-10"><Loader2 className="animate-spin text-primary" /></div>
               ) : (
