@@ -153,17 +153,20 @@ export default function LandingPage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-stretch">
               {/* Text Card Container */}
-              <div className="flex flex-col justify-center h-full">
-                <div className="bg-white p-10 lg:p-16 rounded-[2.5rem] shadow-xl border border-slate-50 flex flex-col justify-center h-full space-y-8 animate-in fade-in slide-in-from-left duration-700">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider w-fit mx-auto lg:mx-0">
+              <div className="relative group">
+                {/* Glow Effect / Blurred Border */}
+                <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-blue-400/20 rounded-[2.5rem] blur-xl group-hover:blur-2xl transition-all duration-500" />
+                
+                <div className="relative bg-white p-10 lg:p-16 rounded-[2.5rem] shadow-xl border border-slate-100 flex flex-col justify-center h-full space-y-8 animate-in fade-in slide-in-from-left duration-700 text-center">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider w-fit mx-auto">
                     <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
                   </div>
-                  <div className="text-center lg:text-left space-y-6">
+                  <div className="space-y-6">
                     <h1 className="text-4xl lg:text-5xl font-extrabold text-slate-900 leading-[1.2] font-headline">
                       Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
                       Chỉ Với Một Lần Quét
                     </h1>
-                    <p className="text-lg text-slate-500 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                    <p className="text-lg text-slate-500 leading-relaxed max-w-xl mx-auto">
                       Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn.
                     </p>
                   </div>
@@ -172,8 +175,6 @@ export default function LandingPage() {
 
               {/* Image Card Container */}
               <div className="relative animate-in fade-in zoom-in duration-1000 flex flex-col h-full">
-                <div className="absolute -top-12 -right-12 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />
-                <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-blue-400/5 rounded-full blur-3xl" />
                 <div className="relative z-10 rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white bg-white h-full min-h-[400px]">
                   <Image 
                     src={heroImage.imageUrl} 
