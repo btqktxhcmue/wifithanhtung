@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collectionGroup, getDocs, query, limit, where } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit, where, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
@@ -46,19 +46,14 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users (Giới hạn 50 bản ghi để tiết kiệm chi phí trước khi sắp xếp client-side)
-        const recentQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
+        // Fetch Recent Users - Sử dụng orderBy để tối ưu hóa truy vấn (Yêu cầu Index)
+        const recentQuery = query(
+          collectionGroup(db, 'hotspot_users'), 
+          orderBy('createdAt', 'desc'), 
+          limit(10)
+        );
         const recentSnapshot = await getDocs(recentQuery);
-        const users = recentSnapshot.docs
-          .map(doc => ({ id: doc.id, ...doc.data() }))
-          .filter((u: any) => u.createdAt)
-          .sort((a: any, b: any) => {
-            const timeA = a.createdAt?.toMillis?.() || 0;
-            const timeB = b.createdAt?.toMillis?.() || 0;
-            return timeB - timeA;
-          })
-          .slice(0, 10);
-        
+        const users = recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setRecentUsers(users);
 
         // Fetch System Settings
@@ -304,8 +299,8 @@ export default function LandingPage() {
                   <Activity className="w-6 h-6 text-emerald-500" />
                 </div>
               </div>
-              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground">Kích Hoạt Gần Đây</h2>
-              <p className="text-muted-foreground max-w-xl mx-auto">
+              <h2 className="text-3xl lg:text-4xl font-bold mb-4 font-headline text-foreground text-center">Kích Hoạt Gần Đây</h2>
+              <p className="text-muted-foreground max-w-xl mx-auto text-center">
                 Thông tin 10 tài khoản Wi-Fi vừa được kích hoạt thành công trên hệ thống.
               </p>
             </div>
