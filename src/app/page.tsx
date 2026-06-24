@@ -4,25 +4,35 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { Wifi, ShieldCheck, Zap, Globe, ArrowRight, CheckCircle2, Loader2, LogIn, User, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit, where } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export default function LandingPage() {
+  const router = useRouter();
+  const { toast } = useToast();
   const { db } = useFirestore();
   const [plans, setPlans] = useState<any[]>([]);
   const [isLoadingPlans, setIsLoadingPlans] = useState(true);
   const [siteName, setSiteName] = useState('Hotspot Manager');
 
+  // Login for Renewal state
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
   useEffect(() => {
     async function fetchData() {
       if (!db) return;
       try {
-        // Fetch Plans via Collection Group
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
         const planList = querySnapshot.docs.map(doc => ({
@@ -31,7 +41,6 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Site Config via Collection Group
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
         const systemSnapshot = await getDocs(systemQuery);
         const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
@@ -39,7 +48,6 @@ export default function LandingPage() {
           setSiteName(systemDoc.data().siteName || 'Hotspot Manager');
         }
       } catch (error: any) {
-        // Chỉ emit lỗi nếu thực sự là lỗi quyền hạn và không phải do dữ liệu trống
         if (error.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: 'collectionGroup/public-data',
@@ -53,6 +61,41 @@ export default function LandingPage() {
     fetchData();
   }, [db]);
 
+  const handleRenewalLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!db) return;
+    
+    setIsLoggingIn(true);
+    try {
+      const usersQuery = query(
+        collectionGroup(db, 'hotspot_users'),
+        where('username', '==', loginUsername),
+        where('password', '==', loginPassword),
+        limit(1)
+      );
+      
+      const snapshot = await getDocs(usersQuery);
+      if (snapshot.empty) {
+        toast({
+          variant: "destructive",
+          title: "Đăng nhập thất bại",
+          description: "Tên tài khoản hoặc mật khẩu không đúng."
+        });
+      } else {
+        const userData = snapshot.docs[0].data();
+        const pathParts = snapshot.docs[0].ref.path.split('/');
+        const adminId = pathParts[1];
+        
+        toast({ title: "Thành công", description: "Đang chuyển đến trang gia hạn..." });
+        router.push(`/plans/renew?username=${loginUsername}&adminId=${adminId}&userId=${snapshot.docs[0].id}`);
+      }
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể thực hiện đăng nhập." });
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
   const images = Array.isArray(PlaceHolderImages) ? PlaceHolderImages : [];
   const heroImage = images.find(img => img.id === 'hero-wifi') || {
     imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
@@ -62,7 +105,6 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      {/* Header */}
       <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-border">
         <div className="container mx-auto px-4 h-20 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -73,8 +115,8 @@ export default function LandingPage() {
           </div>
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
             <Link href="#plans" className="hover:text-primary transition-colors text-muted-foreground">Gói Cước</Link>
+            <Link href="#renewal" className="hover:text-primary transition-colors text-muted-foreground">Gia Hạn</Link>
             <Link href="#how-it-works" className="hover:text-primary transition-colors text-muted-foreground">Cách Hoạt Động</Link>
-            <Link href="#support" className="hover:text-primary transition-colors text-muted-foreground">Hỗ Trợ</Link>
           </nav>
           <div className="flex items-center gap-4">
             <Button variant="ghost" asChild>
@@ -88,22 +130,21 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-20">
-        {/* Hero Section */}
         <section className="relative overflow-hidden py-20 lg:py-32 bg-slate-50">
           <div className="container mx-auto px-4 relative z-10">
             <div className="max-w-3xl">
               <Badge variant="outline" className="mb-4 py-1 px-4 border-primary/30 text-primary bg-primary/5">
                 Kết Nối Thế Hệ Mới
               </Badge>
-              <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight font-headline text-foreground">
+              <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight font-headline text-foreground text-center lg:text-left">
                 Hotspot Tốc Độ Cao <br />
                 <span className="text-primary">Mọi Lúc Mọi Nơi</span>
               </h1>
-              <p className="text-xl text-muted-foreground mb-10 max-w-2xl">
+              <p className="text-xl text-muted-foreground mb-10 max-w-2xl text-center lg:text-left mx-auto lg:mx-0">
                 Trải nghiệm Internet liền mạch, an toàn và cực nhanh với {siteName}. 
                 Chọn gói cước, thanh toán qua VietQR và truy cập chỉ trong vài giây.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
                 <Button size="lg" className="h-14 px-8 text-lg font-semibold" asChild>
                   <Link href="#plans">Xem Các Gói Cước <ArrowRight className="ml-2 w-5 h-5" /></Link>
                 </Button>
@@ -114,7 +155,6 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
-          
           <div className="absolute top-0 right-0 w-1/2 h-full opacity-30 pointer-events-none hidden lg:block">
             <div className="absolute inset-0 bg-gradient-to-l from-slate-50 to-transparent z-10" />
             <Image 
@@ -128,7 +168,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Plans Section */}
         <section id="plans" className="py-24 bg-background">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
@@ -182,28 +221,75 @@ export default function LandingPage() {
                 ))}
               </div>
             )}
-            
-            {!isLoadingPlans && plans.length === 0 && (
-              <div className="text-center py-12 border border-dashed rounded-2xl border-border text-muted-foreground">
-                Đang cập nhật các gói cước mới nhất...
-              </div>
-            )}
           </div>
         </section>
 
-        {/* How it works */}
+        {/* Renewal Login Section */}
+        <section id="renewal" className="py-24 bg-slate-100/50">
+          <div className="container mx-auto px-4">
+            <div className="max-w-xl mx-auto">
+              <Card className="border-primary/20 shadow-xl bg-white overflow-hidden">
+                <CardHeader className="bg-primary/5 text-center py-8">
+                  <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3">
+                    <LogIn className="w-6 h-6 text-primary" />
+                  </div>
+                  <CardTitle className="text-2xl font-bold font-headline">Gia Hạn Tài Khoản</CardTitle>
+                  <CardDescription>Đăng nhập để xem ngày hết hạn và mua thêm thời gian sử dụng</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-8">
+                  <form onSubmit={handleRenewalLogin} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="login-user">Tên tài khoản Wi-Fi</Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                        <Input 
+                          id="login-user" 
+                          placeholder="Ví dụ: khach_01" 
+                          className="pl-10 h-11" 
+                          value={loginUsername}
+                          onChange={(e) => setLoginUsername(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="login-pass">Mật khẩu</Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                        <Input 
+                          id="login-pass" 
+                          type="password" 
+                          placeholder="••••••" 
+                          className="pl-10 h-11" 
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <Button type="submit" className="w-full h-12 font-bold text-lg" disabled={isLoggingIn}>
+                      {isLoggingIn ? <Loader2 className="animate-spin mr-2" /> : <LogIn className="mr-2 w-5 h-5" />}
+                      Đăng Nhập Gia Hạn
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </section>
+
         <section id="how-it-works" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-              <div>
+              <div className="text-center lg:text-left">
                 <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline text-foreground">Kết Nối Chỉ Với 3 Bước Đơn Giản</h2>
-                <div className="space-y-8">
+                <div className="space-y-8 max-w-md mx-auto lg:mx-0">
                   {[
                     { title: 'Chọn Gói Cước', desc: 'Duyệt qua danh sách các gói cước tốc độ cao được thiết kế cho nhu cầu của bạn.' },
                     { title: 'Thanh Toán VietQR Tức Thì', desc: 'Quét mã QR bằng ứng dụng ngân hàng để xác thực thanh toán ngay lập tức.' },
                     { title: 'Kích Hoạt Tự Động', desc: 'Tài khoản hotspot của bạn sẽ được tạo tự động. Chỉ cần đăng nhập và tận hưởng!' },
                   ].map((step, idx) => (
-                    <div key={idx} className="flex gap-6">
+                    <div key={idx} className="flex gap-6 text-left">
                       <div className="flex-shrink-0 w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary">
                         {idx + 1}
                       </div>
@@ -238,7 +324,6 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="bg-white border-t border-border py-12">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">

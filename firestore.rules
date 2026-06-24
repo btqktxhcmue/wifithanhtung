@@ -28,7 +28,8 @@ service cloud.firestore {
       }
 
       match /hotspot_users/{id} {
-        allow read, write: if isOwner(userId);
+        allow read: if true; // Cho phép đọc để khách hàng đăng nhập gia hạn
+        allow write: if isOwner(userId);
       }
       
       match /transactions/{id} {
@@ -36,8 +37,7 @@ service cloud.firestore {
       }
     }
 
-    // QUY TẮC CHO COLLECTION GROUP (Quan trọng cho Landing Page)
-    // Cho phép đọc danh sách router, gói cước và cấu hình từ bất kỳ đâu (read-only)
+    // QUY TẮC CHO COLLECTION GROUP
     match /{path=**}/routers/{routerId} {
       allow read: if true;
     }
@@ -45,6 +45,9 @@ service cloud.firestore {
       allow read: if true;
     }
     match /{path=**}/settings/{settingId} {
+      allow read: if true;
+    }
+    match /{path=**}/hotspot_users/{id} {
       allow read: if true;
     }
   }

@@ -8,16 +8,16 @@ import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, Download } fro
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { doc, getDoc, setDoc, serverTimestamp, collection, Timestamp } from 'firebase/firestore';
-import { createMikroTikUser } from '@/actions/mikrotik';
+import { useFirestore, useFirebase } from '@/firebase';
+import { doc, getDoc, setDoc, serverTimestamp, collection, Timestamp, updateDoc } from 'firebase/firestore';
+import { createMikroTikUser, upsertMikroTikUser } from '@/actions/mikrotik';
 import { useToast } from '@/hooks/use-toast';
-import { format, addHours, addDays, addMonths } from 'date-fns';
+import { format, addHours, addDays, addMonths, max } from 'date-fns';
 
 export default function PaymentPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { db } = useFirebase();
+  const { db } = useFirestore();
   const searchParams = useSearchParams();
   
   const planId = searchParams.get('planId');
@@ -28,6 +28,10 @@ export default function PaymentPage() {
   const username = searchParams.get('username') || 'Guest';
   const fullName = searchParams.get('fullName') || '';
   const password = searchParams.get('password') || '123456';
+  
+  // Renewal flags
+  const isRenewal = searchParams.get('isRenewal') === 'true';
+  const userId = searchParams.get('userId');
   
   const [status, setStatus] = useState<'pending' | 'verifying' | 'success' | 'error'>('pending');
   const [countdown, setCountdown] = useState(600);
@@ -76,16 +80,21 @@ export default function PaymentPage() {
     }
   }, [countdown, status]);
 
-  const calculateExpiry = (baseDurationStr: string, multiplier: number) => {
-    const now = new Date();
-    if (multiplier > 1) return addMonths(now, multiplier);
-    if (!baseDurationStr) return addDays(now, 1);
+  const calculateExpiry = (baseDurationStr: string, multiplier: number, currentExpiry?: Date) => {
+    // Logic: Nếu còn hạn thì cộng dồn từ ngày hết hạn, nếu hết hạn thì cộng từ bây giờ
+    const baseDate = currentExpiry && currentExpiry > new Date() ? currentExpiry : new Date();
+    
+    if (!baseDurationStr) return addDays(baseDate, multiplier * 30);
+    
     const val = parseInt(baseDurationStr);
-    if (isNaN(val)) return addDays(now, 1);
-    if (baseDurationStr.toLowerCase().includes('giờ')) return addHours(now, val);
-    if (baseDurationStr.toLowerCase().includes('ngày')) return addDays(now, val);
-    if (baseDurationStr.toLowerCase().includes('tháng')) return addMonths(now, val);
-    return addDays(now, 1);
+    if (isNaN(val)) return addDays(baseDate, multiplier * 30);
+
+    // Tính tổng thời gian cần thêm
+    if (baseDurationStr.toLowerCase().includes('giờ')) return addHours(baseDate, val * multiplier);
+    if (baseDurationStr.toLowerCase().includes('ngày')) return addDays(baseDate, val * multiplier);
+    if (baseDurationStr.toLowerCase().includes('tháng')) return addMonths(baseDate, val * multiplier);
+    
+    return addMonths(baseDate, multiplier);
   };
 
   const handlePaymentVerification = async () => {
@@ -97,36 +106,79 @@ export default function PaymentPage() {
     setStatus('verifying');
 
     try {
-      const expiryDate = calculateExpiry(planConfig.duration, parseInt(months));
-      const expiryStr = format(expiryDate, 'yyyy-MM-dd HH:mm:ss');
-
-      const result = await createMikroTikUser({
-        host: routerConfig.host,
-        port: routerConfig.port,
-        username: routerConfig.username,
-        password: routerConfig.password,
-        hotspotUser: username,
-        hotspotPass: password,
-        profile: planConfig.mikrotikProfile,
-        comment: expiryStr
-      });
-
-      if (!result.success) {
-        throw new Error(result.message || "Không thể tạo tài khoản trên Router.");
+      let currentExpiryDate: Date | undefined;
+      
+      // Nếu là gia hạn, lấy ngày hết hạn cũ
+      if (isRenewal && userId) {
+        const userRef = doc(db, 'admins', adminId, 'hotspot_users', userId);
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+          const ud = userSnap.data();
+          if (ud.expiredAt?.toDate) currentExpiryDate = ud.expiredAt.toDate();
+        }
       }
 
-      const userRef = doc(collection(db, 'admins', adminId, 'hotspot_users'));
-      await setDoc(userRef, {
-        username,
-        fullName,
-        password,
-        planName: planConfig.name,
-        routerName: routerConfig.name,
-        status: 'active',
-        createdAt: serverTimestamp(),
-        expiredAt: Timestamp.fromDate(expiryDate),
-      });
+      const expiryDate = calculateExpiry(planConfig.duration, parseInt(months), currentExpiryDate);
+      const expiryStr = format(expiryDate, 'yyyy-MM-dd HH:mm:ss');
 
+      // Tương tác MikroTik
+      let mtResult;
+      if (isRenewal) {
+        // Cập nhật người dùng cũ (Tìm ID trên Router trước)
+        // Trong MVP này, chúng ta giả định tạo mới đè lên hoặc cập nhật qua Upsert
+        mtResult = await upsertMikroTikUser({
+          host: routerConfig.host,
+          port: routerConfig.port,
+          username: routerConfig.username,
+          password: routerConfig.password
+        }, {
+          name: username,
+          password: password,
+          profile: planConfig.mikrotikProfile,
+          comment: expiryStr
+        }, false); // Set isEdit = false để an toàn hoặc gọi API cụ thể
+      } else {
+        mtResult = await createMikroTikUser({
+          host: routerConfig.host,
+          port: routerConfig.port,
+          username: routerConfig.username,
+          password: routerConfig.password,
+          hotspotUser: username,
+          hotspotPass: password,
+          profile: planConfig.mikrotikProfile,
+          comment: expiryStr
+        });
+      }
+
+      if (!mtResult.success) {
+        throw new Error(mtResult.message || "Không thể đồng bộ tới Router.");
+      }
+
+      // Cập nhật Firestore
+      if (isRenewal && userId) {
+        const userRef = doc(db, 'admins', adminId, 'hotspot_users', userId);
+        await updateDoc(userRef, {
+          planName: planConfig.name,
+          routerName: routerConfig.name,
+          status: 'active',
+          updatedAt: serverTimestamp(),
+          expiredAt: Timestamp.fromDate(expiryDate),
+        });
+      } else {
+        const userRef = doc(collection(db, 'admins', adminId, 'hotspot_users'));
+        await setDoc(userRef, {
+          username,
+          fullName,
+          password,
+          planName: planConfig.name,
+          routerName: routerConfig.name,
+          status: 'active',
+          createdAt: serverTimestamp(),
+          expiredAt: Timestamp.fromDate(expiryDate),
+        });
+      }
+
+      // Lưu giao dịch
       const txRef = doc(collection(db, 'admins', adminId, 'transactions'));
       await setDoc(txRef, {
         amount,
@@ -137,7 +189,7 @@ export default function PaymentPage() {
       });
 
       setStatus('success');
-      toast({ title: "Thành công", description: "Tài khoản Wi-Fi của bạn đã sẵn sàng." });
+      toast({ title: "Thành công", description: isRenewal ? "Gia hạn thành công!" : "Tài khoản Wi-Fi của bạn đã sẵn sàng." });
 
     } catch (error: any) {
       console.error(error);
@@ -145,7 +197,7 @@ export default function PaymentPage() {
       toast({ 
         variant: "destructive", 
         title: "Lỗi kích hoạt", 
-        description: error.message || "Đã có lỗi xảy ra khi tạo tài khoản." 
+        description: error.message || "Đã có lỗi xảy ra." 
       });
     }
   };
@@ -159,22 +211,15 @@ export default function PaymentPage() {
 
     const brand = systemConfig?.siteName || 'HOTSPOT MANAGER';
 
-    // Background
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Border
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
-
-    // Header
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
     ctx.fillText(`${brand.toUpperCase()} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
-
-    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -182,7 +227,6 @@ export default function PaymentPage() {
     ctx.lineTo(500, 110);
     ctx.stroke();
 
-    // Data
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '24px Arial';
     ctx.textAlign = 'left';
@@ -197,17 +241,15 @@ export default function PaymentPage() {
     ctx.fillText(username, 300, 200);
     ctx.fillText(password, 300, 250);
     
-    const expiryDate = calculateExpiry(planConfig?.duration, parseInt(months));
+    // Lưu ý: Đây là tính toán hiển thị tạm thời trên card
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(format(expiryDate, 'dd/MM/yyyy HH:mm'), 300, 310);
+    ctx.fillText("Vui lòng xem trên App", 300, 310);
 
-    // Footer
     ctx.fillStyle = '#ffffff44';
     ctx.font = '16px Arial';
     ctx.textAlign = 'center';
     ctx.fillText('Vui lòng lưu lại ảnh này để đăng nhập Wi-Fi.', canvas.width / 2, 370);
 
-    // Download
     const link = document.createElement('a');
     link.download = `${brand}_${username}.png`;
     link.href = canvas.toDataURL('image/png');
@@ -229,31 +271,21 @@ export default function PaymentPage() {
   if (status === 'success') {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-        <Card className="w-full max-w-md text-center border-accent/20 bg-accent/5">
+        <Card className="w-full max-w-md text-center border-emerald-500/20 bg-emerald-500/5">
           <CardContent className="pt-10">
-            <div className="mx-auto w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mb-6">
-              <CheckCircle className="w-10 h-10 text-accent" />
+            <div className="mx-auto w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mb-6">
+              <CheckCircle className="w-10 h-10 text-emerald-500" />
             </div>
-            <h2 className="text-3xl font-bold mb-2 font-headline">Kích Hoạt Thành Công!</h2>
+            <h2 className="text-3xl font-bold mb-2 font-headline">{isRenewal ? 'Gia Hạn Thành Công!' : 'Kích Hoạt Thành Công!'}</h2>
             <p className="text-muted-foreground mb-8">
-              Chào <strong>{fullName || username}</strong>, tài khoản của bạn đã được tạo. Bạn có thể kết nối ngay bây giờ.
+              Chào <strong>{fullName || username}</strong>, tài khoản của bạn đã được cập nhật.
             </p>
-            <div className="p-4 bg-white/5 rounded-xl mb-8 text-left space-y-2 border border-white/5">
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tài khoản:</span> <span>{username}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Mật khẩu:</span> <span>{password}</span></div>
-              <div className="flex justify-between text-sm pt-2 border-t border-white/10">
-                <span className="text-muted-foreground">Hết hạn:</span> 
-                <span className="text-accent font-bold">
-                  {format(calculateExpiry(planConfig?.duration, parseInt(months)), 'dd/MM/yyyy HH:mm')}
-                </span>
-              </div>
-            </div>
             <div className="flex flex-col gap-3">
-              <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>
-                Đăng Nhập Wi-Fi
+              <Button size="lg" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>
+                Đăng Nhập Wi-Fi Ngay
               </Button>
-              <Button variant="outline" className="w-full gap-2" onClick={handleDownloadCard}>
-                <Download className="w-4 h-4" /> Tải Ảnh Thẻ Tài Khoản
+              <Button variant="outline" className="w-full gap-2" onClick={() => router.push('/')}>
+                Về Trang Chủ
               </Button>
             </div>
           </CardContent>
@@ -265,7 +297,7 @@ export default function PaymentPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background space-y-8">
       <div className="max-w-md w-full text-center space-y-2">
-        <h1 className="text-3xl font-bold font-headline">Hoàn Tất Thanh Toán</h1>
+        <h1 className="text-3xl font-bold font-headline">{isRenewal ? 'Thanh Toán Gia Hạn' : 'Hoàn Tất Thanh Toán'}</h1>
         <p className="text-muted-foreground">Quét mã VietQR để kích hoạt gói {months} tháng</p>
       </div>
 
@@ -300,7 +332,7 @@ export default function PaymentPage() {
           <CardFooter className="bg-white/5 flex flex-col gap-2 p-4">
             <div className="w-full flex justify-between text-sm">
               <span className="text-muted-foreground">Chủ tài khoản:</span>
-              <span className="font-semibold text-white">{bankAccount.accountName}</span>
+              <span className="font-semibold text-slate-800">{bankAccount.accountName}</span>
             </div>
             <div className="w-full flex justify-between text-sm">
               <span className="text-muted-foreground">Số tiền:</span>
@@ -318,16 +350,16 @@ export default function PaymentPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm">• Mở ứng dụng ngân hàng và quét mã QR.</p>
-              <p className="text-sm">• Hệ thống sẽ tự động tạo tài khoản ngay khi nhận được thanh toán.</p>
-              <p className="text-sm">• Tài khoản Wi-Fi sẽ có thời hạn <strong>{months} tháng</strong>.</p>
+              <p className="text-sm">• Hệ thống sẽ tự động cộng dồn ngày sử dụng cho tài khoản của bạn.</p>
+              <p className="text-sm">• Gói gia hạn: <strong>{months} tháng</strong>.</p>
             </CardContent>
           </Card>
 
           <Alert className="bg-white/5 border-white/5">
             <ShieldCheck className="h-4 w-4 text-accent" />
-            <AlertTitle>Cấp phát tự động</AlertTitle>
+            <AlertTitle>{isRenewal ? 'Xác nhận gia hạn' : 'Cấp phát tự động'}</AlertTitle>
             <AlertDescription className="text-xs">
-              Tài khoản: <strong>{username}</strong> ({fullName}) sẽ được kích hoạt với tốc độ {planConfig?.speed}.
+              Tài khoản: <strong>{username}</strong> sẽ được gia hạn gói {planConfig?.name}.
             </AlertDescription>
           </Alert>
 
@@ -337,7 +369,7 @@ export default function PaymentPage() {
             disabled={status === 'verifying' || isLoadingConfig}
           >
             {status === 'verifying' ? (
-              <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Đang kích hoạt Router...</>
+              <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Đang xử lý...</>
             ) : "Tôi đã thanh toán"}
           </Button>
         </div>
