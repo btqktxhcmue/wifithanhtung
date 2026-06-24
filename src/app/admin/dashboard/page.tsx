@@ -35,6 +35,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
 import RouterAssistant from '@/app/admin/components/router-assistant';
@@ -48,6 +49,17 @@ import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { getMikroTikSystemStats } from '@/actions/mikrotik';
+
+interface RouterHealth {
+  id: string;
+  name: string;
+  cpu: string;
+  ram: string;
+  rx: string;
+  tx: string;
+  status: 'online' | 'offline';
+  isLoading: boolean;
+}
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -67,26 +79,12 @@ export default function AdminDashboard() {
     pendingTx: 0
   });
 
-  // Router Health Stats
+  // Multi-Router Health Stats
   const [routers, setRouters] = useState<any[]>([]);
-  const [routerHealth, setRouterHealth] = useState<{
-    name: string;
-    cpu: string;
-    ram: string;
-    rx: string;
-    tx: string;
-    isLoading: boolean;
-  }>({
-    name: 'Đang tải...',
-    cpu: '0',
-    ram: '0',
-    rx: '0 Mbps',
-    tx: '0 Mbps',
-    isLoading: true
-  });
+  const [routersHealth, setRoutersHealth] = useState<Record<string, RouterHealth>>({});
 
-  // For calculating current throughput (Mbps)
-  const prevTrafficRef = useRef<{ rx: number; tx: number; time: number }>({ rx: 0, tx: 0, time: Date.now() });
+  // For calculating current throughput (Mbps) per router
+  const prevTrafficMapRef = useRef<Record<string, { rx: number; tx: number; time: number }>>({});
 
   useEffect(() => {
     if (!loading && !user) {
@@ -94,84 +92,105 @@ export default function AdminDashboard() {
     }
   }, [user, loading, router]);
 
-  // Fetch routers to use for health monitoring
+  // Fetch routers from Firestore
   useEffect(() => {
     if (!db || !user) return;
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const unsubscribe = onSnapshot(routersRef, (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setRouters(docs);
+      
+      // Initialize health state for new routers
+      const initialHealth: Record<string, RouterHealth> = {};
+      docs.forEach(r => {
+        initialHealth[r.id] = routersHealth[r.id] || {
+          id: r.id,
+          name: r.name,
+          cpu: '0',
+          ram: '0',
+          rx: '0 Mbps',
+          tx: '0 Mbps',
+          status: 'online',
+          isLoading: true
+        };
+      });
+      setRoutersHealth(initialHealth);
     });
     return () => unsubscribe();
   }, [db, user]);
 
-  // Polling Router Stats every 3 seconds
+  // Polling All Routers Stats every 3 seconds
   useEffect(() => {
     if (routers.length === 0 || activeTab !== 'overview') return;
 
-    const router = routers[0]; // Monitor the first router as primary
-    
-    const fetchHealth = async () => {
-      try {
-        const result = await getMikroTikSystemStats({
-          host: router.host,
-          port: router.port,
-          username: router.username,
-          password: router.password
-        });
+    const fetchAllHealth = async () => {
+      const updatedHealth = { ...routersHealth };
 
-        if (result.success) {
-          const { identity, resource, interfaces } = result;
-          
-          // CPU and RAM usage
-          const cpuLoad = resource['cpu-load'] || '0';
-          const totalRam = parseInt(resource['total-memory'] || '1');
-          const freeRam = parseInt(resource['free-memory'] || '0');
-          const ramUsage = Math.round(((totalRam - freeRam) / totalRam) * 100);
-
-          // Calculate Traffic Rate (Mbps)
-          let currentTotalRxBytes = 0;
-          let currentTotalTxBytes = 0;
-          interfaces.forEach((int: any) => {
-            currentTotalRxBytes += parseInt(int['rx-byte'] || '0');
-            currentTotalTxBytes += parseInt(int['tx-byte'] || '0');
+      const promises = routers.map(async (r) => {
+        try {
+          const result = await getMikroTikSystemStats({
+            host: r.host,
+            port: r.port,
+            username: r.username,
+            password: r.password
           });
 
-          const now = Date.now();
-          const timeDiff = (now - prevTrafficRef.current.time) / 1000; // seconds
-          
-          let rxRateMbps = 0;
-          let txRateMbps = 0;
+          if (result.success) {
+            const { identity, resource, interfaces } = result;
+            const cpuLoad = resource['cpu-load'] || '0';
+            const totalRam = parseInt(resource['total-memory'] || '1');
+            const freeRam = parseInt(resource['free-memory'] || '0');
+            const ramUsage = Math.round(((totalRam - freeRam) / totalRam) * 100);
 
-          if (prevTrafficRef.current.rx > 0 && timeDiff > 0) {
-            // Formula: (Current - Prev) * 8 (bits) / time / 1024^2 (Mega)
-            rxRateMbps = ((currentTotalRxBytes - prevTrafficRef.current.rx) * 8) / timeDiff / (1024 * 1024);
-            txRateMbps = ((currentTotalTxBytes - prevTrafficRef.current.tx) * 8) / timeDiff / (1024 * 1024);
+            let currentTotalRxBytes = 0;
+            let currentTotalTxBytes = 0;
+            interfaces.forEach((int: any) => {
+              currentTotalRxBytes += parseInt(int['rx-byte'] || '0');
+              currentTotalTxBytes += parseInt(int['tx-byte'] || '0');
+            });
+
+            const now = Date.now();
+            const prev = prevTrafficMapRef.current[r.id] || { rx: 0, tx: 0, time: now };
+            const timeDiff = (now - prev.time) / 1000;
+            
+            let rxRateMbps = 0;
+            let txRateMbps = 0;
+
+            if (prev.rx > 0 && timeDiff > 0) {
+              rxRateMbps = ((currentTotalRxBytes - prev.rx) * 8) / timeDiff / (1024 * 1024);
+              txRateMbps = ((currentTotalTxBytes - prev.tx) * 8) / timeDiff / (1024 * 1024);
+            }
+
+            prevTrafficMapRef.current[r.id] = { 
+              rx: currentTotalRxBytes, 
+              tx: currentTotalTxBytes, 
+              time: now 
+            };
+
+            updatedHealth[r.id] = {
+              id: r.id,
+              name: identity?.name || r.name,
+              cpu: cpuLoad.toString(),
+              ram: ramUsage.toString(),
+              rx: rxRateMbps.toFixed(2) + ' Mbps',
+              tx: txRateMbps.toFixed(2) + ' Mbps',
+              status: 'online',
+              isLoading: false
+            };
+          } else {
+            updatedHealth[r.id] = { ...updatedHealth[r.id], status: 'offline', isLoading: false };
           }
-
-          // Update ref for next poll
-          prevTrafficRef.current = { 
-            rx: currentTotalRxBytes, 
-            tx: currentTotalTxBytes, 
-            time: now 
-          };
-
-          setRouterHealth({
-            name: identity?.name || router.name,
-            cpu: cpuLoad.toString(),
-            ram: ramUsage.toString(),
-            rx: rxRateMbps.toFixed(2) + ' Mbps',
-            tx: txRateMbps.toFixed(2) + ' Mbps',
-            isLoading: false
-          });
+        } catch (e) {
+          updatedHealth[r.id] = { ...updatedHealth[r.id], status: 'offline', isLoading: false };
         }
-      } catch (e) {
-        console.error("Health poll error:", e);
-      }
+      });
+
+      await Promise.all(promises);
+      setRoutersHealth(updatedHealth);
     };
 
-    fetchHealth();
-    const interval = setInterval(fetchHealth, 3000);
+    fetchAllHealth();
+    const interval = setInterval(fetchAllHealth, 3000);
     return () => clearInterval(interval);
   }, [routers, activeTab]);
 
@@ -385,87 +404,96 @@ export default function AdminDashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-                {/* Network Health */}
+                {/* Multi-Network Health */}
                 <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
                   <CardHeader className="flex flex-row items-center justify-between">
                     <div>
                       <CardTitle className="text-lg text-slate-800">Tình trạng hệ thống</CardTitle>
-                      <CardDescription>Tên thiết bị: <span className="text-primary font-bold">{routerHealth.name}</span></CardDescription>
+                      <CardDescription>Giám sát thời gian thực {routers.length} thiết bị</CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Live</span>
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Live Poll</span>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <div className="space-y-4">
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-xs mb-1">
-                            <span className="flex items-center gap-2 text-muted-foreground font-medium">
-                              <Cpu className="w-3.5 h-3.5" /> CPU Load
-                            </span>
-                            <span className={parseInt(routerHealth.cpu) > 80 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}>
-                              {routerHealth.cpu}%
-                            </span>
-                          </div>
-                          <Progress value={parseInt(routerHealth.cpu)} className="h-2 bg-slate-100" />
-                        </div>
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-xs mb-1">
-                            <span className="flex items-center gap-2 text-muted-foreground font-medium">
-                              <HardDrive className="w-3.5 h-3.5" /> RAM Usage
-                            </span>
-                            <span className={parseInt(routerHealth.ram) > 80 ? 'text-red-500 font-bold' : 'text-primary font-bold'}>
-                              {routerHealth.ram}%
-                            </span>
-                          </div>
-                          <Progress value={parseInt(routerHealth.ram)} className="h-2 bg-slate-100" />
-                        </div>
-                      </div>
+                  <CardContent>
+                    <ScrollArea className="h-[400px] pr-4">
+                      <div className="space-y-6">
+                        {routers.length === 0 ? (
+                          <div className="text-center py-20 text-muted-foreground">Chưa có router nào được cấu hình.</div>
+                        ) : (
+                          routers.map((r) => {
+                            const h = routersHealth[r.id];
+                            if (!h) return null;
+                            return (
+                              <div key={r.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/30 space-y-4">
+                                <div className="flex justify-between items-center">
+                                  <div className="flex items-center gap-2">
+                                    <Server className="w-4 h-4 text-primary" />
+                                    <span className="font-bold text-slate-800">Tên thiết bị: <span className="text-primary">{h.name}</span></span>
+                                  </div>
+                                  <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
+                                    {h.status === 'online' ? 'Trực tuyến' : 'Ngoại tuyến'}
+                                  </Badge>
+                                </div>
 
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center justify-center gap-1">
-                          <Download className="w-4 h-4 text-emerald-500" />
-                          <span className="text-[10px] uppercase text-muted-foreground font-bold">Lưu lượng RX</span>
-                          <span className="text-sm font-bold text-slate-800">{routerHealth.rx}</span>
-                        </div>
-                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center justify-center gap-1">
-                          <Upload className="w-4 h-4 text-blue-500" />
-                          <span className="text-[10px] uppercase text-muted-foreground font-bold">Lưu lượng TX</span>
-                          <span className="text-sm font-bold text-slate-800">{routerHealth.tx}</span>
-                        </div>
-                      </div>
-                    </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                  <div className="space-y-3">
+                                    <div className="space-y-1">
+                                      <div className="flex justify-between text-[10px] font-bold uppercase text-muted-foreground">
+                                        <span className="flex items-center gap-1"><Cpu className="w-3 h-3" /> CPU</span>
+                                        <span className={parseInt(h.cpu) > 80 ? 'text-red-500' : 'text-slate-700'}>{h.cpu}%</span>
+                                      </div>
+                                      <Progress value={parseInt(h.cpu)} className="h-1.5" />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <div className="flex justify-between text-[10px] font-bold uppercase text-muted-foreground">
+                                        <span className="flex items-center gap-1"><HardDrive className="w-3 h-3" /> RAM</span>
+                                        <span className={parseInt(h.ram) > 80 ? 'text-red-500' : 'text-slate-700'}>{h.ram}%</span>
+                                      </div>
+                                      <Progress value={parseInt(h.ram)} className="h-1.5" />
+                                    </div>
+                                  </div>
 
-                    <div className="pt-4 border-t border-slate-50">
-                      <div className="flex items-center gap-3 p-3 bg-blue-50/50 rounded-xl border border-blue-100/50">
-                        <div className="p-2 bg-white rounded-lg shadow-sm">
-                          <Zap className="w-4 h-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold truncate text-slate-800">Kết nối API: Ổn định</p>
-                          <p className="text-[10px] text-muted-foreground truncate">Lắng nghe thông báo từ Router MikroTik</p>
-                        </div>
-                        <RefreshCw className={`flex-shrink-0 w-3.5 h-3.5 text-primary/40 ${routerHealth.isLoading ? 'animate-spin' : ''}`} />
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5">
+                                      <Download className="w-3.5 h-3.5 text-emerald-500" />
+                                      <span className="text-[9px] uppercase text-muted-foreground font-bold">RX Speed</span>
+                                      <span className="text-xs font-bold text-slate-800">{h.rx}</span>
+                                    </div>
+                                    <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col items-center justify-center gap-0.5">
+                                      <Upload className="w-3.5 h-3.5 text-blue-500" />
+                                      <span className="text-[9px] uppercase text-muted-foreground font-bold">TX Speed</span>
+                                      <span className="text-xs font-bold text-slate-800">{h.tx}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
                       </div>
-                    </div>
+                    </ScrollArea>
                   </CardContent>
                 </Card>
 
                 {/* Quick Info */}
-                <Card className="bg-white border-slate-100 shadow-sm">
+                <Card className="bg-white border-slate-100 shadow-sm h-fit">
                   <CardHeader>
                     <CardTitle className="text-lg text-slate-800">Thông tin nhanh</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <p className="text-xs text-muted-foreground font-medium">Phiên bản hệ thống</p>
-                      <p className="text-sm font-bold text-slate-800">WiFiLink v1.5.0</p>
+                      <p className="text-sm font-bold text-slate-800">WiFiLink Pro v1.6.0</p>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                       <p className="text-xs text-muted-foreground font-medium">Giao dịch chờ xử lý</p>
                       <p className="text-sm font-bold text-amber-600">{stats.pendingTx} đơn hàng</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                      <p className="text-xs text-muted-foreground font-medium">Tổng số Router</p>
+                      <p className="text-sm font-bold text-primary">{routers.length} thiết bị</p>
                     </div>
                     <Button variant="outline" className="w-full text-xs h-9 border-slate-200 text-slate-600 hover:bg-slate-50" asChild>
                       <Link href="/">Quay lại Trang chủ</Link>
