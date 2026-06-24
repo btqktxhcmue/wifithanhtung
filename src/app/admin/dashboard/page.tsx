@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -25,6 +24,7 @@ import {
   CheckCircle2,
   XCircle as XCircleIcon,
   Sparkles,
+  Terminal,
   ChevronRight,
   ShieldCheck,
   X,
@@ -44,6 +44,7 @@ import TransactionHistory from '@/app/admin/components/transaction-history';
 import SystemSettings from '@/app/admin/components/system-settings';
 import HotspotProfiles from '@/app/admin/components/hotspot-profiles';
 import MikroTikUsers from '@/app/admin/components/mikrotik-users';
+import WebhookLogs from '@/app/admin/components/webhook-logs';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -360,6 +361,7 @@ export default function AdminDashboard() {
     { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
     { id: 'router-users', icon: UserCheck, label: 'Tài khoản Router' },
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
+    { id: 'webhook-logs', icon: Terminal, label: 'Webhook Logs' },
     { id: 'plans', icon: Package, label: 'Quản lý Giao diện Web' },
     { id: 'profiles', icon: Layers, label: 'Dịch vụ MikroTik' },
     { id: 'mikrotik', icon: Cpu, label: 'Cấu hình MikroTik' },
@@ -537,6 +539,7 @@ export default function AdminDashboard() {
           {activeTab === 'users' && <UserManagement />}
           {activeTab === 'router-users' && <MikroTikUsers />}
           {activeTab === 'payments' && <TransactionHistory />}
+          {activeTab === 'webhook-logs' && <WebhookLogs />}
           {activeTab === 'mikrotik' && <MikroTikConfig />}
           {activeTab === 'profiles' && <HotspotProfiles />}
           {activeTab === 'assistant' && <RouterAssistant />}
