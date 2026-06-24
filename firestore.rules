@@ -8,7 +8,7 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Quy tắc cho các bộ sưu tập con của admin
+    // Quy tắc cho các bộ sưu tập của admin (truy cập trực tiếp)
     match /admins/{userId} {
       allow read, write: if isOwner(userId);
 
@@ -22,12 +22,7 @@ service cloud.firestore {
         allow write: if isOwner(userId);
       }
       
-      match /settings/payment {
-        allow read: if true;
-        allow write: if isOwner(userId);
-      }
-
-      match /settings/system {
+      match /settings/{settingId} {
         allow read: if true;
         allow write: if isOwner(userId);
       }
@@ -41,18 +36,15 @@ service cloud.firestore {
       }
     }
 
-    // Hỗ trợ truy vấn Collection Group cho dữ liệu công khai
+    // QUY TẮC CHO COLLECTION GROUP (Quan trọng cho Landing Page)
+    // Cho phép đọc danh sách router, gói cước và cấu hình từ bất kỳ đâu (read-only)
     match /{path=**}/routers/{routerId} {
       allow read: if true;
     }
     match /{path=**}/plans/{planId} {
       allow read: if true;
     }
-    // Cho phép đọc các tài liệu cấu hình cụ thể ở bất kỳ cấp độ nào nếu cần
-    match /{path=**}/settings/payment {
-      allow read: if true;
-    }
-    match /{path=**}/settings/system {
+    match /{path=**}/settings/{settingId} {
       allow read: if true;
     }
   }

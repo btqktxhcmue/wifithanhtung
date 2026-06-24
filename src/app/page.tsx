@@ -22,7 +22,7 @@ export default function LandingPage() {
     async function fetchData() {
       if (!db) return;
       try {
-        // Fetch Plans
+        // Fetch Plans via Collection Group
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
         const planList = querySnapshot.docs.map(doc => ({
@@ -31,7 +31,7 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Site Config (Pick the first one found from any admin for the landing page)
+        // Fetch Site Config via Collection Group
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
         const systemSnapshot = await getDocs(systemQuery);
         const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
@@ -39,9 +39,10 @@ export default function LandingPage() {
           setSiteName(systemDoc.data().siteName || 'Hotspot Manager');
         }
       } catch (error: any) {
+        // Chỉ emit lỗi nếu thực sự là lỗi quyền hạn và không phải do dữ liệu trống
         if (error.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'collectionGroup/system-plans',
+            path: 'collectionGroup/public-data',
             operation: 'list',
           }));
         }
