@@ -57,14 +57,21 @@ export async function getMikroTikSystemStats(config: any) {
   const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 
   try {
-    // 1. Get Resource (CPU, RAM)
+    // 1. Get Identity (Name)
+    const idResponse = await fetch(`${protocol}://${host}:${port}/rest/system/identity`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const identity = idResponse.ok ? await idResponse.json() : { name: 'MikroTik' };
+
+    // 2. Get Resource (CPU, RAM)
     const resResponse = await fetch(`${protocol}://${host}:${port}/rest/system/resource`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
     });
     const resources = resResponse.ok ? await resResponse.json() : [{}];
 
-    // 2. Get Interfaces (Traffic)
+    // 3. Get Interfaces (Traffic)
     const intResponse = await fetch(`${protocol}://${host}:${port}/rest/interface`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
@@ -73,7 +80,8 @@ export async function getMikroTikSystemStats(config: any) {
 
     return {
       success: true,
-      resource: resources[0] || {},
+      identity: identity,
+      resource: resources[0] || resources || {}, // ROS v7 might return object directly or array
       interfaces: interfaces
     };
   } catch (error: any) {

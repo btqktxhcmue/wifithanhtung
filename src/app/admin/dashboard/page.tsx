@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
@@ -80,10 +80,13 @@ export default function AdminDashboard() {
     name: 'Đang tải...',
     cpu: '0',
     ram: '0',
-    rx: '0',
-    tx: '0',
+    rx: '0 Mbps',
+    tx: '0 Mbps',
     isLoading: true
   });
+
+  // For calculating current throughput (Mbps)
+  const prevTrafficRef = useRef<{ rx: number; tx: number; time: number }>({ rx: 0, tx: 0, time: Date.now() });
 
   useEffect(() => {
     if (!loading && !user) {
@@ -118,36 +121,47 @@ export default function AdminDashboard() {
         });
 
         if (result.success) {
-          const { resource, interfaces } = result;
+          const { identity, resource, interfaces } = result;
           
-          // Calculate CPU and RAM percentage
+          // CPU and RAM usage
           const cpuLoad = resource['cpu-load'] || '0';
           const totalRam = parseInt(resource['total-memory'] || '1');
           const freeRam = parseInt(resource['free-memory'] || '0');
           const ramUsage = Math.round(((totalRam - freeRam) / totalRam) * 100);
 
-          // Calculate Traffic (Sum of all interfaces for simple demo)
-          let totalRx = 0;
-          let totalTx = 0;
+          // Calculate Traffic Rate (Mbps)
+          let currentTotalRxBytes = 0;
+          let currentTotalTxBytes = 0;
           interfaces.forEach((int: any) => {
-            totalRx += parseInt(int['rx-byte'] || '0');
-            totalTx += parseInt(int['tx-byte'] || '0');
+            currentTotalRxBytes += parseInt(int['rx-byte'] || '0');
+            currentTotalTxBytes += parseInt(int['tx-byte'] || '0');
           });
 
-          // Format bytes to readable string (MB)
-          const formatTraffic = (bytes: number) => {
-            if (bytes === 0) return '0 B';
-            const mb = bytes / (1024 * 1024);
-            if (mb > 1024) return (mb / 1024).toFixed(2) + ' GB';
-            return mb.toFixed(2) + ' MB';
+          const now = Date.now();
+          const timeDiff = (now - prevTrafficRef.current.time) / 1000; // seconds
+          
+          let rxRateMbps = 0;
+          let txRateMbps = 0;
+
+          if (prevTrafficRef.current.rx > 0 && timeDiff > 0) {
+            // Formula: (Current - Prev) * 8 (bits) / time / 1024^2 (Mega)
+            rxRateMbps = ((currentTotalRxBytes - prevTrafficRef.current.rx) * 8) / timeDiff / (1024 * 1024);
+            txRateMbps = ((currentTotalTxBytes - prevTrafficRef.current.tx) * 8) / timeDiff / (1024 * 1024);
+          }
+
+          // Update ref for next poll
+          prevTrafficRef.current = { 
+            rx: currentTotalRxBytes, 
+            tx: currentTotalTxBytes, 
+            time: now 
           };
 
           setRouterHealth({
-            name: router.name,
+            name: identity?.name || router.name,
             cpu: cpuLoad.toString(),
             ram: ramUsage.toString(),
-            rx: formatTraffic(totalRx),
-            tx: formatTraffic(totalTx),
+            rx: rxRateMbps.toFixed(2) + ' Mbps',
+            tx: txRateMbps.toFixed(2) + ' Mbps',
             isLoading: false
           });
         }
