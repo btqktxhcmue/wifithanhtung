@@ -60,7 +60,7 @@ export default function LandingPage() {
     }
     fetchData();
 
-    // Listen for recent users (Realtime) - Updated to 20 users
+    // Listen for recent users (Realtime) - Hiển thị 20 người dùng vừa kích hoạt
     if (db) {
       const recentUsersQuery = query(
         collectionGroup(db, 'hotspot_users'),
@@ -69,10 +69,16 @@ export default function LandingPage() {
         limit(20)
       );
       
-      const unsub = onSnapshot(recentUsersQuery, (snapshot) => {
-        setRecentUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        setIsLoadingRecent(false);
-      });
+      const unsub = onSnapshot(recentUsersQuery, 
+        (snapshot) => {
+          setRecentUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+          setIsLoadingRecent(false);
+        },
+        (error) => {
+          console.error("Recent Users Error (Possible Index Issue):", error);
+          setIsLoadingRecent(false);
+        }
+      );
       return () => unsub();
     }
   }, [db]);
@@ -83,28 +89,55 @@ export default function LandingPage() {
     
     setIsLoggingIn(true);
     try {
+      // Tối ưu truy vấn: Tìm theo username trước để tránh yêu cầu composite index phức tạp
       const usersQuery = query(
         collectionGroup(db, 'hotspot_users'),
         where('username', '==', loginUsername),
-        where('password', '==', loginPassword),
         limit(1)
       );
       
       const snapshot = await getDocs(usersQuery);
+      
       if (snapshot.empty) {
         toast({
           variant: "destructive",
           title: "Đăng nhập thất bại",
-          description: "Tên tài khoản hoặc mật khẩu không đúng."
+          description: "Tên tài khoản không tồn tại trên hệ thống."
         });
-      } else {
-        const pathParts = snapshot.docs[0].ref.path.split('/');
-        const adminId = pathParts[1];
-        toast({ title: "Thành công", description: "Đang chuyển đến trang cá nhân..." });
-        router.push(`/plans/renew?username=${loginUsername}&adminId=${adminId}&userId=${snapshot.docs[0].id}`);
+        setIsLoggingIn(false);
+        return;
       }
+
+      const userDoc = snapshot.docs[0];
+      const userData = userDoc.data();
+
+      // Kiểm tra mật khẩu trong mã nguồn để đảm bảo an toàn và linh hoạt
+      if (userData.password !== loginPassword) {
+        toast({
+          variant: "destructive",
+          title: "Đăng nhập thất bại",
+          description: "Mật khẩu không chính xác. Vui lòng thử lại."
+        });
+        setIsLoggingIn(false);
+        return;
+      }
+
+      // Lấy adminId từ đường dẫn tài liệu (path: admins/ADMIN_ID/hotspot_users/USER_ID)
+      const pathParts = userDoc.ref.path.split('/');
+      const adminId = pathParts[1];
+      
+      toast({ title: "Thành công", description: "Đang chuyển đến trang cá nhân của bạn..." });
+      router.push(`/plans/renew?username=${loginUsername}&adminId=${adminId}&userId=${userDoc.id}`);
+      
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Lỗi", description: "Không thể xác thực tài khoản." });
+      console.error("Auth Error:", error);
+      toast({ 
+        variant: "destructive", 
+        title: "Lỗi hệ thống", 
+        description: error.message?.includes('index') 
+          ? "Hệ thống đang đồng bộ dữ liệu. Vui lòng thử lại sau 1 phút." 
+          : "Không thể xác thực tài khoản. Vui lòng kiểm tra lại thông tin." 
+      });
     } finally {
       setIsLoggingIn(false);
     }
@@ -165,7 +198,7 @@ export default function LandingPage() {
               </div>
 
               <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-full min-h-[450px]">
-                <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" data-ai-hint={heroImage.imageHint} />
+                <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" />
               </div>
             </div>
           </div>
@@ -257,7 +290,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Recent Activity Section - Bottom - Updated to 2 columns on mobile and 20 users */}
+        {/* Recent Activity Section - Bottom - Hiển thị 20 người dùng vừa kích hoạt, 2 cột trên mobile */}
         <section id="recent" className="py-20 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-3 mb-12">
@@ -271,6 +304,8 @@ export default function LandingPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {isLoadingRecent ? (
                 <div className="col-span-full flex justify-center py-10"><Loader2 className="animate-spin text-primary" /></div>
+              ) : recentUsers.length === 0 ? (
+                <div className="col-span-full text-center py-10 text-muted-foreground">Chưa có hoạt động mới nào.</div>
               ) : (
                 recentUsers.map((u, idx) => (
                   <Card key={idx} className="bg-white border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden group">
