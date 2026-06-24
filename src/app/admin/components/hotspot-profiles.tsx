@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,8 +13,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { getMikroTikProfiles, upsertMikroTikProfile, deleteMikroTikProfile } from '@/actions/mikrotik';
-import { useFirestore, useUser } from '@/firebase';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, onSnapshot, query, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 
 export default function HotspotProfiles() {
   const { toast } = useToast();
@@ -105,6 +106,32 @@ export default function HotspotProfiles() {
     setIsDialogOpen(true);
   };
 
+  const syncProfileToFirebase = async (profileData: any) => {
+    if (!db || !user) return;
+    // Đồng bộ vào collection 'plans' để hiển thị ở trang chủ
+    const planId = profileData.name.replace(/[^a-zA-Z0-9]/g, '_');
+    const planRef = doc(db, 'admins', user.uid, 'plans', planId);
+    
+    const data = {
+      name: profileData.name,
+      price: "10.000", // Giá mặc định, admin có thể sửa lại ở tab Gói Cước
+      duration: "30 Ngày",
+      speed: profileData['rate-limit'] || "Tốc độ cao",
+      mikrotikProfile: profileData.name,
+      description: `Đồng bộ từ Router ${profileData.name}`,
+      updatedAt: serverTimestamp(),
+    };
+
+    setDoc(planRef, data, { merge: true })
+      .catch(async (e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: planRef.path,
+          operation: 'write',
+          requestResourceData: data
+        }));
+      });
+  };
+
   const handleSave = async () => {
     const router = routers.find(r => r.id === selectedRouterId);
     if (!router || !form.name) return;
@@ -120,11 +147,14 @@ export default function HotspotProfiles() {
       }, payload, !!editingProfile);
 
       if (result.success) {
-        toast({ title: "Thành công", description: `Đã ${editingProfile ? 'cập nhật' : 'tạo'} profile.` });
+        // Đồng bộ sang Firebase
+        await syncProfileToFirebase(form);
+        
+        toast({ title: "Thành công", description: `Đã cập nhật trên Router và Cloud.` });
         setIsDialogOpen(false);
         fetchProfiles();
       } else {
-        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+        toast({ variant: "destructive", title: "Lỗi Router", description: result.message });
       }
     } catch (error: any) {
       toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
@@ -133,25 +163,36 @@ export default function HotspotProfiles() {
     }
   };
 
-  const handleDelete = async (profileId: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa profile này trực tiếp trên Router?')) return;
+  const handleDelete = async (profile: any) => {
+    if (!confirm(`Xóa profile ${profile.name} trên cả Router và Cloud?`)) return;
     const router = routers.find(r => r.id === selectedRouterId);
-    if (!router) return;
+    if (!router || !db || !user) return;
 
     setIsProcessing(true);
     try {
+      // 1. Xóa trên Router
       const result = await deleteMikroTikProfile({
         host: router.host,
         port: router.port,
         username: router.username,
         password: router.password
-      }, profileId);
+      }, profile['.id']);
 
       if (result.success) {
-        toast({ title: "Đã xóa", description: "Profile đã được gỡ khỏi Router." });
+        // 2. Xóa trên Firebase
+        const planId = profile.name.replace(/[^a-zA-Z0-9]/g, '_');
+        const planRef = doc(db, 'admins', user.uid, 'plans', planId);
+        deleteDoc(planRef).catch(e => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: planRef.path,
+            operation: 'delete'
+          }));
+        });
+
+        toast({ title: "Đã xóa", description: "Dữ liệu đã được gỡ khỏi Router và Cloud." });
         fetchProfiles();
       } else {
-        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+        toast({ variant: "destructive", title: "Lỗi Router", description: result.message });
       }
     } catch (error: any) {
       toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
@@ -165,7 +206,7 @@ export default function HotspotProfiles() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline">Dịch vụ MikroTik</h2>
-          <p className="text-muted-foreground">Quản lý trực tiếp User Profiles trên RouterOS v7</p>
+          <p className="text-muted-foreground">Đồng bộ trực tiếp User Profiles giữa Router và Cloud</p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
@@ -191,9 +232,9 @@ export default function HotspotProfiles() {
       <Card className="bg-white border-border shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
-            <Layers className="w-5 h-5 text-primary" /> Danh sách User Profiles trên Router
+            <Layers className="w-5 h-5 text-primary" /> Danh sách Profile đang hoạt động
           </CardTitle>
-          <CardDescription>Các cấu hình gói cước thực tế đang có sẵn trên thiết bị</CardDescription>
+          <CardDescription>Các thay đổi tại đây sẽ được cập nhật lên Cloud để hiển thị tại trang chủ</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -244,7 +285,7 @@ export default function HotspotProfiles() {
                         <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(p)} className="h-8 w-8 text-slate-600 hover:text-primary">
                           <Edit3 className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(p['.id'])} className="h-8 w-8 text-slate-600 hover:text-red-500">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(p)} className="h-8 w-8 text-slate-600 hover:text-red-500">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
@@ -263,7 +304,7 @@ export default function HotspotProfiles() {
           <DialogHeader>
             <DialogTitle>{editingProfile ? 'Chỉnh sửa Profile' : 'Tạo Profile mới'}</DialogTitle>
             <DialogDescription>
-              Nhập các thông số kỹ thuật cho User Profile trên MikroTik.
+              Nhập các thông số kỹ thuật. Dữ liệu sẽ được đồng bộ lên Cloud.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -291,7 +332,7 @@ export default function HotspotProfiles() {
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Hủy</Button>
             <Button onClick={handleSave} disabled={isProcessing}>
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-              Lưu thay đổi
+              Lưu & Đồng bộ
             </Button>
           </DialogFooter>
         </DialogContent>

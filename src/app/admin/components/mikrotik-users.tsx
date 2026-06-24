@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -12,8 +13,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { getMikroTikUsers, getMikroTikProfiles, upsertMikroTikUser, deleteMikroTikUser } from '@/actions/mikrotik';
-import { useFirestore, useUser } from '@/firebase';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, onSnapshot, query, doc, setDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 export default function MikroTikUsers() {
   const { toast } = useToast();
@@ -74,7 +75,6 @@ export default function MikroTikUsers() {
         setMtUsers([]);
       }
 
-      // Fetch profiles too for the dropdown
       const profResult = await getMikroTikProfiles({
         host: router.host,
         port: router.port,
@@ -119,6 +119,41 @@ export default function MikroTikUsers() {
     setIsDialogOpen(true);
   };
 
+  const syncUserToFirebase = async (userData: any) => {
+    if (!db || !user) return;
+    const router = routers.find(r => r.id === selectedRouterId);
+    // Sử dụng tên tài khoản làm ID tài liệu Firestore (hoặc slug hóa)
+    const fsUserId = userData.name.replace(/[^a-zA-Z0-9]/g, '_');
+    const userRef = doc(db, 'admins', user.uid, 'hotspot_users', fsUserId);
+    
+    // Parse ngày hết hạn từ comment nếu có
+    let expiredAt = null;
+    try {
+      if (userData.comment && userData.comment.includes('-')) {
+        expiredAt = Timestamp.fromDate(new Date(userData.comment));
+      }
+    } catch (e) {}
+
+    const data = {
+      username: userData.name,
+      password: userData.password,
+      planName: userData.profile,
+      routerName: router?.name || 'Unknown',
+      status: userData.disabled === 'true' ? 'expired' : 'active',
+      createdAt: serverTimestamp(),
+      expiredAt: expiredAt,
+    };
+
+    setDoc(userRef, data, { merge: true })
+      .catch(async (e) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'write',
+          requestResourceData: data
+        }));
+      });
+  };
+
   const handleSave = async () => {
     const router = routers.find(r => r.id === selectedRouterId);
     if (!router || !form.name) return;
@@ -134,11 +169,14 @@ export default function MikroTikUsers() {
       }, payload, !!editingUser);
 
       if (result.success) {
-        toast({ title: "Thành công", description: `Đã ${editingUser ? 'cập nhật' : 'tạo'} tài khoản.` });
+        // Đồng bộ sang Firebase
+        await syncUserToFirebase(form);
+        
+        toast({ title: "Thành công", description: `Đã cập nhật trên Router và Cloud.` });
         setIsDialogOpen(false);
         fetchUsers();
       } else {
-        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+        toast({ variant: "destructive", title: "Lỗi Router", description: result.message });
       }
     } catch (error: any) {
       toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
@@ -147,25 +185,36 @@ export default function MikroTikUsers() {
     }
   };
 
-  const handleDelete = async (userId: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa tài khoản này trực tiếp trên Router?')) return;
+  const handleDelete = async (mtUser: any) => {
+    if (!confirm(`Xóa tài khoản ${mtUser.name} trên cả Router và Cloud?`)) return;
     const router = routers.find(r => r.id === selectedRouterId);
-    if (!router) return;
+    if (!router || !db || !user) return;
 
     setIsProcessing(true);
     try {
+      // 1. Xóa trên Router
       const result = await deleteMikroTikUser({
         host: router.host,
         port: router.port,
         username: router.username,
         password: router.password
-      }, userId);
+      }, mtUser['.id']);
 
       if (result.success) {
-        toast({ title: "Đã xóa", description: "Tài khoản đã được gỡ khỏi Router." });
+        // 2. Xóa trên Firebase
+        const fsUserId = mtUser.name.replace(/[^a-zA-Z0-9]/g, '_');
+        const userRef = doc(db, 'admins', user.uid, 'hotspot_users', fsUserId);
+        deleteDoc(userRef).catch(e => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: userRef.path,
+            operation: 'delete'
+          }));
+        });
+
+        toast({ title: "Đã xóa", description: "Tài khoản đã được gỡ khỏi Router và Cloud." });
         fetchUsers();
       } else {
-        toast({ variant: "destructive", title: "Lỗi", description: result.message });
+        toast({ variant: "destructive", title: "Lỗi Router", description: result.message });
       }
     } catch (error: any) {
       toast({ variant: "destructive", title: "Lỗi hệ thống", description: error.message });
@@ -179,7 +228,7 @@ export default function MikroTikUsers() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline">Tài khoản Router</h2>
-          <p className="text-muted-foreground">Quản lý trực tiếp tài khoản Hotspot trên thiết bị</p>
+          <p className="text-muted-foreground">Quản lý và đồng bộ tài khoản giữa Router và Cloud</p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
@@ -205,9 +254,9 @@ export default function MikroTikUsers() {
       <Card className="bg-white border-border shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
-            <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản trên Router
+            <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản đang hoạt động
           </CardTitle>
-          <CardDescription>Dữ liệu thời gian thực đồng bộ trực tiếp</CardDescription>
+          <CardDescription>Mọi thay đổi sẽ được đồng bộ tức thì sang danh sách Người dùng Hotspot</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -261,7 +310,7 @@ export default function MikroTikUsers() {
                         <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(u)} className="h-8 w-8 text-slate-600 hover:text-primary">
                           <Edit3 className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(u['.id'])} className="h-8 w-8 text-slate-600 hover:text-red-500">
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(u)} className="h-8 w-8 text-slate-600 hover:text-red-500">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
@@ -280,7 +329,7 @@ export default function MikroTikUsers() {
           <DialogHeader>
             <DialogTitle>{editingUser ? 'Chỉnh sửa Tài khoản' : 'Tạo Tài khoản mới'}</DialogTitle>
             <DialogDescription>
-              Nhập thông tin truy cập Hotspot cho thiết bị.
+              Thông tin sẽ được đồng bộ lên Cloud để quản lý tập trung.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -327,7 +376,7 @@ export default function MikroTikUsers() {
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Hủy</Button>
             <Button onClick={handleSave} disabled={isProcessing}>
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-              Lưu thay đổi
+              Lưu & Đồng bộ
             </Button>
           </DialogFooter>
         </DialogContent>
