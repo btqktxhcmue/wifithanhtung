@@ -29,7 +29,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
-  Zap
+  Zap,
+  XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,14 +76,6 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 :local exp [/system scheduler get [find name=("exp-" . $u)] next-run];
 /ip hotspot user set $id comment=[:pick $exp 0 10];
 /system scheduler remove [find name=("exp-" . $u)];
-}
-
-# --- ĐOẠN NỐI THÊM ĐỂ XUẤT RA FILE CHO TRANG HTML ĐỌC ---
-:local finalComment [/ip hotspot user get $id comment];
-:if ($finalComment != "") do={
-    /file print file=("hotspot/ngayhethan/comment-" . $u);
-    :delay 2s;
-    /file set ("hotspot/ngayhethan/comment-" . $u . ".txt") contents=$finalComment;
 }`;
 
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
@@ -258,19 +251,20 @@ export default function AdminDashboard() {
             };
 
             const normalize = (s: string) => (s || '').replace(/\r\n/g, '\n').trim();
+            const normalizedOnLogin = normalize(ON_LOGIN_SCRIPT);
+            const normalizedSystemScript = normalize(SYSTEM_SCRIPT_CONTENT);
             
             const onLoginOk = profiles.length > 0 && profiles.every((p: any) => 
-              normalize(p['on-login']) === normalize(ON_LOGIN_SCRIPT)
+              normalize(p['on-login']) === normalizedOnLogin
             );
 
             const targetScript = scripts.find((s: any) => s.name === 'KiemTraHetHan');
-            const systemScriptOk = targetScript && normalize(targetScript.source) === normalize(SYSTEM_SCRIPT_CONTENT);
+            const systemScriptOk = targetScript && normalize(targetScript.source) === normalizedSystemScript;
 
             const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-            // Logic so sanh mem deo: Chi can chua cac thong so chinh la OK
             const schedulerOk = targetSched && 
               (targetSched['on-event'] || '').includes('KiemTraHetHan') && 
-              ((targetSched.interval || '').includes('1d') || targetSched.interval === '24:00:00') &&
+              ((targetSched.interval || '').includes('1d') || targetSched.interval === '24:00:00' || targetSched.interval === '1d 00:00:00') &&
               (targetSched['start-time'] || '').includes('23:59:59');
 
             updatedHealth[r.id] = {
