@@ -57,41 +57,141 @@ export async function getMikroTikSystemStats(config: any) {
   const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 
   try {
-    // 1. Get Identity (Name)
+    // 1. Get Identity
     const idResponse = await fetch(`${protocol}://${host}:${port}/rest/system/identity`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
     });
     const identity = idResponse.ok ? await idResponse.json() : { name: 'MikroTik' };
 
-    // 2. Get Resource (CPU, RAM)
+    // 2. Get Resource
     const resResponse = await fetch(`${protocol}://${host}:${port}/rest/system/resource`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
     });
     const resources = resResponse.ok ? await resResponse.json() : [{}];
 
-    // 3. Get Interfaces (Traffic)
+    // 3. Get Interfaces
     const intResponse = await fetch(`${protocol}://${host}:${port}/rest/interface`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
     });
     const interfaces = intResponse.ok ? await intResponse.json() : [];
 
-    // 4. Get Profiles (for Script Checking)
+    // 4. Get Profiles (for On-login Check)
     const profResponse = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
     });
     const profiles = profResponse.ok ? await profResponse.json() : [];
 
+    // 5. Get System Scripts
+    const scriptResponse = await fetch(`${protocol}://${host}:${port}/rest/system/script`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const scripts = scriptResponse.ok ? await scriptResponse.json() : [];
+
+    // 6. Get System Schedulers
+    const schedResponse = await fetch(`${protocol}://${host}:${port}/rest/system/scheduler`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const schedulers = schedResponse.ok ? await schedResponse.json() : [];
+
     return {
       success: true,
       identity: identity,
       resource: resources[0] || resources || {},
       interfaces: interfaces,
-      profiles: profiles
+      profiles: profiles,
+      scripts: scripts,
+      schedulers: schedulers
     };
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
+/**
+ * AUTOMATION SYNC ACTIONS
+ */
+
+export async function syncMikroTikAutomation(config: any, automationData: { 
+  onLoginScript: string;
+  systemScript: { name: string; source: string };
+  scheduler: { name: string; onEvent: string; interval: string };
+}) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+
+  try {
+    // 1. Update On-login Script in all Hotspot Profiles
+    const profResponse = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    if (profResponse.ok) {
+      const profiles = await profResponse.json();
+      await Promise.all(profiles.map(async (p: any) => {
+        return fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${p['.id']}`, {
+          method: 'PATCH',
+          headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 'on-login': automationData.onLoginScript }),
+        });
+      }));
+    }
+
+    // 2. Upsert System Script (KiemTraHetHan)
+    const scriptCheckRes = await fetch(`${protocol}://${host}:${port}/rest/system/script`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    if (scriptCheckRes.ok) {
+      const scripts = await scriptCheckRes.json();
+      const existingScript = scripts.find((s: any) => s.name === automationData.systemScript.name);
+      
+      const scriptUrl = existingScript 
+        ? `${protocol}://${host}:${port}/rest/system/script/${existingScript['.id']}`
+        : `${protocol}://${host}:${port}/rest/system/script`;
+      
+      await fetch(scriptUrl, {
+        method: existingScript ? 'PATCH' : 'PUT',
+        headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: automationData.systemScript.name,
+          source: automationData.systemScript.source
+        }),
+      });
+    }
+
+    // 3. Upsert Scheduler (Lich_Quet_Hang_Ngay)
+    const schedCheckRes = await fetch(`${protocol}://${host}:${port}/rest/system/scheduler`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    if (schedCheckRes.ok) {
+      const scheds = await schedCheckRes.json();
+      const existingSched = scheds.find((s: any) => s.name === automationData.scheduler.name);
+
+      const schedUrl = existingSched
+        ? `${protocol}://${host}:${port}/rest/system/scheduler/${existingSched['.id']}`
+        : `${protocol}://${host}:${port}/rest/system/scheduler`;
+
+      await fetch(schedUrl, {
+        method: existingSched ? 'PATCH' : 'PUT',
+        headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: automationData.scheduler.name,
+          'on-event': automationData.scheduler.onEvent,
+          interval: automationData.scheduler.interval,
+          'start-time': 'startup'
+        }),
+      });
+    }
+
+    return { success: true };
   } catch (error: any) {
     return { success: false, message: error.message };
   }
@@ -124,38 +224,6 @@ export async function getMikroTikProfiles(config: any) {
       const errorText = await response.text();
       return { success: false, message: errorText };
     }
-  } catch (error: any) {
-    return { success: false, message: error.message };
-  }
-}
-
-export async function applyMikroTikOnLoginScript(config: any, scriptContent: string) {
-  const { host, port, username, password } = config;
-  const protocol = port === '443' ? 'https' : 'http';
-  const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
-
-  try {
-    const profResponse = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`, {
-      headers: { 'Authorization': authHeader },
-      cache: 'no-store',
-    });
-    if (!profResponse.ok) return { success: false, message: "Không thể lấy danh sách profile" };
-    const profiles = await profResponse.json();
-
-    const results = await Promise.all(profiles.map(async (p: any) => {
-      const updateUrl = `${protocol}://${host}:${port}/rest/ip/hotspot/user/profile/${p['.id']}`;
-      return fetch(updateUrl, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': authHeader,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 'on-login': scriptContent }),
-      });
-    }));
-
-    const allOk = results.every(r => r.ok);
-    return { success: allOk };
   } catch (error: any) {
     return { success: false, message: error.message };
   }

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -28,7 +27,8 @@ import {
   Code,
   CheckCircle2,
   AlertCircle,
-  Sparkles
+  Sparkles,
+  Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,7 +49,7 @@ import MikroTikUsers from '@/app/admin/components/mikrotik-users';
 import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
-import { getMikroTikSystemStats, applyMikroTikOnLoginScript } from '@/actions/mikrotik';
+import { getMikroTikSystemStats, syncMikroTikAutomation } from '@/actions/mikrotik';
 import { useToast } from '@/hooks/use-toast';
 
 interface RouterHealth {
@@ -61,7 +61,9 @@ interface RouterHealth {
   tx: string;
   status: 'online' | 'offline';
   isLoading: boolean;
-  scriptsOk: boolean;
+  onLoginOk: boolean;
+  systemScriptOk: boolean;
+  schedulerOk: boolean;
 }
 
 const ON_LOGIN_SCRIPT = `:local u $user;
@@ -80,6 +82,65 @@ const ON_LOGIN_SCRIPT = `:local u $user;
     /file print file=("hotspot/ngayhethan/comment-" . $u);
     :delay 2s;
     /file set ("hotspot/ngayhethan/comment-" . $u . ".txt") contents=$finalComment;
+}`;
+
+const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
+:local yy; :local mm; :local dd;
+
+# Kiem tra neu ngay co dang mmm/dd/yyyy (kieu cu feb/27/2026)
+:if ($today ~ ".../../....") do={
+    :local months "janfebmaraprmayjunjulaugsepoctnovdec"
+    :local m [:pick $today 0 3]
+    :set mm ([:find $months $m] / 3 + 1)
+    :if ($mm <= 9) do={ :set mm ("0" . $mm) }
+    :set dd [:pick $today 4 6]
+    :set yy [:pick $today 7 11]
+} else={
+    # Kiem tra neu ngay co dang yyyy-mm-dd (kieu moi 2026-02-27)
+    :set yy [:pick $today 0 4]
+    :set mm [:pick $today 5 7]
+    :set dd [:pick $today 8 10]
+}
+
+:local curDateNum [:tonum ($yy . $mm . $dd)]
+:log info "MAY QUET: Hom nay la $yy-$mm-$dd (So: $curDateNum)"
+
+# --- XU LY HOTSPOT ---
+/ip hotspot user {
+    :foreach i in=[find where comment~"^[0-9]"] do={
+        :local uCom [get $i comment]
+        :if ([:len $uCom] >= 10) do={
+            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
+            :local expDateNum [:tonum ($eY . $eM . $eD)]
+            
+            # Xoa neu ngay het han NHO HON HOAC BANG ngay hom nay
+            :if ($expDateNum <= $curDateNum) do={
+                :local uName [get $i name]
+                /ip hotspot active remove [find where user=$uName]
+                /ip hotspot cookie remove [find where user=$uName]
+                remove $i
+                :log warn "DA XOA HOTSPOT: $uName (Het han $uCom)"
+            }
+        }
+    }
+}
+
+# --- XU LY PPPOE ---
+/ppp secret {
+    :foreach i in=[find where comment~"^[0-9]"] do={
+        :local uCom [get $i comment]
+        :if ([:len $uCom] >= 10) do={
+            :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
+            :local expDateNum [:tonum ($eY . $eM . $eD)]
+            
+            :if ($expDateNum <= $curDateNum) do={
+                :local uName [get $i name]
+                /ppp active remove [find where name=$uName]
+                remove $i
+                :log warn "DA XOA PPPOE: $uName (Het han $uCom)"
+            }
+        }
+    }
 }`;
 
 export default function AdminDashboard() {
@@ -138,7 +199,9 @@ export default function AdminDashboard() {
           tx: '0 Mbps',
           status: 'online',
           isLoading: true,
-          scriptsOk: true
+          onLoginOk: true,
+          systemScriptOk: true,
+          schedulerOk: true
         };
       });
       setRoutersHealth(initialHealth);
@@ -162,7 +225,7 @@ export default function AdminDashboard() {
           });
 
           if (result.success) {
-            const { identity, resource, interfaces, profiles } = result;
+            const { identity, resource, interfaces, profiles, scripts, schedulers } = result;
             const cpuLoad = resource['cpu-load'] || '0';
             const totalRam = parseInt(resource['total-memory'] || '1');
             const freeRam = parseInt(resource['free-memory'] || '0');
@@ -193,11 +256,18 @@ export default function AdminDashboard() {
               time: now 
             };
 
-            const scriptsOk = profiles.length > 0 && profiles.every((p: any) => {
-              const profileScript = (p['on-login'] || '').replace(/\r\n/g, '\n').trim();
-              const targetScript = ON_LOGIN_SCRIPT.replace(/\r\n/g, '\n').trim();
-              return profileScript === targetScript;
-            });
+            // Check Automation Consistency
+            const normalize = (s: string) => (s || '').replace(/\r\n/g, '\n').trim();
+            
+            const onLoginOk = profiles.length > 0 && profiles.every((p: any) => 
+              normalize(p['on-login']) === normalize(ON_LOGIN_SCRIPT)
+            );
+
+            const targetScript = scripts.find((s: any) => s.name === 'KiemTraHetHan');
+            const systemScriptOk = targetScript && normalize(targetScript.source) === normalize(SYSTEM_SCRIPT_CONTENT);
+
+            const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
+            const schedulerOk = targetSched && targetSched['on-event'] === 'KiemTraHetHan' && targetSched.interval === '1d 00:00:00';
 
             updatedHealth[r.id] = {
               id: r.id,
@@ -208,7 +278,9 @@ export default function AdminDashboard() {
               tx: txRateMbps.toFixed(2) + ' Mbps',
               status: 'online',
               isLoading: false,
-              scriptsOk: scriptsOk
+              onLoginOk: !!onLoginOk,
+              systemScriptOk: !!systemScriptOk,
+              schedulerOk: !!schedulerOk
             };
           } else {
             updatedHealth[r.id] = { ...updatedHealth[r.id], status: 'offline', isLoading: false };
@@ -285,18 +357,22 @@ export default function AdminDashboard() {
     let successCount = 0;
 
     for (const r of routers) {
-      const result = await applyMikroTikOnLoginScript({
+      const result = await syncMikroTikAutomation({
         host: r.host,
         port: r.port,
         username: r.username,
         password: r.password
-      }, ON_LOGIN_SCRIPT);
+      }, {
+        onLoginScript: ON_LOGIN_SCRIPT,
+        systemScript: { name: 'KiemTraHetHan', source: SYSTEM_SCRIPT_CONTENT },
+        scheduler: { name: 'Lich_Quet_Hang_Ngay', onEvent: 'KiemTraHetHan', interval: '1d 00:00:00' }
+      });
       if (result.success) successCount++;
     }
 
     toast({
-      title: "Cập nhật Script",
-      description: `Đã cập nhật script cho ${successCount}/${routers.length} thiết bị.`
+      title: "Cập nhật Automation",
+      description: `Đã cập nhật script và scheduler cho ${successCount}/${routers.length} thiết bị.`
     });
     setIsUpdatingScript(false);
   };
@@ -319,7 +395,11 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
   ];
 
-  const allScriptsOk = Object.values(routersHealth).length > 0 && Object.values(routersHealth).every(h => h.scriptsOk);
+  const automationSummary = Object.values(routersHealth).reduce((acc, curr) => {
+    if (curr.isLoading) return acc;
+    if (!curr.onLoginOk || !curr.systemScriptOk || !curr.schedulerOk) acc.allOk = false;
+    return acc;
+  }, { allOk: true });
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-white">
@@ -519,48 +599,59 @@ export default function AdminDashboard() {
                 <Card className="bg-white border-slate-100 shadow-sm h-fit">
                   <CardHeader className="text-center">
                     <CardTitle className="text-lg text-slate-800">Cấu hình script</CardTitle>
-                    <CardDescription>Đồng bộ onlogin script cho các profile</CardDescription>
+                    <CardDescription>Tự động hóa ngày hết hạn & Quét định kỳ</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col items-center text-center gap-4">
-                      <div className={`p-3 rounded-full ${allScriptsOk ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
-                        {allScriptsOk ? <CheckCircle2 className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
+                      <div className={`p-3 rounded-full ${automationSummary.allOk ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                        {automationSummary.allOk ? <CheckCircle2 className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
                       </div>
                       <div className="space-y-1 text-center">
                         <p className="text-sm font-bold text-slate-800">
-                          {allScriptsOk ? 'Đã đồng bộ tốt' : 'Cần cập nhật Script'}
+                          {automationSummary.allOk ? 'Hệ thống đã sẵn sàng' : 'Cần đồng bộ Automation'}
                         </p>
-                        <p className="text-xs text-muted-foreground">
-                          {allScriptsOk ? 'Tất cả profile đã được cài đặt onlogin script.' : 'Một số profile chưa có script hoặc không khớp.'}
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {automationSummary.allOk 
+                            ? 'Tất cả các script (On-login, KiemTraHetHan) và Scheduler đã được cài đặt chính xác.' 
+                            : 'Phát hiện thiếu Script KiemTraHetHan hoặc Scheduler Lich_Quet_Hang_Ngay trên một số thiết bị.'}
                         </p>
                       </div>
                     </div>
 
-                    {!allScriptsOk && (
+                    {!automationSummary.allOk && (
                       <Button 
                         className="w-full h-11 gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20" 
                         onClick={handleUpdateScripts}
                         disabled={isUpdatingScript || routers.length === 0}
                       >
-                        {isUpdatingScript ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Code className="w-4 h-4" />}
-                        Cập nhật script
+                        {isUpdatingScript ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                        Cài đặt & Đồng bộ
                       </Button>
                     )}
                     
-                    {allScriptsOk && (
-                      <div className="flex items-center justify-center gap-2 text-[10px] text-emerald-600 font-bold uppercase tracking-widest">
-                        <Sparkles className="w-3 h-3" /> Script Sẵn Sàng
+                    {automationSummary.allOk && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+                          <span className="text-[10px] font-bold text-emerald-700 uppercase">On-login Script</span>
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        </div>
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+                          <span className="text-[10px] font-bold text-emerald-700 uppercase">Script Quét Hết Hạn</span>
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        </div>
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+                          <span className="text-[10px] font-bold text-emerald-700 uppercase">Lịch Quét Hàng Ngày</span>
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        </div>
                       </div>
                     )}
 
                     <div className="pt-4 border-t border-slate-100 space-y-3">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Giao dịch chờ:</span>
-                        <span className="font-bold text-amber-600">{stats.pendingTx} đơn</span>
-                      </div>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Tổng số Router:</span>
-                        <span className="font-bold text-primary">{routers.length} trạm</span>
+                        <span className="text-muted-foreground">Trạng thái:</span>
+                        <span className={automationSummary.allOk ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold'}>
+                          {automationSummary.allOk ? 'Đã kích hoạt' : 'Chưa cấu hình'}
+                        </span>
                       </div>
                     </div>
                   </CardContent>
