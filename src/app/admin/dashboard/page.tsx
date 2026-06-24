@@ -234,10 +234,20 @@ export default function AdminDashboard() {
 
             prevTrafficMapRef.current[r.id] = { rx: currentTotalRxBytes, tx: currentTotalTxBytes, time: now };
 
-            const normalize = (s: string) => (s || '').replace(/\r\n/g, '\n').trim();
-            const onLoginOk = profiles.length > 0 && profiles.every((p: any) => normalize(p['on-login']) === normalize(ON_LOGIN_SCRIPT));
+            // Logic kiểm tra Script thông minh hơn (không so sánh tuyệt đối)
+            const checkOnLogin = (profiles: any[]) => {
+              if (!profiles || profiles.length === 0) return false;
+              // Chỉ cần kiểm tra xem có profile nào (ngoài default) có chứa logic cốt lõi không
+              return profiles.some((p: any) => 
+                p.name !== 'default' && 
+                (p['on-login'] || '').includes(':local u $user;') && 
+                (p['on-login'] || '').includes('ip hotspot user set $id comment')
+              );
+            };
+
             const targetScript = scripts.find((s: any) => s.name === 'KiemTraHetHan');
-            const systemScriptOk = targetScript && normalize(targetScript.source) === normalize(SYSTEM_SCRIPT_CONTENT);
+            const systemScriptOk = targetScript && (targetScript.source || '').includes(':local curDateNum [:tonum ($yy . $mm . $dd)]');
+            
             const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
             const schedulerOk = targetSched && (targetSched['on-event'] || '').includes('KiemTraHetHan');
 
@@ -250,7 +260,7 @@ export default function AdminDashboard() {
               tx: txRateMbps.toFixed(2) + ' Mbps',
               status: 'online',
               isLoading: false,
-              onLoginOk: !!onLoginOk,
+              onLoginOk: checkOnLogin(profiles),
               systemScriptOk: !!systemScriptOk,
               schedulerOk: !!schedulerOk,
               onlineCount: activeOnlineCount || 0
