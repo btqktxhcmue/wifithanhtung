@@ -89,7 +89,6 @@ export default function LandingPage() {
     
     setIsLoggingIn(true);
     try {
-      // Tối ưu truy vấn: Tìm theo username trước để tránh yêu cầu composite index phức tạp
       const usersQuery = query(
         collectionGroup(db, 'hotspot_users'),
         where('username', '==', loginUsername),
@@ -111,7 +110,6 @@ export default function LandingPage() {
       const userDoc = snapshot.docs[0];
       const userData = userDoc.data();
 
-      // Kiểm tra mật khẩu trong mã nguồn để đảm bảo an toàn và linh hoạt
       if (userData.password !== loginPassword) {
         toast({
           variant: "destructive",
@@ -122,7 +120,6 @@ export default function LandingPage() {
         return;
       }
 
-      // Lấy adminId từ đường dẫn tài liệu (path: admins/ADMIN_ID/hotspot_users/USER_ID)
       const pathParts = userDoc.ref.path.split('/');
       const adminId = pathParts[1];
       
@@ -131,12 +128,17 @@ export default function LandingPage() {
       
     } catch (error: any) {
       console.error("Auth Error:", error);
+      let errorMsg = "Không thể xác thực tài khoản. Vui lòng kiểm tra lại thông tin.";
+      
+      // Bắt lỗi Index chưa sẵn sàng để thông báo cho người dùng
+      if (error.message?.includes('index') || error.message?.includes('ready')) {
+        errorMsg = "Hệ thống đang đồng bộ chỉ mục dữ liệu (Index). Vui lòng quay lại sau 2-5 phút để quá trình hoàn tất.";
+      }
+
       toast({ 
         variant: "destructive", 
         title: "Lỗi hệ thống", 
-        description: error.message?.includes('index') 
-          ? "Hệ thống đang đồng bộ dữ liệu. Vui lòng thử lại sau 1 phút." 
-          : "Không thể xác thực tài khoản. Vui lòng kiểm tra lại thông tin." 
+        description: errorMsg
       });
     } finally {
       setIsLoggingIn(false);
@@ -145,7 +147,6 @@ export default function LandingPage() {
 
   const images = Array.isArray(PlaceHolderImages) ? PlaceHolderImages : [];
   
-  // Ưu tiên dùng heroImageUrl từ config hệ thống nếu có
   const heroImage = systemConfig?.heroImageUrl ? { imageUrl: systemConfig.heroImageUrl, description: 'Hero Image', imageHint: '' } : (images.find(img => img.id === 'hero-wifi') || {
     imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
     description: 'Hotspot Connection',
@@ -177,7 +178,6 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-20">
-        {/* Hero Section */}
         <section className="relative py-20 lg:py-28 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -204,7 +204,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Plans Section */}
         <section id="plans" className="py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-4 mb-16">
@@ -251,7 +250,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Renewal Section */}
         <section id="renewal" className="py-24 bg-slate-50 overflow-hidden border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -290,7 +288,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Recent Activity Section - Bottom - Hiển thị 20 người dùng vừa kích hoạt, 2 cột trên mobile */}
         <section id="recent" className="py-20 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-3 mb-12">
