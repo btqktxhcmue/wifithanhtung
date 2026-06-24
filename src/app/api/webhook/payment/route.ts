@@ -45,35 +45,42 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!adminId) {
-      await logEvent(`Cảnh báo: Thiếu adminId trong URL. Hệ thống vẫn xử lý dựa trên nội dung tin nhắn.`, 'warning');
-    }
-
     const smsContent = body.text || body.message || rawContent || "";
     
-    // 3. PHÂN TÍCH NỘI DUNG
-    const amountMatch = smsContent.match(/(?:\+|Số tiền GD:?\s*\+?)([0-9,.]+)/i);
+    // 3. PHÂN TÍCH NỘI DUNG (Cải tiến cho BIDV và các ngân hàng khác)
+    // Regex linh hoạt cho số tiền: hỗ trợ "Số tiền GD", "Số tiên GD", "Số tiền", v.v.
+    const amountMatch = smsContent.match(/(?:Số ti[êề]n GD|Số tiền|GD|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    const contentMatch = smsContent.match(/(?:Nội dung|ND|GD|Noidung|ND:):?\s*([a-zA-Z0-9_-]+)/i);
+    // Regex linh hoạt cho nội dung: lấy toàn bộ chuỗi sau tiền tố cho đến hết dòng
+    const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?:\r|\n|$)/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
-    const usernamePart = fullContent.includes('_') ? fullContent.split('_').pop() : fullContent;
+    
+    // Xử lý username từ chuỗi kiểu "LONG NHI WIFI_888888" -> lấy "888888"
+    const usernamePart = fullContent.includes('_') 
+      ? fullContent.split('_').pop()?.trim() 
+      : fullContent.split(' ').pop()?.trim();
 
     if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền/username từ: "${smsContent}"`, 'error');
+      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart}) từ: "${smsContent}"`, 'error');
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
-    // 4. TÌM GIAO DỊCH PENDING (Tìm trong tất cả admin để đảm bảo kích hoạt đúng)
-    const txQuery = query(collection(db, 'admins', adminId || 'all', 'transactions'), where('status', '==', 'pending'), where('amount', '==', amountNum.toString()));
-    // Lưu ý: Nếu adminId không có, chúng ta có thể cần collectionGroup nếu muốn tìm xuyên suốt
+    await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
+
+    // 4. TÌM GIAO DỊCH PENDING (Tìm trong tất cả các admin để đảm bảo kích hoạt đúng)
+    // Sử dụng collectionGroup để tìm kiếm xuyên suốt nếu không có adminId chính xác
     let snapshot;
-    if (adminId) {
-      snapshot = await getDocs(query(collection(db, 'admins', adminId, 'transactions'), where('status', '==', 'pending'), where('amount', '==', amountNum.toString())));
+    if (adminId && adminId !== 'unknown') {
+      snapshot = await getDocs(query(
+        collection(db, 'admins', adminId, 'transactions'), 
+        where('status', '==', 'pending'), 
+        where('amount', '==', amountNum.toString())
+      ));
     } else {
-      // Tìm kiếm fallback bằng collectionGroup nếu không có adminId
-      const txGroupQuery = query(collection(db, 'admins', 'all', 'transactions'), where('status', '==', 'pending')); // Đơn giản hóa để tránh lỗi Index
+      // Fallback: Tìm trong tất cả các giao dịch đang chờ
+      const txGroupQuery = query(collectionGroup(db, 'transactions'), where('status', '==', 'pending'), where('amount', '==', amountNum.toString()));
       snapshot = await getDocs(txGroupQuery);
     }
     
@@ -86,15 +93,15 @@ export async function POST(req: NextRequest) {
 
     const targetTxRef = targetTxDoc.ref;
     const txData = targetTxDoc.data();
-    // Lấy adminId thực tế từ đường dẫn document nếu adminId từ URL bị sai
-    const actualAdminId = adminId || targetTxDoc.ref.path.split('/')[1];
+    // Lấy adminId thực tế từ đường dẫn document
+    const actualAdminId = targetTxRef.path.split('/')[1];
 
     // 5. KÍCH HOẠT MIKROTIK
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent('Lỗi hệ thống: Thiếu cấu hình Router/Gói cước của Admin.', 'error');
+      await logEvent(`Lỗi hệ thống: Thiếu cấu hình Router hoặc Gói cước của Admin (ID: ${actualAdminId})`, 'error');
       return NextResponse.json({ success: false, message: 'Config missing' });
     }
 
