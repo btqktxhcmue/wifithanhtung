@@ -126,8 +126,8 @@ export default function LandingPage() {
           </div>
           <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold">
             <Link href="#plans" className="text-slate-500 hover:text-primary transition-all">Gói Cước</Link>
-            <Link href="#recent" className="text-slate-500 hover:text-primary transition-all">Vừa Kích Hoạt</Link>
             <Link href="#renewal" className="text-slate-500 hover:text-primary transition-all">Gia Hạn</Link>
+            <Link href="#recent" className="text-slate-500 hover:text-primary transition-all">Vừa Kích Hoạt</Link>
           </nav>
           <div className="flex items-center gap-4">
             <Button variant="ghost" asChild className="font-semibold text-slate-500">
@@ -164,41 +164,6 @@ export default function LandingPage() {
               <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-full min-h-[450px]">
                 <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" data-ai-hint={heroImage.imageHint} />
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Recent Activity Section */}
-        <section id="recent" className="py-20 bg-slate-50/50 border-y border-slate-100">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center space-y-3 mb-12">
-              <div className="flex items-center justify-center gap-2 text-primary font-bold text-sm uppercase tracking-widest">
-                <Users className="w-4 h-4" /> Hoạt động gần đây
-              </div>
-              <h2 className="text-3xl font-bold font-headline">Vừa kích hoạt thành công</h2>
-              <p className="text-muted-foreground">Tài khoản được hệ thống tự động mở sau khi nhận được thanh toán</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-              {isLoadingRecent ? (
-                <div className="col-span-full flex justify-center py-10"><Loader2 className="animate-spin text-primary" /></div>
-              ) : (
-                recentUsers.map((u, idx) => (
-                  <Card key={idx} className="bg-white border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden group">
-                    <CardContent className="p-4 flex flex-col items-center text-center">
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                        <CheckCircle2 className="w-5 h-5" />
-                      </div>
-                      <p className="text-sm font-bold text-slate-800 truncate w-full">{u.username}</p>
-                      <p className="text-[10px] text-primary font-bold uppercase mt-1">{u.planName}</p>
-                      <div className="mt-3 flex items-center gap-1.5 text-muted-foreground text-[10px] font-medium">
-                        <Clock className="w-3 h-3" />
-                        {u.createdAt?.toDate ? formatDistanceToNow(u.createdAt.toDate(), { addSuffix: true, locale: vi }) : 'vừa xong'}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
-              )}
             </div>
           </div>
         </section>
@@ -251,7 +216,7 @@ export default function LandingPage() {
         </section>
 
         {/* Renewal Section */}
-        <section id="renewal" className="py-24 bg-slate-50 overflow-hidden">
+        <section id="renewal" className="py-24 bg-slate-50 overflow-hidden border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <div className="relative group flex flex-col items-center h-full">
@@ -285,6 +250,41 @@ export default function LandingPage() {
                   </Button>
                 </form>
               </Card>
+            </div>
+          </div>
+        </section>
+
+        {/* Recent Activity Section - Moved to bottom */}
+        <section id="recent" className="py-20 bg-white border-t border-slate-100">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center space-y-3 mb-12">
+              <div className="flex items-center justify-center gap-2 text-primary font-bold text-sm uppercase tracking-widest">
+                <Users className="w-4 h-4" /> Hoạt động gần đây
+              </div>
+              <h2 className="text-3xl font-bold font-headline">Vừa kích hoạt thành công</h2>
+              <p className="text-muted-foreground">Tài khoản được hệ thống tự động mở sau khi nhận được thanh toán</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+              {isLoadingRecent ? (
+                <div className="col-span-full flex justify-center py-10"><Loader2 className="animate-spin text-primary" /></div>
+              ) : (
+                recentUsers.map((u, idx) => (
+                  <Card key={idx} className="bg-white border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden group">
+                    <CardContent className="p-4 flex flex-col items-center text-center">
+                      <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <CheckCircle2 className="w-5 h-5" />
+                      </div>
+                      <p className="text-sm font-bold text-slate-800 truncate w-full">{u.username}</p>
+                      <p className="text-[10px] text-primary font-bold uppercase mt-1">{u.planName}</p>
+                      <div className="mt-3 flex items-center gap-1.5 text-muted-foreground text-[10px] font-medium">
+                        <Clock className="w-3 h-3" />
+                        {u.createdAt?.toDate ? formatDistanceToNow(u.createdAt.toDate(), { addSuffix: true, locale: vi }) : 'vừa xong'}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </div>
           </div>
         </section>
