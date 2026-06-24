@@ -46,13 +46,12 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users with Indexing - Optimized for performance
+        // Fetch Recent Users
         try {
           const recentQuery = query(collectionGroup(db, 'hotspot_users'), orderBy('createdAt', 'desc'), limit(10));
           const recentSnapshot = await getDocs(recentQuery);
           setRecentUsers(recentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
         } catch (e) {
-          // Fallback if index is building or missing
           const fallbackQuery = query(collectionGroup(db, 'hotspot_users'), limit(50));
           const fallbackSnapshot = await getDocs(fallbackQuery);
           const sorted = fallbackSnapshot.docs
@@ -152,9 +151,9 @@ export default function LandingPage() {
         <section className="relative py-20 lg:py-28">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch">
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-indigo-400/20 rounded-[2.5rem] blur-xl" />
-                <Card className="relative bg-white/90 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center h-full text-center space-y-8">
+              <div className="relative group flex items-center justify-center">
+                <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 to-indigo-400/30 rounded-[2.5rem] blur-2xl opacity-70" />
+                <Card className="relative bg-white/90 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center w-full h-full text-center space-y-8">
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider">
                     <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
                   </div>
@@ -236,12 +235,12 @@ export default function LandingPage() {
         <section id="renewal" className="py-24 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-stretch">
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400/20 to-primary/20 rounded-[2.5rem] blur-xl" />
-                <Card className="relative bg-white/90 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center h-full text-center space-y-8">
+              <div className="relative group flex items-center justify-center">
+                <div className="absolute -inset-1 bg-gradient-to-r from-indigo-400/30 to-primary/30 rounded-[2.5rem] blur-2xl opacity-70" />
+                <Card className="relative bg-white/90 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center w-full h-full text-center space-y-8">
                   <h2 className="text-3xl lg:text-5xl font-bold text-slate-900 font-headline">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
                   <p className="text-lg text-slate-500 leading-relaxed max-w-md">
-                    Bạn đã có tài khoản Wi-Fi? Hãy đăng nhập để kiểm tra thời gian sử dụng và mua thêm gói cước gia hạn.
+                    Bạn đã có tài khoản Wi-Fi? Hãy đăng nhập để kiểm tra thời gian sử dụng và mua thêm gói cước gia hạn. Hệ thống tự động cộng dồn thời gian cho bạn.
                   </p>
                   <div className="flex gap-12 justify-center pt-4">
                     <div className="text-center"><p className="text-3xl font-bold">10k+</p><p className="text-xs text-slate-400 font-bold uppercase">Users</p></div>

@@ -123,8 +123,7 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
                 remove $i
             }
         }
-    }
-}`;
+    }`;
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -369,12 +368,23 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
-      <aside className="hidden lg:flex w-64 border-r border-slate-100 bg-white flex-col"><SidebarContent /></aside>
+      <aside className="hidden lg:flex w-64 border-r border-slate-100 bg-white flex-col">
+        <SidebarContent />
+      </aside>
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-slate-100 flex items-center justify-between px-4 lg:px-8 bg-white/80 backdrop-blur-sm">
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-            <SheetTrigger asChild><Button variant="ghost" size="icon" className="lg:hidden"><Menu className="w-6 h-6" /></Button></SheetTrigger>
-            <SheetContent side="left" className="p-0 w-64"><SidebarContent /></SheetContent>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="lg:hidden">
+                <Menu className="w-6 h-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-64">
+              <SheetHeader className="sr-only">
+                <SheetTitle>Menu Điều Hướng</SheetTitle>
+              </SheetHeader>
+              <SidebarContent />
+            </SheetContent>
           </Sheet>
           <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">
@@ -397,7 +407,9 @@ export default function AdminDashboard() {
                 ].map((stat, idx) => (
                   <Card key={idx} className="bg-white border-slate-100 shadow-sm">
                     <CardContent className="p-4">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${stat.bg} ${stat.color}`}><stat.icon className="w-4 h-4" /></div>
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${stat.bg} ${stat.color}`}>
+                        <stat.icon className="w-4 h-4" />
+                      </div>
                       <p className="text-xs text-muted-foreground truncate">{stat.label}</p>
                       <h3 className="text-sm sm:text-lg lg:text-xl font-bold mt-1 text-slate-800">{stat.value}</h3>
                     </CardContent>
@@ -411,23 +423,36 @@ export default function AdminDashboard() {
                   <CardContent>
                     <ScrollArea className="h-[400px] pr-4">
                       <div className="space-y-6">
-                        {routers.length === 0 ? <div className="text-center py-20 text-muted-foreground">Chưa có router nào.</div> : (
+                        {routers.length === 0 ? (
+                          <div className="text-center py-20 text-muted-foreground">Chưa có router nào.</div>
+                        ) : (
                           routers.map((r) => {
                             const h = routersHealth[r.id];
                             if (!h) return null;
                             return (
                               <div key={r.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/30 space-y-4">
                                 <div className="flex justify-between items-center">
-                                  <div className="flex items-center gap-2"><Server className="w-4 h-4 text-primary" /><span className="font-bold text-sm">{h.name}</span></div>
-                                  <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>{h.status === 'online' ? 'Online' : 'Offline'}</Badge>
+                                  <div className="flex items-center gap-2">
+                                    <Server className="w-4 h-4 text-primary" />
+                                    <span className="font-bold text-sm">{h.name}</span>
+                                  </div>
+                                  <Badge variant="outline" className={h.status === 'online' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
+                                    {h.status === 'online' ? 'Online' : 'Offline'}
+                                  </Badge>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                   <div className="space-y-2">
-                                    <div className="flex justify-between text-[10px] font-bold uppercase"><span className="flex items-center gap-1"><Cpu className="w-3 h-3" /> CPU</span><span>{h.cpu}%</span></div>
+                                    <div className="flex justify-between text-[10px] font-bold uppercase">
+                                      <span className="flex items-center gap-1"><Cpu className="w-3 h-3" /> CPU</span>
+                                      <span>{h.cpu}%</span>
+                                    </div>
                                     <Progress value={parseInt(h.cpu)} className="h-1.5" />
                                   </div>
                                   <div className="space-y-2">
-                                    <div className="flex justify-between text-[10px] font-bold uppercase"><span className="flex items-center gap-1"><HardDrive className="w-3 h-3" /> RAM</span><span>{h.ram}%</span></div>
+                                    <div className="flex justify-between text-[10px] font-bold uppercase">
+                                      <span className="flex items-center gap-1"><HardDrive className="w-3 h-3" /> RAM</span>
+                                      <span>{h.ram}%</span>
+                                    </div>
                                     <Progress value={parseInt(h.ram)} className="h-1.5" />
                                   </div>
                                 </div>
@@ -444,9 +469,13 @@ export default function AdminDashboard() {
                   <CardHeader><CardTitle className="text-lg text-center">Tự động hóa</CardTitle></CardHeader>
                   <CardContent className="space-y-6 text-center">
                     <div className="flex flex-col items-center gap-4">
-                      <div className={`p-4 rounded-full ${Object.values(routersHealth).every(h => h.status === 'offline' || (h.onLoginOk && h.systemScriptOk && h.schedulerOk)) ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}><Sparkles className="w-8 h-8" /></div>
+                      <div className={`p-4 rounded-full ${Object.values(routersHealth).every(h => h.status === 'offline' || (h.onLoginOk && h.systemScriptOk && h.schedulerOk)) ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                        <Sparkles className="w-8 h-8" />
+                      </div>
                       <p className="text-sm font-bold">Script & Scheduler</p>
-                      <Button className="w-full h-11 gap-2" onClick={handleUpdateScripts} disabled={isUpdatingScript || routers.length === 0}>{isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} Cài đặt & Đồng bộ</Button>
+                      <Button className="w-full h-11 gap-2" onClick={handleUpdateScripts} disabled={isUpdatingScript || routers.length === 0}>
+                        {isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} Cài đặt & Đồng bộ
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
