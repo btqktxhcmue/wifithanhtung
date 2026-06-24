@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth, useUser, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
 
@@ -23,6 +24,7 @@ export default function AdminLoginPage() {
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [siteName, setSiteName] = useState('Hotspot Admin');
 
@@ -53,6 +55,9 @@ export default function AdminLoginPage() {
     
     setIsLoggingIn(true);
     try {
+      // Thiết lập chế độ lưu tài khoản (Persistence)
+      await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+      
       await signInWithEmailAndPassword(auth, email, password);
       toast({
         title: "Đăng nhập thành công",
@@ -129,6 +134,21 @@ export default function AdminLoginPage() {
                   />
                 </div>
               </div>
+
+              <div className="flex items-center space-x-2 py-2">
+                <Checkbox 
+                  id="remember" 
+                  checked={rememberMe} 
+                  onCheckedChange={(checked) => setRememberMe(!!checked)} 
+                />
+                <label
+                  htmlFor="remember"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer text-muted-foreground"
+                >
+                  Lưu tài khoản đăng nhập
+                </label>
+              </div>
+
               <Button type="submit" className="w-full h-11 mt-2 font-semibold shadow-sm" disabled={isLoggingIn}>
                 {isLoggingIn ? "Đang xác thực..." : "Vào Bảng Điều Khiển"}
               </Button>
