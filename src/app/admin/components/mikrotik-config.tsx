@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -101,6 +100,7 @@ export default function MikroTikConfig() {
   const handleAddNew = () => {
     setRouterForm({ id: '', name: 'Router Mới', host: '192.168.88.1', port: '80', username: 'admin', password: '' });
     setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleCancel = () => {
@@ -217,89 +217,56 @@ export default function MikroTikConfig() {
         )}
       </div>
 
+      {/* Conditional Router Editor */}
       {showForm && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in slide-in-from-top duration-500">
-          {/* Router Form */}
-          <Card className="bg-white border-slate-100 h-fit shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <div className="space-y-1">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Cpu className="w-5 h-5 text-primary" /> {routerForm.id ? 'Chỉnh Sửa Router' : 'Thông Tin Kết Nối'}
-                </CardTitle>
-                <CardDescription>Cấu hình REST API (RouterOS v7)</CardDescription>
-              </div>
-              <Button variant="ghost" size="icon" onClick={handleCancel}>
-                <X className="w-4 h-4 text-muted-foreground" />
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-4">
+        <Card className="bg-white border-slate-100 shadow-lg animate-in slide-in-from-top duration-300 max-w-2xl mx-auto">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <div className="space-y-1">
+              <CardTitle className="text-lg flex items-center gap-2 text-primary">
+                <Cpu className="w-5 h-5" /> {routerForm.id ? 'Chỉnh Sửa Router' : 'Thông Tin Kết Nối'}
+              </CardTitle>
+              <CardDescription>Cấu hình REST API (RouterOS v7)</CardDescription>
+            </div>
+            <Button variant="ghost" size="icon" onClick={handleCancel}>
+              <X className="w-4 h-4 text-muted-foreground" />
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Tên Router (Gợi nhớ)</Label>
+              <Input id="name" value={routerForm.name} onChange={handleRouterInputChange} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Tên Router (Gợi nhớ)</Label>
-                <Input id="name" value={routerForm.name} onChange={handleRouterInputChange} />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="host">IP / Tên miền</Label>
-                  <div className="relative">
-                    <Server className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                    <Input id="host" value={routerForm.host} onChange={handleRouterInputChange} className="pl-10" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="port">Cổng REST</Label>
-                  <Input id="port" value={routerForm.port} onChange={handleRouterInputChange} />
+                <Label htmlFor="host">IP / Tên miền</Label>
+                <div className="relative">
+                  <Server className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input id="host" value={routerForm.host} onChange={handleRouterInputChange} className="pl-10" />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="username">Tài khoản quản trị</Label>
-                <Input id="username" value={routerForm.username} onChange={handleRouterInputChange} />
+                <Label htmlFor="port">Cổng REST</Label>
+                <Input id="port" value={routerForm.port} onChange={handleRouterInputChange} />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Mật khẩu</Label>
-                <Input id="password" type="password" value={routerForm.password} onChange={handleRouterInputChange} />
-              </div>
-            </CardContent>
-            <CardFooter className="flex flex-col sm:flex-row gap-2 pt-2">
-              <Button className="flex-1 gap-2 w-full" onClick={handleSaveRouter} disabled={isSaving}>
-                <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Cấu Hình"}
-              </Button>
-              <Button variant="outline" className="gap-2 w-full sm:w-auto" onClick={() => handleTestConnection()} disabled={isTesting}>
-                {isTesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Thử Kết Nối
-              </Button>
-            </CardFooter>
-          </Card>
-
-          {/* Payment Config */}
-          <Card className="bg-white border-slate-100 h-fit shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <div className="space-y-1">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Landmark className="w-5 h-5 text-emerald-500" /> Cấu Hình VietQR
-                </CardTitle>
-                <CardDescription>Thông tin nhận tiền khi khách thanh toán</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-4">
-              <div className="space-y-2">
-                <Label htmlFor="bankName">Tên ngân hàng</Label>
-                <Input id="bankName" value={paymentForm.bankName} onChange={handlePaymentInputChange} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="accountNo">Số tài khoản</Label>
-                <Input id="accountNo" value={paymentForm.accountNo} onChange={handlePaymentInputChange} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="accountName">Tên chủ tài khoản</Label>
-                <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} />
-              </div>
-            </CardContent>
-            <CardFooter className="pt-2">
-              <Button className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSavePayment} disabled={isSaving}>
-                <Save className="w-4 h-4" /> Lưu Thông Tin Ngân Hàng
-              </Button>
-            </CardFooter>
-          </Card>
-        </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="username">Tài khoản quản trị</Label>
+              <Input id="username" value={routerForm.username} onChange={handleRouterInputChange} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Mật khẩu</Label>
+              <Input id="password" type="password" value={routerForm.password} onChange={handleRouterInputChange} />
+            </div>
+          </CardContent>
+          <CardFooter className="flex flex-col sm:flex-row gap-2 pt-2">
+            <Button className="flex-1 gap-2 w-full" onClick={handleSaveRouter} disabled={isSaving}>
+              <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Cấu Hình"}
+            </Button>
+            <Button variant="outline" className="gap-2 w-full sm:w-auto" onClick={() => handleTestConnection()} disabled={isTesting}>
+              {isTesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Thử Kết Nối
+            </Button>
+          </CardFooter>
+        </Card>
       )}
 
       {/* Router List */}
@@ -316,7 +283,7 @@ export default function MikroTikConfig() {
               Chưa có router nào được thêm. Hãy thêm thiết bị đầu tiên của bạn.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {routers.map((r) => (
                 <div key={r.id} className="flex flex-col sm:flex-row items-center justify-between p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:border-primary/20 transition-all gap-4 group">
                   <div className="flex items-center gap-4 w-full">
@@ -341,6 +308,37 @@ export default function MikroTikConfig() {
             </div>
           )}
         </CardContent>
+      </Card>
+
+      {/* Payment Config - Always Visible and at the bottom */}
+      <Card className="bg-white border-slate-100 shadow-sm max-w-2xl mx-auto">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div className="space-y-1">
+            <CardTitle className="text-lg flex items-center gap-2 text-emerald-600">
+              <Landmark className="w-5 h-5" /> Cấu Hình VietQR
+            </CardTitle>
+            <CardDescription>Thông tin nhận tiền khi khách thanh toán</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-4">
+          <div className="space-y-2">
+            <Label htmlFor="bankName">Tên ngân hàng</Label>
+            <Input id="bankName" value={paymentForm.bankName} onChange={handlePaymentInputChange} placeholder="Ví dụ: Vietcombank (VCB)" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="accountNo">Số tài khoản</Label>
+            <Input id="accountNo" value={paymentForm.accountNo} onChange={handlePaymentInputChange} placeholder="Số tài khoản thụ hưởng" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="accountName">Tên chủ tài khoản</Label>
+            <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="Tên in trên thẻ (không dấu)" />
+          </div>
+        </CardContent>
+        <CardFooter className="pt-2">
+          <Button className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSavePayment} disabled={isSaving}>
+            <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Thông Tin Ngân Hàng"}
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   );
