@@ -267,7 +267,6 @@ export default function AdminDashboard() {
             const systemScriptOk = targetScript && normalize(targetScript.source) === normalizedSystemScript;
 
             const targetSched = schedulers.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-            // Linh hoạt kiểm tra interval 1d hoặc 1d 00:00:00 hoặc 24:00:00
             const schedulerOk = targetSched && 
               (targetSched['on-event'] || '').includes('KiemTraHetHan') && 
               ((targetSched.interval || '').includes('1d') || targetSched.interval === '24:00:00' || targetSched.interval === '1d 00:00:00') &&

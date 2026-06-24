@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
-import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { collectionGroup, getDocs, query, limit, where, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
@@ -46,7 +46,7 @@ export default function LandingPage() {
         }));
         setPlans(planList);
 
-        // Fetch Recent Users - Sử dụng orderBy để tối ưu hóa truy vấn (Yêu cầu Index)
+        // Fetch Recent Users (Yêu cầu Index cho collectionGroup: hotspot_users - createdAt DESC)
         const recentQuery = query(
           collectionGroup(db, 'hotspot_users'), 
           orderBy('createdAt', 'desc'), 
@@ -240,7 +240,7 @@ export default function LandingPage() {
         <section id="renewal" className="py-24 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="max-w-xl mx-auto text-center">
-              <h2 className="text-3xl font-bold mb-8 font-headline text-foreground">Gia Hạn Tài Khoản</h2>
+              <h2 className="text-3xl font-bold mb-8 font-headline text-foreground text-center">Gia Hạn Tài Khoản</h2>
               <Card className="border-primary/20 shadow-xl bg-white overflow-hidden text-left">
                 <CardHeader className="bg-primary/5 text-center py-8">
                   <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3">
@@ -352,7 +352,7 @@ export default function LandingPage() {
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
               <div className="text-center lg:text-left">
-                <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline text-foreground">Kết Nối Chỉ Với 3 Bước Đơn Giản</h2>
+                <h2 className="text-3xl lg:text-4xl font-bold mb-8 font-headline text-foreground text-center lg:text-left">Kết Nối Chỉ Với 3 Bước Đơn Giản</h2>
                 <div className="space-y-8 max-w-md mx-auto lg:mx-0">
                   {[
                     { title: 'Chọn Gói Cước', desc: 'Duyệt qua danh sách các gói cước tốc độ cao được thiết kế cho nhu cầu của bạn.' },
