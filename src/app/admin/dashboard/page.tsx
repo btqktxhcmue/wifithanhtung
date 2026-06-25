@@ -364,7 +364,7 @@ export default function AdminDashboard() {
     { id: 'router-users', icon: UserCheck, label: 'Tài khoản trên MikroTik' },
     { id: 'payments', icon: CreditCard, label: 'Lịch sử Giao dịch' },
     { id: 'webhook-logs', icon: Terminal, label: 'Webhook Logs' },
-    { id: 'plans', icon: Package, label: 'Quản lý Giao diện Web' },
+    { id: 'plans', icon: Package, label: 'Tạo gói dịch vụ trên web' },
     { id: 'profiles', icon: Layers, label: 'Dịch vụ MikroTik' },
     { id: 'mikrotik', icon: Cpu, label: 'Cấu hình MikroTik' },
     { id: 'assistant', icon: MessageSquareCode, label: 'Trợ lý AI' },

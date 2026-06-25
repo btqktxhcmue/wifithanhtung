@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -60,7 +61,7 @@ export default function LandingPage() {
     }
     fetchData();
 
-    // Listen for recent users (Realtime) - Hiển thị 20 người dùng vừa kích hoạt
+    // Listen for recent users (Realtime)
     if (db) {
       const recentUsersQuery = query(
         collectionGroup(db, 'hotspot_users'),
@@ -75,7 +76,7 @@ export default function LandingPage() {
           setIsLoadingRecent(false);
         },
         (error) => {
-          console.error("Recent Users Error (Possible Index Issue):", error);
+          console.error("Recent Users Error:", error);
           setIsLoadingRecent(false);
         }
       );
@@ -128,20 +129,72 @@ export default function LandingPage() {
       
     } catch (error: any) {
       console.error("Auth Error:", error);
-      let errorMsg = "Không thể xác thực tài khoản. Vui lòng kiểm tra lại thông tin.";
-      
-      // Bắt lỗi Index chưa sẵn sàng để thông báo cho người dùng
-      if (error.message?.includes('index') || error.message?.includes('ready')) {
-        errorMsg = "Hệ thống đang đồng bộ chỉ mục dữ liệu (Index). Vui lòng quay lại sau 2-5 phút để quá trình hoàn tất.";
-      }
-
       toast({ 
         variant: "destructive", 
         title: "Lỗi hệ thống", 
-        description: errorMsg
+        description: "Không thể xác thực tài khoản."
       });
     } finally {
       setIsLoggingIn(false);
+    }
+  };
+
+  const getPlanStyles = (colorName: string) => {
+    switch (colorName) {
+      case 'emerald': return {
+        border: 'border-emerald-100 hover:border-emerald-300',
+        ring: 'ring-emerald-500',
+        badge: 'bg-emerald-500 text-white',
+        text: 'text-emerald-600',
+        button: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20',
+        icon: 'text-emerald-500',
+        bg: 'bg-emerald-50/50'
+      };
+      case 'orange': return {
+        border: 'border-orange-100 hover:border-orange-300',
+        ring: 'ring-orange-500',
+        badge: 'bg-orange-500 text-white',
+        text: 'text-orange-600',
+        button: 'bg-orange-600 hover:bg-orange-700 shadow-orange-500/20',
+        icon: 'text-orange-500',
+        bg: 'bg-orange-50/50'
+      };
+      case 'purple': return {
+        border: 'border-purple-100 hover:border-purple-300',
+        ring: 'ring-purple-500',
+        badge: 'bg-purple-500 text-white',
+        text: 'text-purple-600',
+        button: 'bg-purple-600 hover:bg-purple-700 shadow-purple-500/20',
+        icon: 'text-purple-500',
+        bg: 'bg-purple-50/50'
+      };
+      case 'rose': return {
+        border: 'border-rose-100 hover:border-rose-300',
+        ring: 'ring-rose-500',
+        badge: 'bg-rose-500 text-white',
+        text: 'text-rose-600',
+        button: 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/20',
+        icon: 'text-rose-500',
+        bg: 'bg-rose-50/50'
+      };
+      case 'slate': return {
+        border: 'border-slate-200 hover:border-slate-400',
+        ring: 'ring-slate-700',
+        badge: 'bg-slate-700 text-white',
+        text: 'text-slate-800',
+        button: 'bg-slate-700 hover:bg-slate-800 shadow-slate-500/20',
+        icon: 'text-slate-700',
+        bg: 'bg-slate-50'
+      };
+      default: return {
+        border: 'border-blue-100 hover:border-blue-300',
+        ring: 'ring-primary',
+        badge: 'bg-primary text-white',
+        text: 'text-primary',
+        button: 'bg-primary hover:bg-primary/90 shadow-primary/20',
+        icon: 'text-primary',
+        bg: 'bg-blue-50/50'
+      };
     }
   };
 
@@ -215,36 +268,48 @@ export default function LandingPage() {
               <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {plans.map((plan) => (
-                  <Card key={plan.id} className={`flex flex-col border-slate-100 bg-white hover:shadow-2xl transition-all duration-500 rounded-[2rem] overflow-hidden ${plan.popular ? 'ring-2 ring-primary ring-offset-4' : 'shadow-sm'}`}>
-                    <CardHeader className="pt-8 pb-4 text-center">
-                      <div className="flex justify-center mb-2">
-                        {plan.popular && <Badge className="bg-primary text-white font-bold">HOT</Badge>}
-                      </div>
-                      <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
-                      <CardDescription className="line-clamp-2">{plan.description || "Internet ổn định."}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-grow space-y-6 px-8 text-center">
-                      <div className="flex items-baseline justify-center gap-1">
-                        <span className="text-4xl font-black text-slate-900">{plan.price}</span>
-                        <span className="text-slate-400 font-bold text-sm">VNĐ</span>
-                      </div>
-                      <ul className="space-y-3 text-left">
-                        <li className="flex items-center gap-3 text-slate-600 font-medium text-sm">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" /> <span>Tốc độ: <strong>{plan.speed}</strong></span>
-                        </li>
-                        <li className="flex items-center gap-3 text-slate-600 font-medium text-sm">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" /> <span>Thời hạn: <strong>{plan.duration}</strong></span>
-                        </li>
-                      </ul>
-                    </CardContent>
-                    <CardFooter className="p-8 pt-4">
-                      <Button variant={plan.popular ? 'default' : 'outline'} className="w-full h-12 rounded-xl font-bold" asChild>
-                        <Link href={`/plans/signup?planId=${plan.id}`}>Mua Ngay</Link>
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
+                {plans.map((plan) => {
+                  const styles = getPlanStyles(plan.color || 'blue');
+                  return (
+                    <Card 
+                      key={plan.id} 
+                      className={cn(
+                        "flex flex-col bg-white hover:shadow-2xl transition-all duration-500 rounded-[2.5rem] overflow-hidden border",
+                        styles.border,
+                        plan.popular ? `ring-2 ${styles.ring} ring-offset-4` : 'shadow-sm'
+                      )}
+                    >
+                      <CardHeader className={cn("pt-10 pb-4 text-center", styles.bg)}>
+                        <div className="flex justify-center mb-3">
+                          {plan.popular && <Badge className={cn("font-black px-4 py-1", styles.badge)}>BÁN CHẠY</Badge>}
+                        </div>
+                        <CardTitle className="text-2xl font-black text-slate-800">{plan.name}</CardTitle>
+                        <CardDescription className="line-clamp-2 px-4 mt-2 font-medium">{plan.description || "Internet ổn định."}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex-grow space-y-8 px-10 text-center pt-8">
+                        <div className="flex items-baseline justify-center gap-1.5">
+                          <span className={cn("text-5xl font-black", styles.text)}>{plan.price}</span>
+                          <span className="text-slate-400 font-bold text-sm uppercase">VNĐ</span>
+                        </div>
+                        <div className="space-y-4 pt-4 border-t border-slate-50">
+                          <div className="flex items-center gap-4 bg-slate-50/50 p-3 rounded-2xl">
+                             <div className={cn("p-2 rounded-xl bg-white shadow-sm", styles.icon)}><Zap className="w-5 h-5 fill-current" /></div>
+                             <div className="text-left"><p className="text-[10px] uppercase font-bold text-slate-400">Tốc độ</p><p className="font-bold text-slate-700">{plan.speed}</p></div>
+                          </div>
+                          <div className="flex items-center gap-4 bg-slate-50/50 p-3 rounded-2xl">
+                             <div className={cn("p-2 rounded-xl bg-white shadow-sm", styles.icon)}><Clock className="w-5 h-5" /></div>
+                             <div className="text-left"><p className="text-[10px] uppercase font-bold text-slate-400">Thời hạn</p><p className="font-bold text-slate-700">{plan.duration}</p></div>
+                          </div>
+                        </div>
+                      </CardContent>
+                      <CardFooter className="p-10 pt-4">
+                        <Button className={cn("w-full h-14 rounded-2xl font-black text-lg shadow-xl transition-transform hover:scale-[1.02] active:scale-95", styles.button)} asChild>
+                          <Link href={`/plans/signup?planId=${plan.id}`}>Mua Ngay</Link>
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </div>

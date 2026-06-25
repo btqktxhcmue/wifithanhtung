@@ -65,7 +65,8 @@
         "description": { "type": "string" },
         "mikrotikProfile": { "type": "string" },
         "popular": { "type": "boolean" },
-        "devices": { "type": "string" }
+        "devices": { "type": "string" },
+        "color": { "type": "string", "description": "Màu sắc hiển thị của thẻ gói cước" }
       },
       "required": ["name", "price", "mikrotikProfile"]
     },
