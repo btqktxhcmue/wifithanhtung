@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, RefreshCw, Ticket, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -19,6 +20,7 @@ export default function PaymentPage() {
   const searchParams = useSearchParams();
   
   const planId = searchParams.get('planId');
+  const planName = searchParams.get('planName') || planId || 'Gói cước';
   const amount = searchParams.get('amount') || '10000';
   const months = searchParams.get('months') || '1';
   const adminId = searchParams.get('adminId');
@@ -40,7 +42,6 @@ export default function PaymentPage() {
   
   const isCreatedRef = useRef(false);
 
-  // Bước 1: Khởi tạo bản ghi giao dịch (Chỉ chạy 1 lần)
   useEffect(() => {
     async function createTransaction() {
       if (!db || !adminId || !planId || !routerId || isCreatedRef.current) return;
@@ -51,7 +52,7 @@ export default function PaymentPage() {
         const txData = {
           amount,
           username,
-          planName: planId,
+          planName, // Lưu tên hiển thị thay vì ID
           planId,
           routerId,
           months,
@@ -71,9 +72,8 @@ export default function PaymentPage() {
       }
     }
     createTransaction();
-  }, [db, adminId, planId, routerId, amount, username, months, password, fullName, isRenewal, userId]);
+  }, [db, adminId, planId, planName, routerId, amount, username, months, password, fullName, isRenewal, userId]);
 
-  // Bước 2: Lắng nghe trạng thái thay đổi từ Firestore (Realtime)
   useEffect(() => {
     if (!db || !adminId || !txId) return;
 
@@ -89,14 +89,11 @@ export default function PaymentPage() {
           });
         }
       }
-    }, (error) => {
-      console.error("Lỗi lắng nghe giao dịch:", error);
     });
 
     return () => unsubscribe();
   }, [db, adminId, txId, toast]);
 
-  // Tải cấu hình hiển thị
   useEffect(() => {
     async function fetchConfigs() {
       if (!db || !adminId || !routerId || !planId) return;
@@ -120,7 +117,6 @@ export default function PaymentPage() {
     fetchConfigs();
   }, [db, adminId, routerId, planId]);
 
-  // Bộ đếm ngược
   useEffect(() => {
     if (countdown > 0 && status === 'pending') {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
@@ -128,7 +124,6 @@ export default function PaymentPage() {
     }
   }, [countdown, status]);
 
-  // Xử lý khi nhấn "Tôi đã thanh toán"
   const handleManualVerification = async () => {
     if (!db || !adminId || !txId) return;
 
@@ -165,22 +160,18 @@ export default function PaymentPage() {
 
     const brand = (systemConfig?.siteName || 'HOTSPOT').toUpperCase();
 
-    // Background
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Border
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
 
-    // Header
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
     ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
 
-    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -188,7 +179,6 @@ export default function PaymentPage() {
     ctx.lineTo(500, 110);
     ctx.stroke();
 
-    // Data labels
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '24px Arial';
     ctx.textAlign = 'left';
@@ -197,22 +187,19 @@ export default function PaymentPage() {
     ctx.fillText('Gói cước:', 100, 270);
     ctx.fillText('Thời hạn:', 100, 320);
 
-    // Data values
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px Arial';
     ctx.fillText(username || 'N/A', 300, 170);
     ctx.fillText(password || '---', 300, 220);
-    ctx.fillText(planConfig?.name || planId || 'Default', 300, 270);
+    ctx.fillText(planName, 300, 270);
     ctx.fillStyle = '#38bdf8';
     ctx.fillText(planConfig?.duration || 'Theo gói cước', 300, 320);
 
-    // Footer
     ctx.fillStyle = '#ffffff44';
     ctx.font = '14px Arial';
     ctx.textAlign = 'center';
     ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 370);
 
-    // Download
     const link = document.createElement('a');
     link.download = `${brand}_Account_${username}.png`;
     link.href = canvas.toDataURL('image/png');

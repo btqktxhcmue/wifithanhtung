@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { CreditCard, Search, CheckCircle, Trash2, Loader2, Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Search, Trash2, Loader2, Info, CheckCircle2, DollarSign, Package, User } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, onSnapshot, query, orderBy, limit, doc, deleteDoc, updateDoc, getDoc, setDoc, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, limit, doc, deleteDoc, updateDoc, getDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { format, addHours, addDays, addMonths } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -28,7 +28,6 @@ export default function TransactionHistory() {
   useEffect(() => {
     if (!db || !user) return;
 
-    // Chỉ lấy 100 giao dịch mới nhất
     const txRef = collection(db, 'admins', user.uid, 'transactions');
     const q = query(txRef, orderBy('createdAt', 'desc'), limit(100));
 
@@ -38,10 +37,6 @@ export default function TransactionHistory() {
         const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setTransactions(docs);
         setLoading(false);
-
-        // Logic tự động xóa nếu vượt quá 100 (chỉ chạy khi thực sự có dư)
-        // Lưu ý: Firebase limit(100) chỉ lấy 100, nhưng nếu DB có 110, ta cần xóa 10
-        // Trong môi trường này, ta sẽ thông báo admin hoặc tự xóa nếu snapshot trả về đúng 100
       },
       (error) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -70,7 +65,6 @@ export default function TransactionHistory() {
     setProcessingId(tx.id);
 
     try {
-      // 1. Tải cấu hình Router và Plan
       const routerSnap = await getDoc(doc(db, 'admins', user.uid, 'routers', tx.routerId));
       const planSnap = await getDoc(doc(db, 'admins', user.uid, 'plans', tx.planId));
 
@@ -83,7 +77,6 @@ export default function TransactionHistory() {
       const routerConfig = routerSnap.data();
       const planConfig = planSnap.data();
 
-      // 2. Tính toán ngày hết hạn
       const calculateExpiry = (duration: string, monthsStr: string) => {
         const base = new Date();
         const val = parseInt(duration) || 30;
@@ -97,7 +90,6 @@ export default function TransactionHistory() {
       const expiryDate = calculateExpiry(planConfig.duration, tx.months || "1");
       const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
-      // 3. Kết nối MikroTik
       const mtAuth = {
         host: routerConfig.host, port: routerConfig.port,
         username: routerConfig.username, password: routerConfig.password
@@ -134,7 +126,6 @@ export default function TransactionHistory() {
         return;
       }
 
-      // 4. Cập nhật Firestore
       const txRef = doc(db, 'admins', user.uid, 'transactions', tx.id);
       await updateDoc(txRef, { 
         status: 'success', 
@@ -168,12 +159,12 @@ export default function TransactionHistory() {
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div>
           <h2 className="text-3xl font-bold font-headline">Lịch sử Giao dịch</h2>
-          <p className="text-muted-foreground text-sm">Hiển thị 100 giao dịch mới nhất. Bạn có thể xác nhận thủ công nếu khách chuyển khoản lỗi.</p>
+          <p className="text-muted-foreground text-sm">Hiển thị 100 giao dịch mới nhất. Các thông tin gói cước đã được cập nhật chính xác.</p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Tìm giao dịch..." 
+            placeholder="Tìm theo tên hoặc gói..." 
             className="pl-10 bg-white border-slate-200 h-10 shadow-sm" 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -186,9 +177,9 @@ export default function TransactionHistory() {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                <TableHead className="font-bold">Người dùng</TableHead>
-                <TableHead className="font-bold">Gói cước</TableHead>
-                <TableHead className="font-bold">Số tiền</TableHead>
+                <TableHead className="font-bold"><div className="flex items-center gap-2"><User className="w-4 h-4" /> Người dùng</div></TableHead>
+                <TableHead className="font-bold"><div className="flex items-center gap-2"><Package className="w-4 h-4" /> Gói cước</div></TableHead>
+                <TableHead className="font-bold"><div className="flex items-center gap-2"><DollarSign className="w-4 h-4" /> Số tiền</div></TableHead>
                 <TableHead className="font-bold">Trạng thái</TableHead>
                 <TableHead className="font-bold">Nhật ký</TableHead>
                 <TableHead className="font-bold">Thời gian</TableHead>
@@ -209,21 +200,23 @@ export default function TransactionHistory() {
                   <TableRow key={t.id} className="hover:bg-slate-50/50 transition-colors group">
                     <TableCell className="font-medium">
                       <div className="flex flex-col">
-                        <span className="text-slate-900">{t.username}</span>
+                        <span className="text-slate-900 font-bold">{t.username}</span>
                         <span className="text-[10px] text-muted-foreground uppercase">{t.fullName || 'Khách vãng lai'}</span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px]">{t.planName}</Badge>
+                      <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold">
+                        {t.planName || 'Không xác định'}
+                      </Badge>
                     </TableCell>
-                    <TableCell className="font-bold text-primary">
+                    <TableCell className="font-black text-primary">
                       {Number(t.amount).toLocaleString()}đ
                     </TableCell>
                     <TableCell>
                       <Badge className={
-                        t.status === 'success' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
-                        t.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100' : 
-                        'bg-red-50 text-red-600 border-red-100'
+                        t.status === 'success' ? 'bg-emerald-50 text-emerald-600 border-emerald-100 shadow-none' : 
+                        t.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100 shadow-none' : 
+                        'bg-red-50 text-red-600 border-red-100 shadow-none'
                       }>
                         {t.status === 'success' ? 'Thành công' : t.status === 'pending' ? 'Chờ thanh toán' : 'Thất bại'}
                       </Badge>
@@ -232,7 +225,7 @@ export default function TransactionHistory() {
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <div className="flex items-center gap-1 cursor-help max-w-[150px] truncate text-xs text-muted-foreground">
+                            <div className="flex items-center gap-1 cursor-help max-w-[120px] truncate text-xs text-muted-foreground">
                               {t.webhookLog ? (
                                 <><Info className="w-3.5 h-3.5 text-blue-400" /> {t.webhookLog}</>
                               ) : 'Trống'}
@@ -282,4 +275,3 @@ export default function TransactionHistory() {
     </div>
   );
 }
-

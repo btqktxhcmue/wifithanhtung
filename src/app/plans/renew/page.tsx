@@ -41,12 +41,10 @@ export default function RenewDashboard() {
       if (!db || !adminId || !userId) return;
       
       try {
-        // Load Site Name
         const systemRef = doc(db, 'admins', adminId, 'settings', 'system');
         const sysSnap = await getDoc(systemRef);
         if (sysSnap.exists()) setSiteName(sysSnap.data().siteName || 'Hotspot Manager');
 
-        // Load User Data
         const userRef = doc(db, 'admins', adminId, 'hotspot_users', userId);
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
@@ -55,7 +53,6 @@ export default function RenewDashboard() {
           setSelectedPlanId(userData.planName || '');
         }
 
-        // Load Plans from this Admin
         const plansRef = collectionGroup(db, 'plans');
         const planSnapshot = await getDocs(plansRef);
         const planList = planSnapshot.docs
@@ -64,7 +61,6 @@ export default function RenewDashboard() {
         setPlans(planList);
         if (planList.length > 0 && !selectedPlanId) setSelectedPlanId(planList[0].id);
 
-        // Load Routers from this Admin
         const routerSnapshot = await getDocs(collectionGroup(db, 'routers'));
         const routerList = routerSnapshot.docs
           .filter(d => d.ref.path.includes(`admins/${adminId}`))
@@ -93,6 +89,7 @@ export default function RenewDashboard() {
 
     const queryParams = new URLSearchParams({
       planId: plan.id,
+      planName: plan.name, // Thêm tên hiển thị của gói cước
       amount: totalPrice.toString(),
       months: selectedMonths,
       username: user.username,
@@ -144,7 +141,6 @@ export default function RenewDashboard() {
 
       <main className="container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* User Info Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             <Card className="shadow-sm border-slate-100 overflow-hidden">
               <div className="bg-primary h-24 relative">
@@ -194,7 +190,6 @@ export default function RenewDashboard() {
             </div>
           </div>
 
-          {/* Renewal Form */}
           <div className="lg:col-span-2">
             <Card className="shadow-lg border-primary/10">
               <CardHeader className="border-b border-slate-50">

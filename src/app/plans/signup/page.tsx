@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collectionGroup, getDocs, query, limit, doc, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -107,7 +106,6 @@ export default function SignupPage() {
     }
 
     try {
-      // KIỂM TRA TRÙNG TÊN TÀI KHOẢN TRƯỚC KHI THANH TOÁN
       const userFsId = username.trim().replace(/[^a-zA-Z0-9]/g, '_');
       const userRef = doc(db, 'admins', selectedRouter.adminId, 'hotspot_users', userFsId);
       const userSnap = await getDoc(userRef);
@@ -127,6 +125,7 @@ export default function SignupPage() {
 
       const queryParams = new URLSearchParams({
         planId: selectedPlanId,
+        planName: selectedPlan.name, // Thêm tên hiển thị của gói cước
         amount: totalPrice.toString(),
         months: selectedMonths,
         username: username.trim(),
