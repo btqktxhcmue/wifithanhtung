@@ -34,8 +34,7 @@ export async function POST(req: NextRequest) {
       }).catch(err => console.error("Ghi Log chung thất bại:", err));
     };
 
-    await logEvent(`[WEBHOOK] Nhận yêu cầu mới (macro_payment)`, 'info');
-
+    // 1. KIỂM TRA WEBHOOK KEY
     const incomingKey = (body.webhookKey || body.webhookkey || body.key || "").toString();
     if (incomingKey !== WEBHOOK_KEY) {
       await logEvent(`Lỗi 401: Sai Webhook Key. Nhận: "${incomingKey}"`, 'error');
@@ -44,40 +43,52 @@ export async function POST(req: NextRequest) {
 
     const smsContent = body.text || body.message || rawContent || "";
     
-    // 3. PHÂN TÍCH NỘI DUNG CHUYÊN SÂU
+    // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH
+    // Trích xuất số tiền
     const amountMatch = smsContent.match(/(?:Số ti[êề]n GD|Số tiền|GD|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    // Regex thông minh: Dừng lại khi gặp "Mã giao dịch" hoặc xuống dòng
-    const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?:\s*M[ãa]\s*giao\s*d[ịi]ch|[\r\n]|$)/i);
+    // Trích xuất nội dung (Dừng lại khi gặp các từ khóa kết thúc bản tin của ngân hàng)
+    const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?:\s*(?:M[ãa]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
     
-    // Trích xuất username: Lấy phần sau dấu "_" (vd: WIFI_1111 -> 1111)
-    const usernamePart = fullContent.includes('_') 
-      ? fullContent.split('_').pop()?.trim() 
-      : fullContent.split(' ').pop()?.trim();
+    // Trích xuất username chuẩn (Chỉ lấy 1 từ duy nhất sau dấu gạch dưới hoặc từ cuối cùng)
+    let usernamePart = "";
+    if (fullContent.includes('_')) {
+      const parts = fullContent.split('_');
+      // Lấy từ đầu tiên sau dấu gạch dưới cuối cùng
+      const lastPart = parts.pop()?.trim() || "";
+      usernamePart = lastPart.split(' ')[0].trim();
+    } else {
+      usernamePart = fullContent.split(' ').pop()?.trim() || "";
+    }
 
     if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart}) từ: "${smsContent}"`, 'error');
+      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart})`, 'error');
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
+    // 3. TÌM GIAO DỊCH PENDING
     let snapshot;
-    if (adminId && adminId !== 'unknown') {
-      snapshot = await getDocs(query(
-        collection(db, 'admins', adminId, 'transactions'), 
-        where('status', '==', 'pending'), 
-        where('amount', '==', amountNum.toString())
-      ));
-    } else {
-      const txGroupQuery = query(collectionGroup(db, 'transactions'), where('status', '==', 'pending'), where('amount', '==', amountNum.toString()));
-      snapshot = await getDocs(txGroupQuery);
-    }
+    const amountStr = amountNum.toString();
     
-    const targetTxDoc = snapshot.docs.find(d => (d.data().username || "").toLowerCase() === usernamePart.toLowerCase());
+    // Tìm theo bộ lọc cơ bản trước
+    const txGroupQuery = query(
+      collectionGroup(db, 'transactions'), 
+      where('status', '==', 'pending'), 
+      where('amount', 'in', [amountStr, amountNum.toLocaleString('vi-VN').replace(/\./g, ',')])
+    );
+    snapshot = await getDocs(txGroupQuery);
+    
+    // So khớp username chính xác (không phân biệt hoa thường)
+    const targetTxDoc = snapshot.docs.find(d => {
+      const dbUser = (d.data().username || "").toString().toLowerCase().trim();
+      const extractedUser = usernamePart.toLowerCase().trim();
+      return dbUser === extractedUser;
+    });
 
     if (!targetTxDoc) {
       await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}`, 'error');
@@ -88,6 +99,7 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
+    // 4. CẤU HÌNH VÀ KÍCH HOẠT MIKROTIK
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
@@ -136,9 +148,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
+    // 5. CẬP NHẬT TRẠNG THÁI GIAO DỊCH VÀ NGƯỜI DÙNG
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Thành công: Hạn dùng ${expiryStr}`,
+      webhookLog: `Kích hoạt thành công. Hết hạn: ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
@@ -150,7 +163,7 @@ export async function POST(req: NextRequest) {
       expiredAt: Timestamp.fromDate(expiryDate), updatedAt: serverTimestamp()
     }, { merge: true });
 
-    await logEvent(`Kích hoạt thành công: ${txData.username}. Hết hạn: ${expiryStr}`, 'success');
+    await logEvent(`[XÁC NHẬN] Kích hoạt thành công: ${txData.username}. Hạn: ${expiryStr}`, 'success');
     return NextResponse.json({ success: true, message: `Activated ${txData.username}` });
 
   } catch (error: any) {
