@@ -14,7 +14,7 @@ import { updateProfile } from 'firebase/auth';
 
 export default function SystemSettings() {
   const { toast } = useToast();
-  const { db } = useFirebase().db; // Sửa lại cách lấy db từ hook central
+  const { db } = useFirestore();
   const { user } = useUser();
   
   const [isSavingProfile, setIsSavingProfile] = useState(false);
