@@ -2,47 +2,71 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Globe, Search, Trash2, Loader2, Calendar, User, Shield, Activity } from 'lucide-react';
+import { Globe, Search, Trash2, Loader2, Calendar, User, Shield, Activity, Zap, RefreshCw, Save, MapPin, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc } from 'firebase/firestore';
-import { format } from 'date-fns';
+import { collection, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc, getDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
+import { getMikroTikUsers, upsertMikroTikUser, createMikroTikUser } from '@/actions/mikrotik';
 
 export default function UserManagement() {
   const { toast } = useToast();
   const { db } = useFirestore();
   const { user } = useUser();
+  
   const [hotspotUsers, setHotspotUsers] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>([]);
+  const [routers, setRouters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  
+  // Renewal Dialog States
+  const [isRenewDialogOpen, setIsRenewDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [renewPlanId, setRenewPlanId] = useState('');
+  const [renewMonths, setRenewMonths] = useState('1');
+  const [renewRouterId, setRenewRouterId] = useState('');
+  const [isRenewing, setIsRenewing] = useState(false);
 
   useEffect(() => {
     if (!db || !user) return;
 
+    // Load Users
     const usersRef = collection(db, 'admins', user.uid, 'hotspot_users');
-    const q = query(usersRef, orderBy('createdAt', 'desc'));
+    const qUsers = query(usersRef, orderBy('createdAt', 'desc'));
+    const unsubUsers = onSnapshot(qUsers, (snapshot) => {
+      setHotspotUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      setLoading(false);
+    });
 
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        setHotspotUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        setLoading(false);
-      },
-      (error) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: usersRef.path,
-          operation: 'list',
-        }));
-      }
-    );
+    // Load Plans for dropdown
+    const plansRef = collection(db, 'admins', user.uid, 'plans');
+    const unsubPlans = onSnapshot(plansRef, (snapshot) => {
+      setPlans(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    });
 
-    return () => unsubscribe();
+    // Load Routers for dropdown
+    const routersRef = collection(db, 'admins', user.uid, 'routers');
+    const unsubRouters = onSnapshot(routersRef, (snapshot) => {
+      const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setRouters(docs);
+      if (docs.length > 0 && !renewRouterId) setRenewRouterId(docs[0].id);
+    });
+
+    return () => {
+      unsubUsers();
+      unsubPlans();
+      unsubRouters();
+    };
   }, [db, user]);
 
   const handleDeleteUser = async (id: string) => {
@@ -51,11 +75,100 @@ export default function UserManagement() {
     deleteDoc(docRef)
       .then(() => toast({ title: "Đã xóa", description: "Dữ liệu người dùng đã được gỡ bỏ." }))
       .catch(e => {
-       errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: docRef.path,
-        operation: 'delete',
-      }));
-    });
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'delete',
+        }));
+      });
+  };
+
+  const openRenewDialog = (targetUser: any) => {
+    setSelectedUser(targetUser);
+    const matchedPlan = plans.find(p => p.name === targetUser.planName);
+    if (matchedPlan) setRenewPlanId(matchedPlan.id);
+    setIsRenewDialogOpen(true);
+  };
+
+  const handleManualRenew = async () => {
+    if (!db || !user || !selectedUser || !renewPlanId || !renewRouterId) return;
+    
+    setIsRenewing(true);
+    try {
+      const plan = plans.find(p => p.id === renewPlanId);
+      const routerConfig = routers.find(r => r.id === renewRouterId);
+      
+      if (!plan || !routerConfig) throw new Error("Không tìm thấy cấu hình");
+
+      const now = new Date();
+      let currentExpiry = selectedUser.expiredAt?.toDate ? selectedUser.expiredAt.toDate() : null;
+      const baseDate = (currentExpiry && isAfter(currentExpiry, now)) ? currentExpiry : now;
+
+      const calculateExpiry = (duration: string, monthsStr: string, start: Date) => {
+        const val = parseInt(duration) || 30;
+        const m = parseInt(monthsStr) || 1;
+        const d = duration.toLowerCase();
+        if (d.includes('giờ') || d.includes('hour')) return addHours(start, val * m);
+        if (d.includes('ngày') || d.includes('day')) return addDays(start, val * m);
+        return addMonths(start, m);
+      };
+
+      const newExpiryDate = calculateExpiry(plan.duration, renewMonths, baseDate);
+      const expiryStr = format(newExpiryDate, 'yyyy-MM-dd');
+
+      // 1. Sync to MikroTik
+      const mtAuth = {
+        host: routerConfig.host, port: routerConfig.port,
+        username: routerConfig.username, password: routerConfig.password
+      };
+
+      const usersRes = await getMikroTikUsers(mtAuth);
+      const existingMtUser = usersRes.success && Array.isArray(usersRes.data) 
+        ? usersRes.data.find((u: any) => u.name === selectedUser.username)
+        : null;
+
+      let mtResult;
+      if (existingMtUser) {
+        mtResult = await upsertMikroTikUser(mtAuth, {
+          '.id': existingMtUser['.id'],
+          name: selectedUser.username,
+          password: selectedUser.password,
+          profile: plan.mikrotikProfile,
+          comment: expiryStr,
+          disabled: 'false'
+        }, true);
+      } else {
+        mtResult = await createMikroTikUser({
+          ...mtAuth,
+          hotspotUser: selectedUser.username,
+          hotspotPass: selectedUser.password,
+          profile: plan.mikrotikProfile,
+          comment: expiryStr
+        });
+      }
+
+      if (!mtResult.success) {
+        toast({ variant: "destructive", title: "Lỗi Router", description: mtResult.message });
+        setIsRenewing(false);
+        return;
+      }
+
+      // 2. Update Firestore
+      const userRef = doc(db, 'admins', user.uid, 'hotspot_users', selectedUser.id);
+      await updateDoc(userRef, {
+        status: 'active',
+        planName: plan.name,
+        routerName: routerConfig.name,
+        expiredAt: Timestamp.fromDate(newExpiryDate),
+        updatedAt: serverTimestamp()
+      });
+
+      toast({ title: "Gia hạn thành công", description: `Đã cập nhật tài khoản ${selectedUser.username} đến ngày ${expiryStr}.` });
+      setIsRenewDialogOpen(false);
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi", description: error.message });
+    } finally {
+      setIsRenewing(false);
+    }
   };
 
   const filteredUsers = hotspotUsers.filter(u => 
@@ -148,6 +261,15 @@ export default function UserManagement() {
                         <Button 
                           variant="ghost" 
                           size="icon" 
+                          className="h-8 w-8 text-primary hover:bg-primary/5" 
+                          onClick={() => openRenewDialog(u)}
+                          title="Gia hạn thủ công"
+                        >
+                          <Zap className="w-4 h-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
                           className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50" 
                           onClick={() => handleDeleteUser(u.id)}
                           title="Xóa tài khoản"
@@ -163,6 +285,67 @@ export default function UserManagement() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Manual Renewal Dialog */}
+      <Dialog open={isRenewDialogOpen} onOpenChange={setIsRenewDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Gia hạn cho: {selectedUser?.fullName || selectedUser?.username}</DialogTitle>
+            <DialogDescription>
+              Cộng thêm thời gian và đồng bộ trực tiếp lên Router MikroTik.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="renew-router">Chọn Router đồng bộ</Label>
+              <Select value={renewRouterId} onValueChange={setRenewRouterId}>
+                <SelectTrigger id="renew-router">
+                  <SelectValue placeholder="Chọn Router" />
+                </SelectTrigger>
+                <SelectContent>
+                  {routers.map(r => (
+                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="renew-plan">Gói cước mới</Label>
+              <Select value={renewPlanId} onValueChange={setRenewPlanId}>
+                <SelectTrigger id="renew-plan">
+                  <SelectValue placeholder="Chọn gói cước" />
+                </SelectTrigger>
+                <SelectContent>
+                  {plans.map(p => (
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="renew-months">Thời gian cộng thêm</Label>
+              <Select value={renewMonths} onValueChange={setRenewMonths}>
+                <SelectTrigger id="renew-months">
+                  <SelectValue placeholder="Chọn thời gian" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 Tháng</SelectItem>
+                  <SelectItem value="3">3 Tháng</SelectItem>
+                  <SelectItem value="6">6 Tháng</SelectItem>
+                  <SelectItem value="12">12 Tháng</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsRenewDialogOpen(false)}>Hủy</Button>
+            <Button onClick={handleManualRenew} disabled={isRenewing}>
+              {isRenewing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Kích hoạt & Gia hạn
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
