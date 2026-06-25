@@ -239,7 +239,7 @@ export default function AdminDashboard() {
           </Sheet>
           <div className="flex items-center gap-4"><div className="text-right hidden sm:block"><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[10px] text-muted-foreground">{user?.email}</p></div><Link href="/" className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all"><Home className="w-4 h-4" /></Link></div>
         </header>
-        <ScrollArea className="flex-1 p-6">
+        <ScrollArea className="flex-1 p-2 sm:p-6">
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -239,64 +240,66 @@ export default function HotspotProfiles() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto custom-scrollbar">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Tên Profile</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Giới hạn Tốc độ</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Shared Users</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Keepalive</TableHead>
-                  <TableHead className="text-right px-4 whitespace-nowrap font-bold text-slate-700">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isFetchingProfiles ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang truy vấn MikroTik...</TableCell>
+            <div className="min-w-[900px] md:min-w-full">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-slate-50/50 hover:bg-transparent">
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Tên Profile</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Giới hạn Tốc độ</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Shared Users</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Keepalive</TableHead>
+                    <TableHead className="text-right px-4 whitespace-nowrap font-bold text-slate-700">Thao tác</TableHead>
                   </TableRow>
-                ) : profiles.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-48 text-center text-muted-foreground text-xs">
-                      {!selectedRouterId ? "Vui lòng chọn Router để xem dịch vụ." : "Không tìm thấy profile nào hoặc lỗi kết nối."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  profiles.map((p, idx) => (
-                    <TableRow key={idx} className="hover:bg-slate-50/30 transition-colors group">
-                      <TableCell className="px-4 font-bold text-primary whitespace-nowrap text-sm">{p.name}</TableCell>
-                      <TableCell className="px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <Zap className="w-3 h-3 text-orange-400" />
-                          <span className="text-xs">{p['rate-limit'] || 'Không giới hạn'}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <Shield className="w-3 h-3 text-blue-400" />
-                          <span className="text-xs">{p['shared-users'] || '1'}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Clock className="w-3 h-3" />
-                          <span className="text-xs">{p['keepalive-timeout'] || 'Mặc định'}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right px-4">
-                        <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(p)} className="h-8 w-8 text-slate-400 hover:text-primary">
-                            <Edit3 className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDelete(p)} className="h-8 w-8 text-slate-400 hover:text-red-500">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
+                </TableHeader>
+                <TableBody>
+                  {isFetchingProfiles ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang truy vấn MikroTik...</TableCell>
+                    </TableRow>
+                  ) : profiles.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-48 text-center text-muted-foreground text-xs">
+                        {!selectedRouterId ? "Vui lòng chọn Router để xem dịch vụ." : "Không tìm thấy profile nào hoặc lỗi kết nối."}
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    profiles.map((p, idx) => (
+                      <TableRow key={idx} className="hover:bg-slate-50/30 transition-colors group">
+                        <TableCell className="px-4 font-bold text-primary whitespace-nowrap text-sm">{p.name}</TableCell>
+                        <TableCell className="px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <Zap className="w-3 h-3 text-orange-400" />
+                            <span className="text-xs">{p['rate-limit'] || 'Không giới hạn'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <Shield className="w-3 h-3 text-blue-400" />
+                            <span className="text-xs">{p['shared-users'] || '1'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Clock className="w-3 h-3" />
+                            <span className="text-xs">{p['keepalive-timeout'] || 'Mặc định'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right px-4">
+                          <div className="flex justify-end gap-1">
+                            <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(p)} className="h-8 w-8 text-slate-400 hover:text-primary">
+                              <Edit3 className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDelete(p)} className="h-8 w-8 text-slate-400 hover:text-red-500">
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </CardContent>
       </Card>

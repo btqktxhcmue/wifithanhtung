@@ -224,13 +224,13 @@ export default function UserManagement() {
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-xl">
         <CardContent className="p-0">
           <div className="overflow-x-auto custom-scrollbar">
-            <div className="min-w-[800px] md:min-w-full">
+            <div className="min-w-[900px] md:min-w-full">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">
                     <TableHead className="px-4 whitespace-nowrap font-bold">Khách hàng</TableHead>
                     <TableHead className="px-4 whitespace-nowrap font-bold">Tên tài khoản</TableHead>
-                    <TableHead className="px-4 whitespace-nowrap font-bold hidden md:table-cell">Gói cước</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold">Gói cước</TableHead>
                     <TableHead className="px-4 whitespace-nowrap font-bold">Ngày hết hạn</TableHead>
                     <TableHead className="px-4 whitespace-nowrap font-bold">Trạng thái</TableHead>
                     <TableHead className="text-right px-4 whitespace-nowrap font-bold">Thao tác</TableHead>
@@ -269,7 +269,7 @@ export default function UserManagement() {
                               <span>{u.username}</span>
                             </div>
                           </TableCell>
-                          <TableCell className="px-4 hidden md:table-cell">
+                          <TableCell className="px-4">
                             <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px] whitespace-nowrap">
                               {u.planName}
                             </Badge>

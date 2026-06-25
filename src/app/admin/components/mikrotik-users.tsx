@@ -332,86 +332,88 @@ export default function MikroTikUsers() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto custom-scrollbar">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Tài khoản</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Profile</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Hết hạn (Comment)</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Trạng thái</TableHead>
-                  <TableHead className="text-right px-4 whitespace-nowrap font-bold text-slate-700">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isFetchingUsers ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> <span className="text-xs">Đang truy vấn MikroTik...</span></TableCell>
+            <div className="min-w-[900px] md:min-w-full">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-slate-50/50 hover:bg-transparent">
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Tài khoản</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Profile</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Hết hạn (Comment)</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Trạng thái</TableHead>
+                    <TableHead className="text-right px-4 whitespace-nowrap font-bold text-slate-700">Thao tác</TableHead>
                   </TableRow>
-                ) : mtUsers.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
-                      <span className="text-xs">{!selectedRouterId ? "Vui lòng chọn Router để xem tài khoản." : "Không tìm thấy tài khoản nào hoặc lỗi kết nối."}</span>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  mtUsers.map((u, idx) => (
-                    <TableRow key={idx} className="hover:bg-slate-50/30 transition-colors group">
-                      <TableCell className="px-4 font-bold text-slate-800">
-                        <div className="flex items-center gap-2 text-xs sm:text-sm">
-                          <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                          <span className="truncate max-w-[80px] sm:max-w-none">{u.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4">
-                        <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px] whitespace-nowrap font-bold px-2">
-                          {u.profile}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-4">
-                        <div className="flex items-center gap-2 text-[11px] text-slate-600 font-medium whitespace-nowrap">
-                          <Calendar className="w-3.5 h-3.5 text-primary/70" />
-                          {u.comment || 'Không giới hạn'}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4">
-                        <Badge className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200 text-[10px] shadow-none font-bold" : "bg-green-50 text-green-600 border-green-200 text-[10px] shadow-none font-bold"}>
-                          {u.disabled === "true" ? "Đã khóa" : "Hoạt động"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right px-4">
-                        <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleDownloadCard(u)} 
-                            title="Tải ảnh thẻ Wi-Fi"
-                            className="h-8 w-8 text-slate-400 hover:text-accent shrink-0 hover:bg-accent/5"
-                          >
-                            <Ticket className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleOpenDialog(u)} 
-                            className="h-8 w-8 text-slate-400 hover:text-primary shrink-0 hover:bg-primary/5"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleDelete(u)} 
-                            className="h-8 w-8 text-slate-400 hover:text-red-500 shrink-0 hover:bg-red-50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
+                </TableHeader>
+                <TableBody>
+                  {isFetchingUsers ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> <span className="text-xs">Đang truy vấn MikroTik...</span></TableCell>
+                    </TableRow>
+                  ) : mtUsers.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
+                        <span className="text-xs">{!selectedRouterId ? "Vui lòng chọn Router để xem tài khoản." : "Không tìm thấy tài khoản nào hoặc lỗi kết nối."}</span>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ) : (
+                    mtUsers.map((u, idx) => (
+                      <TableRow key={idx} className="hover:bg-slate-50/30 transition-colors group">
+                        <TableCell className="px-4 font-bold text-slate-800">
+                          <div className="flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap">
+                            <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                            <span>{u.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-4">
+                          <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px] whitespace-nowrap font-bold px-2">
+                            {u.profile}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-4">
+                          <div className="flex items-center gap-2 text-[11px] text-slate-600 font-medium whitespace-nowrap">
+                            <Calendar className="w-3.5 h-3.5 text-primary/70" />
+                            {u.comment || 'Không giới hạn'}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-4">
+                          <Badge className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200 text-[10px] shadow-none font-bold" : "bg-green-50 text-green-600 border-green-200 text-[10px] shadow-none font-bold"}>
+                            {u.disabled === "true" ? "Đã khóa" : "Hoạt động"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right px-4">
+                          <div className="flex justify-end gap-1">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleDownloadCard(u)} 
+                              title="Tải ảnh thẻ Wi-Fi"
+                              className="h-8 w-8 text-slate-400 hover:text-accent shrink-0 hover:bg-accent/5"
+                            >
+                              <Ticket className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleOpenDialog(u)} 
+                              className="h-8 w-8 text-slate-400 hover:text-primary shrink-0 hover:bg-primary/5"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleDelete(u)} 
+                              className="h-8 w-8 text-slate-400 hover:text-red-500 shrink-0 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -478,4 +480,3 @@ export default function MikroTikUsers() {
     </div>
   );
 }
-
