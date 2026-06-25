@@ -14,14 +14,14 @@ service cloud.firestore {
     }
 
     // NHẬT KÝ WEBHOOK CHUNG (GLOBAL LOGS)
-    // Cho phép bất kỳ ai cũng có thể tạo log (để API Webhook hoạt động không cần auth)
-    // Chỉ những Admin đã đăng nhập mới có quyền đọc, cập nhật hoặc xóa log
+    // Cho phép bất kỳ ai cũng có thể tạo log (để Webhook hoạt động)
+    // Cho phép tất cả Admin đã đăng nhập xem toàn bộ log
     match /webhook_logs/{id} {
       allow create: if true;
       allow read, update, delete: if isAdmin();
     }
 
-    // Quy tắc cho các bộ sưu tập riêng của từng admin
+    // Quy tắc cho các bộ sưu tập của từng admin
     match /admins/{userId} {
       allow read, write: if isOwner(userId);
 
@@ -46,13 +46,18 @@ service cloud.firestore {
       }
       
       match /transactions/{id} {
-        // Cho phép khách tạo giao dịch mới và đọc trạng thái của chính giao dịch đó
-        allow create, get: if true;
-        allow update, delete, list: if isOwner(userId);
+        // Cho phép tạo và đọc lẻ giao dịch (phục vụ Webhook và khách hàng)
+        allow create, get, list: if true;
+        allow update, delete: if isOwner(userId);
       }
     }
 
     // QUY TẮC CHO COLLECTION GROUP (Hỗ trợ truy vấn xuyên suốt các admin)
+    // Rất quan trọng để Webhook tìm được giao dịch đang chờ (Pending)
+    match /{path=**}/transactions/{id} {
+      allow get, list: if true;
+    }
+
     match /{path=**}/routers/{routerId} {
       allow read: if true;
     }
@@ -64,9 +69,6 @@ service cloud.firestore {
     }
     match /{path=**}/hotspot_users/{id} {
       allow read: if true;
-    }
-    match /{path=**}/transactions/{id} {
-      allow get: if true;
     }
   }
 }
