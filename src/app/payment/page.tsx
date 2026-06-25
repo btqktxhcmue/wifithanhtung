@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark } from 'lucide-react';
+import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -37,41 +37,66 @@ export default function PaymentPage() {
   const [systemConfig, setSystemConfig] = useState<any>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [txId, setTxId] = useState<string | null>(null);
+  
+  const isCreatedRef = useRef(false);
 
+  // Bước 1: Khởi tạo bản ghi giao dịch (Chỉ chạy 1 lần)
   useEffect(() => {
-    async function initTransaction() {
-      if (!db || !adminId || !planId || !routerId || txId) return;
+    async function createTransaction() {
+      if (!db || !adminId || !planId || !routerId || isCreatedRef.current) return;
       
-      const newTxRef = doc(collection(db, 'admins', adminId, 'transactions'));
-      const txData = {
-        amount,
-        username,
-        planName: planId,
-        planId,
-        routerId,
-        months,
-        password,
-        fullName,
-        isRenewal,
-        userId: userId || null,
-        status: 'pending',
-        createdAt: serverTimestamp(),
-      };
-      
-      await setDoc(newTxRef, txData);
-      setTxId(newTxRef.id);
-
-      const unsub = onSnapshot(newTxRef, (doc) => {
-        if (doc.exists() && doc.data().status === 'success') {
-          setStatus('success');
-        }
-      });
-
-      return () => unsub();
+      isCreatedRef.current = true;
+      try {
+        const newTxRef = doc(collection(db, 'admins', adminId, 'transactions'));
+        const txData = {
+          amount,
+          username,
+          planName: planId,
+          planId,
+          routerId,
+          months,
+          password,
+          fullName,
+          isRenewal,
+          userId: userId || null,
+          status: 'pending',
+          createdAt: serverTimestamp(),
+        };
+        
+        await setDoc(newTxRef, txData);
+        setTxId(newTxRef.id);
+      } catch (error) {
+        console.error("Lỗi tạo giao dịch:", error);
+        isCreatedRef.current = false;
+      }
     }
-    initTransaction();
-  }, [db, adminId, planId, routerId, txId, amount, username, months, password, fullName, isRenewal, userId]);
+    createTransaction();
+  }, [db, adminId, planId, routerId, amount, username, months, password, fullName, isRenewal, userId]);
 
+  // Bước 2: Lắng nghe trạng thái thay đổi từ Firestore (Realtime)
+  useEffect(() => {
+    if (!db || !adminId || !txId) return;
+
+    const txRef = doc(db, 'admins', adminId, 'transactions', txId);
+    const unsubscribe = onSnapshot(txRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.status === 'success') {
+          setStatus('success');
+          toast({
+            title: "Thanh toán thành công!",
+            description: "Hệ thống đã xác nhận và kích hoạt tài khoản của bạn.",
+          });
+        }
+      }
+    }, (error) => {
+      console.error("Lỗi lắng nghe giao dịch:", error);
+    });
+
+    return () => unsubscribe();
+  }, [db, adminId, txId, toast]);
+
+  // Tải cấu hình hiển thị
   useEffect(() => {
     async function fetchConfigs() {
       if (!db || !adminId || !routerId || !planId) return;
@@ -95,6 +120,7 @@ export default function PaymentPage() {
     fetchConfigs();
   }, [db, adminId, routerId, planId]);
 
+  // Bộ đếm ngược
   useEffect(() => {
     if (countdown > 0 && status === 'pending') {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
@@ -102,15 +128,34 @@ export default function PaymentPage() {
     }
   }, [countdown, status]);
 
-  const handleManualVerification = () => {
+  // Xử lý khi nhấn "Tôi đã thanh toán"
+  const handleManualVerification = async () => {
+    if (!db || !adminId || !txId) return;
+
     setStatus('verifying');
-    setTimeout(() => {
+    try {
+      // Kiểm tra thực tế trong DB xem Webhook đã cập nhật chưa
+      const txRef = doc(db, 'admins', adminId, 'transactions', txId);
+      const docSnap = await getDoc(txRef);
+      
+      if (docSnap.exists() && docSnap.data().status === 'success') {
+        setStatus('success');
+      } else {
+        // Nếu chưa, đợi 3 giây rồi báo khách hàng chờ thêm
+        setTimeout(() => {
+          if (status !== 'success') {
+            setStatus('pending');
+            toast({ 
+              title: "Đang chờ ngân hàng", 
+              description: "Hệ thống vẫn chưa nhận được thông tin từ ngân hàng. Vui lòng đảm bảo bạn đã chuyển đúng nội dung." 
+            });
+          }
+        }, 3000);
+      }
+    } catch (error) {
       setStatus('pending');
-      toast({ 
-        title: "Đang kiểm tra", 
-        description: "Hệ thống đang chờ xác nhận từ ngân hàng. Vui lòng đợi trong giây lát." 
-      });
-    }, 2000);
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể kiểm tra trạng thái lúc này." });
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -128,12 +173,12 @@ export default function PaymentPage() {
   if (status === 'success') {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-        <Card className="w-full max-w-md text-center border-emerald-500/20 bg-emerald-500/5">
+        <Card className="w-full max-w-md text-center border-emerald-500/20 bg-emerald-500/5 animate-in zoom-in duration-300">
           <CardContent className="pt-10">
             <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-6" />
             <h2 className="text-3xl font-bold mb-2 font-headline">Thành Công!</h2>
             <p className="text-muted-foreground mb-8">Hệ thống đã nhận được thanh toán và kích hoạt tài khoản của bạn.</p>
-            <Button className="w-full bg-emerald-600" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>Đăng Nhập Wi-Fi</Button>
+            <Button className="w-full bg-emerald-600 h-12 font-bold" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>Đăng Nhập Wi-Fi Ngay</Button>
           </CardContent>
         </Card>
       </div>
@@ -144,58 +189,82 @@ export default function PaymentPage() {
   const qrUrl = paymentConfig ? `https://img.vietqr.io/image/${bankId}-${paymentConfig.accountNo}-print.png?amount=${amount}&addInfo=${encodeURIComponent((systemConfig?.siteName || 'Hotspot') + '_' + username)}&accountName=${encodeURIComponent(paymentConfig.accountName)}` : '';
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background space-y-8">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background space-y-8 animate-in fade-in duration-500">
       <div className="max-w-md w-full text-center space-y-2">
         <h1 className="text-3xl font-bold font-headline">Quét Mã Thanh Toán</h1>
         <p className="text-muted-foreground">Tài khoản sẽ được kích hoạt tự động sau khi bạn chuyển khoản thành công</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl w-full">
-        <Card className="bg-card/40 border-white/5 overflow-hidden">
+        <Card className="bg-card/40 border-white/5 overflow-hidden shadow-2xl">
           <CardHeader className="bg-white/5 border-b border-white/5 flex flex-row justify-between items-center">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Landmark className="w-4 h-4 text-primary" /> {paymentConfig?.bankName || 'Ngân hàng'}
+              <Landmark className="w-4 h-4 text-primary" /> {paymentConfig?.bankName || 'Đang tải ngân hàng...'}
             </CardTitle>
-            <div className="text-primary font-mono font-bold">{formatTime(countdown)}</div>
+            <div className="text-primary font-mono font-bold bg-primary/10 px-3 py-1 rounded-full">{formatTime(countdown)}</div>
           </CardHeader>
           <CardContent className="flex items-center justify-center p-10">
-            {isLoadingConfig ? <Loader2 className="animate-spin" /> : (
-              <div className="bg-white p-4 rounded-2xl shadow-2xl">
+            {isLoadingConfig ? <Loader2 className="animate-spin text-primary" /> : (
+              <div className="bg-white p-4 rounded-2xl shadow-inner border border-slate-100 relative group">
                 {qrUrl && (
                   <Image 
                     src={qrUrl}
-                    alt="VietQR Napass" width={280} height={280} className="rounded-lg"
+                    alt="VietQR Napass" width={280} height={280} className="rounded-lg transition-transform group-hover:scale-105 duration-300"
                     unoptimized
                   />
+                )}
+                {status === 'verifying' && (
+                  <div className="absolute inset-0 bg-white/80 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-3">
+                    <RefreshCw className="w-10 h-10 text-primary animate-spin" />
+                    <p className="text-xs font-bold text-primary">Đang xác thực...</p>
+                  </div>
                 )}
               </div>
             )}
           </CardContent>
-          <CardFooter className="bg-white/5 flex flex-col gap-2 p-4 text-sm">
-            <div className="w-full flex justify-between"><span>Chủ TK:</span><span className="font-bold uppercase">{paymentConfig?.accountName}</span></div>
-            <div className="w-full flex justify-between"><span>Số tiền:</span><span className="font-bold text-primary">{Number(amount).toLocaleString()}đ</span></div>
-            <div className="w-full flex justify-between"><span>Nội dung:</span><span className="font-bold text-accent">{(systemConfig?.siteName || 'Hotspot')}_{username}</span></div>
+          <CardFooter className="bg-white/5 flex flex-col gap-2 p-6 text-sm">
+            <div className="w-full flex justify-between border-b border-white/5 pb-2">
+              <span className="text-muted-foreground">Chủ tài khoản:</span>
+              <span className="font-bold uppercase text-slate-800">{paymentConfig?.accountName || '---'}</span>
+            </div>
+            <div className="w-full flex justify-between border-b border-white/5 pb-2">
+              <span className="text-muted-foreground">Số tiền:</span>
+              <span className="font-bold text-primary text-lg">{Number(amount).toLocaleString()}đ</span>
+            </div>
+            <div className="w-full flex justify-between">
+              <span className="text-muted-foreground">Nội dung CK:</span>
+              <span className="font-bold text-accent bg-accent/10 px-2 py-0.5 rounded">{(systemConfig?.siteName || 'Hotspot')}_{username}</span>
+            </div>
           </CardFooter>
         </Card>
 
         <div className="flex flex-col gap-6">
           <Card className="bg-card/40 border-white/5">
             <CardContent className="pt-6 space-y-4">
-              <p className="text-sm font-bold text-primary">Lưu ý quan trọng:</p>
-              <p className="text-sm text-muted-foreground">• Vui lòng giữ nguyên nội dung chuyển khoản để hệ thống nhận diện tự động.</p>
-              <p className="text-sm text-muted-foreground">• Sau khi chuyển khoản thành công, tài khoản Wi-Fi sẽ được kích hoạt trong 30 giây.</p>
-              <p className="text-sm text-muted-foreground">• Nếu có sự cố, vui lòng liên hệ: <span className="font-bold text-slate-800">{paymentConfig?.phone || 'Hệ thống'}</span></p>
+              <p className="text-sm font-bold text-primary flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4" /> Lưu ý quan trọng:
+              </p>
+              <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
+                <p>• Vui lòng <strong>không thay đổi</strong> nội dung chuyển khoản để hệ thống nhận diện tự động.</p>
+                <p>• Sau khi chuyển khoản thành công, tài khoản Wi-Fi sẽ được kích hoạt trong vòng 30-60 giây.</p>
+                <p>• Nếu sau 2 phút vẫn chưa được kích hoạt, hãy nhấn nút <strong>"Tôi đã thanh toán"</strong> bên dưới.</p>
+                <p>• Hỗ trợ khách hàng: <span className="font-bold text-slate-800">{paymentConfig?.phone || 'Liên hệ Admin'}</span></p>
+              </div>
             </CardContent>
           </Card>
 
-          <Alert className="bg-white/5 border-white/5">
-            <ShieldCheck className="h-4 w-4 text-accent" />
-            <AlertTitle>Chuẩn Napass 24/7</AlertTitle>
-            <AlertDescription className="text-xs">Giao dịch của bạn được xử lý an toàn qua cổng VietQR.</AlertDescription>
+          <Alert className="bg-emerald-50 border-emerald-100 text-emerald-800">
+            <Smartphone className="h-4 w-4 text-emerald-600" />
+            <AlertTitle className="text-xs font-bold">Xử lý tự động 24/7</AlertTitle>
+            <AlertDescription className="text-[10px]">Giao dịch được hệ thống kiểm tra và kích hoạt ngay cả trong đêm.</AlertDescription>
           </Alert>
 
-          <Button className="w-full h-14 font-bold" onClick={handleManualVerification} disabled={status === 'verifying'}>
-            {status === 'verifying' ? <><Loader2 className="mr-2 animate-spin" /> Đang kiểm tra...</> : "Tôi Đã Thanh Toán"}
+          <Button className="w-full h-14 font-bold text-lg shadow-xl shadow-primary/20" onClick={handleManualVerification} disabled={status === 'verifying'}>
+            {status === 'verifying' ? <><Loader2 className="mr-2 animate-spin" /> Đang kiểm tra giao dịch...</> : "Tôi Đã Thanh Toán"}
+          </Button>
+          
+          <Button variant="ghost" size="sm" onClick={() => router.back()} className="text-muted-foreground hover:text-primary">
+            Quay lại bước trước
           </Button>
         </div>
       </div>
