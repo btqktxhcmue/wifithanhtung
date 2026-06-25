@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
   LayoutDashboard, 
   Settings, 
@@ -25,7 +26,8 @@ import {
   XCircle as XCircleIcon,
   Sparkles,
   Terminal,
-  Globe
+  Globe,
+  Home
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -416,7 +418,13 @@ export default function AdminDashboard() {
               <p className="text-xs font-semibold text-slate-800">{user?.displayName || 'Admin'}</p>
               <p className="text-[10px] text-muted-foreground">{user?.email}</p>
             </div>
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-indigo-400 flex items-center justify-center text-white text-[10px] font-bold">AD</div>
+            <Link 
+              href="/" 
+              className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-primary hover:text-white transition-all shadow-sm group"
+              title="Quay về trang chủ"
+            >
+              <Home className="w-5 h-5 group-hover:scale-110 transition-transform" />
+            </Link>
           </div>
         </header>
 
