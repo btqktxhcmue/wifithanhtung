@@ -208,42 +208,42 @@ export default function LandingPage() {
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
       <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
-              <Wifi className="w-6 h-6 text-white" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="p-1.5 sm:p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
+              <Wifi className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <span className="text-xl font-bold font-headline text-slate-800">{siteName}</span>
+            <span className="text-lg sm:text-xl font-bold font-headline text-slate-800 truncate max-w-[150px] sm:max-w-none">{siteName}</span>
           </div>
           <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold">
             <Link href="#plans" className="text-slate-500 hover:text-primary transition-all">Gói Cước</Link>
             <Link href="#renewal" className="text-slate-500 hover:text-primary transition-all">Gia Hạn</Link>
             <Link href="#recent" className="text-slate-500 hover:text-primary transition-all">Vừa Kích Hoạt</Link>
           </nav>
-          <div className="flex items-center gap-4">
-            <Link href="/admin/login" className="text-sm font-semibold text-slate-500 hover:text-primary transition-colors px-3 py-2">Admin</Link>
-            <Button className="rounded-xl font-bold shadow-lg" asChild>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <Link href="/admin/login" className="text-xs sm:text-sm font-semibold text-slate-500 hover:text-primary transition-colors px-2 py-1">Admin</Link>
+            <Button size="sm" className="rounded-xl font-bold shadow-lg h-9 sm:h-10 px-4" asChild>
               <Link href="#plans">Bắt Đầu</Link>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="flex-grow pt-20">
-        <section className="relative py-20 lg:py-28 overflow-hidden">
+      <main className="flex-grow pt-16 sm:pt-20">
+        <section className="relative py-12 lg:py-28 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
               <div className="relative group flex flex-col items-center h-full">
                 <div className="absolute -inset-2 bg-gradient-to-r from-primary/40 to-indigo-500/40 rounded-[2.5rem] blur-2xl opacity-60" />
-                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider mb-6">
+                <Card className="relative bg-white/95 backdrop-blur p-8 sm:p-12 rounded-[2rem] sm:rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-4 sm:mb-6">
                     <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
                   </div>
-                  <h1 className="text-4xl lg:text-5xl font-black text-slate-900 leading-tight font-headline mb-6">
+                  <h1 className="text-3xl lg:text-5xl font-black text-slate-900 leading-tight font-headline mb-4 sm:mb-6">
                     Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
                     Chỉ Với Một Lần Quét
                   </h1>
-                  <p className="text-lg text-slate-500 leading-relaxed max-w-lg">
+                  <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-lg">
                     {systemConfig?.welcomeMessage || "Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn."}
                   </p>
                 </Card>
@@ -256,57 +256,57 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="plans" className="py-24 bg-white">
+        <section id="plans" className="py-16 sm:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center space-y-4 mb-16">
-              <h2 className="text-3xl lg:text-4xl font-bold text-slate-900 font-headline">Gói Cước Truy Cập</h2>
-              <p className="text-slate-500 max-w-2xl mx-auto">Thanh toán tự động qua VietQR - Nhận tài khoản sau 30 giây.</p>
+            <div className="text-center space-y-2 sm:space-y-4 mb-10 sm:mb-16">
+              <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 font-headline">Gói Cước Truy Cập</h2>
+              <p className="text-sm sm:text-base text-slate-500 max-w-2xl mx-auto">Thanh toán tự động qua VietQR - Nhận tài khoản sau 30 giây.</p>
             </div>
 
             {isLoadingPlans ? (
               <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
                 {plans.map((plan) => {
                   const styles = getPlanStyles(plan.color || 'blue');
                   return (
                     <Card 
                       key={plan.id} 
                       className={cn(
-                        "flex flex-col bg-white hover:shadow-2xl transition-all duration-500 rounded-[2.5rem] overflow-hidden border",
+                        "flex flex-col bg-white hover:shadow-2xl transition-all duration-500 rounded-[2rem] overflow-hidden border",
                         styles.border,
-                        plan.popular ? `ring-2 ${styles.ring} ring-offset-4` : 'shadow-sm'
+                        plan.popular ? `ring-1 sm:ring-2 ${styles.ring} ring-offset-2 sm:ring-offset-4` : 'shadow-sm'
                       )}
                     >
-                      <CardHeader className={cn("pt-10 pb-4 text-center", styles.bg)}>
-                        <div className="flex justify-center mb-3">
-                          {plan.popular && <Badge className={cn("font-black px-4 py-1", styles.badge)}>BÁN CHẠY</Badge>}
+                      <CardHeader className={cn("pt-6 sm:pt-8 pb-3 text-center", styles.bg)}>
+                        <div className="flex justify-center mb-2">
+                          {plan.popular && <Badge className={cn("font-black px-3 py-0.5 text-[10px] sm:text-xs", styles.badge)}>BÁN CHẠY</Badge>}
                         </div>
-                        <CardTitle className="text-2xl font-black text-slate-800">{plan.name}</CardTitle>
-                        <CardDescription className="line-clamp-2 px-4 mt-2 font-medium">{plan.description || "Internet ổn định."}</CardDescription>
+                        <CardTitle className="text-xl sm:text-2xl font-black text-slate-800">{plan.name}</CardTitle>
+                        <CardDescription className="line-clamp-1 px-4 mt-1 font-medium text-xs sm:text-sm">{plan.description || "Internet ổn định."}</CardDescription>
                       </CardHeader>
-                      <CardContent className="flex-grow space-y-6 px-10 text-center pt-8">
+                      <CardContent className="flex-grow space-y-4 sm:space-y-6 px-6 sm:px-10 text-center pt-4 sm:pt-6">
                         <div className="flex items-baseline justify-center gap-1.5">
-                          <span className={cn("text-5xl font-black", styles.text)}>{plan.price}</span>
-                          <span className="text-slate-400 font-bold text-sm uppercase">VNĐ</span>
+                          <span className={cn("text-3xl sm:text-5xl font-black", styles.text)}>{plan.price}</span>
+                          <span className="text-slate-400 font-bold text-[10px] sm:text-sm uppercase">VNĐ</span>
                         </div>
-                        <div className="grid grid-cols-1 gap-3 pt-4 border-t border-slate-50">
-                          <div className="flex items-center gap-3 bg-slate-50/50 p-2.5 rounded-2xl">
-                             <div className={cn("p-1.5 rounded-xl bg-white shadow-sm", styles.icon)}><Zap className="w-4 h-4 fill-current" /></div>
-                             <div className="text-left"><p className="text-[9px] uppercase font-bold text-slate-400">Tốc độ</p><p className="font-bold text-sm text-slate-700">{plan.speed}</p></div>
+                        <div className="grid grid-cols-1 gap-2 sm:gap-3 pt-4 border-t border-slate-50">
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl">
+                             <div className={cn("p-1.5 rounded-lg sm:rounded-xl bg-white shadow-sm", styles.icon)}><Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" /></div>
+                             <div className="text-left"><p className="text-[8px] sm:text-[9px] uppercase font-bold text-slate-400">Tốc độ</p><p className="font-bold text-xs sm:text-sm text-slate-700">{plan.speed}</p></div>
                           </div>
-                          <div className="flex items-center gap-3 bg-slate-50/50 p-2.5 rounded-2xl">
-                             <div className={cn("p-1.5 rounded-xl bg-white shadow-sm", styles.icon)}><Clock className="w-4 h-4" /></div>
-                             <div className="text-left"><p className="text-[9px] uppercase font-bold text-slate-400">Thời hạn</p><p className="font-bold text-sm text-slate-700">{plan.duration}</p></div>
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl">
+                             <div className={cn("p-1.5 rounded-lg sm:rounded-xl bg-white shadow-sm", styles.icon)}><Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" /></div>
+                             <div className="text-left"><p className="text-[8px] sm:text-[9px] uppercase font-bold text-slate-400">Thời hạn</p><p className="font-bold text-xs sm:text-sm text-slate-700">{plan.duration}</p></div>
                           </div>
-                          <div className="flex items-center gap-3 bg-slate-50/50 p-2.5 rounded-2xl">
-                             <div className={cn("p-1.5 rounded-xl bg-white shadow-sm", styles.icon)}><Smartphone className="w-4 h-4" /></div>
-                             <div className="text-left"><p className="text-[9px] uppercase font-bold text-slate-400">Thiết bị</p><p className="font-bold text-sm text-slate-700">{plan.devices || '1 TB'}</p></div>
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl">
+                             <div className={cn("p-1.5 rounded-lg sm:rounded-xl bg-white shadow-sm", styles.icon)}><Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4" /></div>
+                             <div className="text-left"><p className="text-[8px] sm:text-[9px] uppercase font-bold text-slate-400">Thiết bị</p><p className="font-bold text-xs sm:text-sm text-slate-700">{plan.devices || '1 TB'}</p></div>
                           </div>
                         </div>
                       </CardContent>
-                      <CardFooter className="p-10 pt-4">
-                        <Button className={cn("w-full h-14 rounded-2xl font-black text-lg shadow-xl transition-transform hover:scale-[1.02] active:scale-95", styles.button)} asChild>
+                      <CardFooter className="p-6 sm:p-10 pt-2 sm:pt-4">
+                        <Button className={cn("w-full h-12 sm:h-14 rounded-xl sm:rounded-2xl font-black text-base sm:text-lg shadow-xl transition-transform hover:scale-[1.02] active:scale-95", styles.button)} asChild>
                           <Link href={`/plans/signup?planId=${plan.id}`}>Mua Ngay</Link>
                         </Button>
                       </CardFooter>
@@ -318,36 +318,36 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="renewal" className="py-24 bg-slate-50 overflow-hidden border-t border-slate-100">
+        <section id="renewal" className="py-16 sm:py-24 bg-slate-50 overflow-hidden border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
               <div className="relative group flex flex-col items-center h-full">
                 <div className="absolute -inset-2 bg-gradient-to-r from-indigo-500/30 to-primary/30 rounded-[2.5rem] blur-2xl opacity-60" />
-                <Card className="relative bg-white/95 backdrop-blur p-12 rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
-                  <h2 className="text-3xl lg:text-5xl font-bold text-slate-900 font-headline mb-6">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
-                  <p className="text-lg text-slate-500 leading-relaxed max-w-md mb-8">
+                <Card className="relative bg-white/95 backdrop-blur p-8 sm:p-12 rounded-[2rem] sm:rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
+                  <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-slate-900 font-headline mb-4 sm:mb-6">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
+                  <p className="text-sm sm:text-base lg:text-lg text-slate-500 leading-relaxed max-w-md mb-6 sm:mb-8">
                     Kiểm tra thời gian sử dụng và gia hạn tài khoản chỉ với vài thao tác. Hệ thống tự động cộng dồn thời gian cho bạn.
                   </p>
-                  <div className="grid grid-cols-2 gap-12 pt-4">
-                    <div className="text-center"><p className="text-3xl font-bold text-primary">10k+</p><p className="text-xs text-slate-400 font-bold uppercase">Users</p></div>
-                    <div className="text-center"><p className="text-3xl font-bold text-primary">24/7</p><p className="text-xs text-slate-400 font-bold uppercase">Uptime</p></div>
+                  <div className="grid grid-cols-2 gap-8 sm:gap-12 pt-2 sm:pt-4">
+                    <div className="text-center"><p className="text-2xl sm:text-3xl font-bold text-primary">10k+</p><p className="text-[10px] text-slate-400 font-bold uppercase">Users</p></div>
+                    <div className="text-center"><p className="text-2xl sm:text-3xl font-bold text-primary">24/7</p><p className="text-[10px] text-slate-400 font-bold uppercase">Uptime</p></div>
                   </div>
                 </Card>
               </div>
 
-              <Card className="relative rounded-[2.5rem] bg-white p-8 shadow-2xl h-full flex flex-col justify-center">
-                <div className="bg-primary/5 p-8 rounded-[2rem] text-center mb-8 border border-primary/10">
-                  <LogIn className="w-8 h-8 text-primary mx-auto mb-3" />
-                  <h3 className="text-xl font-bold">Tra Cứu & Gia Hạn</h3>
+              <Card className="relative rounded-[2rem] bg-white p-6 sm:p-8 shadow-2xl h-full flex flex-col justify-center">
+                <div className="bg-primary/5 p-6 sm:p-8 rounded-[1.5rem] sm:rounded-[2rem] text-center mb-6 sm:mb-8 border border-primary/10">
+                  <LogIn className="w-6 h-6 sm:w-8 sm:h-8 text-primary mx-auto mb-2 sm:mb-3" />
+                  <h3 className="text-lg sm:text-xl font-bold">Tra Cứu & Gia Hạn</h3>
                 </div>
-                <form onSubmit={handleRenewalLogin} className="space-y-6">
+                <form onSubmit={handleRenewalLogin} className="space-y-4 sm:space-y-6">
                   <div className="space-y-2">
-                    <Input placeholder="Tên đăng nhập" className="h-12 rounded-xl" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} required />
+                    <Input placeholder="Tên đăng nhập" className="h-11 sm:h-12 rounded-xl" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Input type="password" placeholder="Mật khẩu" className="h-12 rounded-xl" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
+                    <Input type="password" placeholder="Mật khẩu" className="h-11 sm:h-12 rounded-xl" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                   </div>
-                  <Button type="submit" className="w-full h-12 rounded-xl font-bold" disabled={isLoggingIn}>
+                  <Button type="submit" className="w-full h-11 sm:h-12 rounded-xl font-bold" disabled={isLoggingIn}>
                     {isLoggingIn ? <Loader2 className="animate-spin" /> : "Vào Trang Gia Hạn"}
                   </Button>
                 </form>
@@ -356,32 +356,32 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="recent" className="py-20 bg-white border-t border-slate-100">
+        <section id="recent" className="py-16 sm:py-20 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center space-y-3 mb-12">
-              <div className="flex items-center justify-center gap-2 text-primary font-bold text-sm uppercase tracking-widest">
-                <Users className="w-4 h-4" /> Hoạt động gần đây
+            <div className="text-center space-y-2 sm:space-y-3 mb-8 sm:mb-12">
+              <div className="flex items-center justify-center gap-2 text-primary font-bold text-[10px] sm:text-sm uppercase tracking-widest">
+                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Hoạt động gần đây
               </div>
-              <h2 className="text-3xl font-bold font-headline">Vừa kích hoạt thành công</h2>
-              <p className="text-muted-foreground">Tài khoản được hệ thống tự động mở sau khi nhận được thanh toán</p>
+              <h2 className="text-2xl sm:text-3xl font-bold font-headline">Vừa kích hoạt thành công</h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">Tài khoản được hệ thống tự động mở sau khi nhận được thanh toán</p>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
               {isLoadingRecent ? (
-                <div className="col-span-full flex justify-center py-10"><Loader2 className="animate-spin text-primary" /></div>
+                <div className="col-span-full flex justify-center py-10"><Loader2 className="animate-spin text-primary w-6 h-6" /></div>
               ) : recentUsers.length === 0 ? (
                 <div className="col-span-full text-center py-10 text-muted-foreground">Chưa có hoạt động mới nào.</div>
               ) : (
                 recentUsers.map((u, idx) => (
-                  <Card key={idx} className="bg-white border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden group">
-                    <CardContent className="p-4 flex flex-col items-center text-center">
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                        <CheckCircle2 className="w-5 h-5" />
+                  <Card key={idx} className="bg-white border-slate-100 shadow-sm hover:shadow-md transition-all overflow-hidden group rounded-2xl">
+                    <CardContent className="p-3 sm:p-4 flex flex-col items-center text-center">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mb-2 sm:mb-3 group-hover:scale-110 transition-transform">
+                        <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
-                      <p className="text-sm font-bold text-slate-800 truncate w-full">{u.username}</p>
-                      <p className="text-[10px] text-primary font-bold uppercase mt-1">{u.planName}</p>
-                      <div className="mt-3 flex items-center gap-1.5 text-muted-foreground text-[10px] font-medium">
-                        <Clock className="w-3 h-3" />
+                      <p className="text-xs sm:text-sm font-bold text-slate-800 truncate w-full">{u.username}</p>
+                      <p className="text-[8px] sm:text-[10px] text-primary font-bold uppercase mt-0.5 sm:mt-1">{u.planName}</p>
+                      <div className="mt-2 sm:mt-3 flex items-center gap-1 text-muted-foreground text-[8px] sm:text-[10px] font-medium">
+                        <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                         {u.createdAt?.toDate ? formatDistanceToNow(u.createdAt.toDate(), { addSuffix: true, locale: vi }) : 'vừa xong'}
                       </div>
                     </CardContent>
@@ -393,8 +393,8 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-slate-900 text-white py-12 text-center">
-        <p>© {new Date().getFullYear()} {siteName}. WiFiLink Pro Solution.</p>
+      <footer className="bg-slate-900 text-white py-10 sm:py-12 text-center px-4">
+        <p className="text-xs sm:text-sm">© {new Date().getFullYear()} {siteName}. WiFiLink Pro Solution.</p>
       </footer>
     </div>
   );
