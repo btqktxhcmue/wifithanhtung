@@ -177,7 +177,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
         : `${protocol}://${host}:${port}/rest/system/script`;
       
       await fetch(scriptUrl, {
-        method: existingScript ? 'PATCH' : 'POST',
+        method: existingScript ? 'PATCH' : 'PUT',
         headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: automationData.systemScript.name,
@@ -200,7 +200,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
         : `${protocol}://${host}:${port}/rest/system/scheduler`;
 
       await fetch(schedUrl, {
-        method: existingSched ? 'PATCH' : 'POST',
+        method: existingSched ? 'PATCH' : 'PUT',
         headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: automationData.scheduler.name,
@@ -348,7 +348,7 @@ export async function createMikroTikUser(config: any) {
     const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 
     const response = await fetch(url, {
-      method: 'POST',
+      method: 'PUT',
       headers: {
         'Authorization': authHeader,
         'Content-Type': 'application/json',
@@ -384,7 +384,7 @@ export async function upsertMikroTikUser(config: any, userData: any, isEdit = fa
   try {
     const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
     const response = await fetch(url, {
-      method: isEdit ? 'PATCH' : 'POST',
+      method: isEdit ? 'PATCH' : 'PUT',
       headers: {
         'Authorization': authHeader,
         'Content-Type': 'application/json',

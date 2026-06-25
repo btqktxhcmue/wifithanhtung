@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeFirebase } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, collection, query, getDocs, getDoc, updateDoc, Timestamp, collectionGroup } from 'firebase/firestore';
-import { createMikroTikUser, upsertMikroTikUser } from '@/actions/mikrotik';
+import { createMikroTikUser, upsertMikroTikUser, getMikroTikUsers } from '@/actions/mikrotik';
 import { format, addHours, addDays, addMonths } from 'date-fns';
 
 const WEBHOOK_KEY = "16021986";
@@ -74,7 +74,6 @@ export async function POST(req: NextRequest) {
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
     // 3. TÌM GIAO DỊCH PENDING
-    // QUAN TRỌNG: Truy vấn không điều kiện để bypass lỗi Index, sau đó lọc trong bộ nhớ
     const txGroupQuery = query(collectionGroup(db, 'transactions'));
     const snapshot = await getDocs(txGroupQuery);
     
@@ -129,10 +128,28 @@ export async function POST(req: NextRequest) {
 
     let mtResult;
     if (txData.isRenewal) {
-      mtResult = await upsertMikroTikUser(mtAuth, {
-        name: txData.username, password: txData.password,
-        profile: planConfig.mikrotikProfile, comment: expiryStr, disabled: 'false'
-      }, true); 
+      // Tìm ID người dùng trên MikroTik trước khi cập nhật
+      const usersRes = await getMikroTikUsers(mtAuth);
+      const mtUser = usersRes.success && Array.isArray(usersRes.data) 
+        ? usersRes.data.find((u: any) => u.name === txData.username)
+        : null;
+
+      if (mtUser) {
+        mtResult = await upsertMikroTikUser(mtAuth, {
+          '.id': mtUser['.id'],
+          name: txData.username, 
+          password: txData.password,
+          profile: planConfig.mikrotikProfile, 
+          comment: expiryStr, 
+          disabled: 'false'
+        }, true); 
+      } else {
+        mtResult = await createMikroTikUser({
+          ...mtAuth,
+          hotspotUser: txData.username, hotspotPass: txData.password,
+          profile: planConfig.mikrotikProfile, comment: expiryStr
+        });
+      }
     } else {
       mtResult = await createMikroTikUser({
         ...mtAuth,
