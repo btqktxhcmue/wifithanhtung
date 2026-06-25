@@ -34,8 +34,21 @@ export async function appAssistant(input: AppAssistantInput): Promise<AppAssista
 
 const prompt = ai.definePrompt({
   name: 'appAssistantPrompt',
+  model: 'googleai/gemini-1.5-flash-latest',
   input: {schema: AppAssistantInputSchema},
   output: {schema: AppAssistantOutputSchema},
+  config: {
+    safetySettings: [
+      {
+        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+        threshold: 'BLOCK_NONE',
+      },
+      {
+        category: 'HARM_CATEGORY_HARASSMENT',
+        threshold: 'BLOCK_NONE',
+      },
+    ],
+  },
   prompt: `Bạn là "Trợ lý WiFiLink" - một chuyên gia hỗ trợ kỹ thuật chuyên sâu cho hệ thống quản lý MikroTik Hotspot này.
 
 {{#if history}}
