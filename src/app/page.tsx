@@ -3,13 +3,11 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, Users, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { useFirestore } from '@/firebase';
 import { collectionGroup, getDocs, query, limit, where, orderBy, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -197,14 +195,6 @@ export default function LandingPage() {
     }
   };
 
-  const images = Array.isArray(PlaceHolderImages) ? PlaceHolderImages : [];
-  
-  const heroImage = systemConfig?.heroImageUrl ? { imageUrl: systemConfig.heroImageUrl, description: 'Hero Image', imageHint: '' } : (images.find(img => img.id === 'hero-wifi') || {
-    imageUrl: 'https://picsum.photos/seed/wifi/1200/800',
-    description: 'Hotspot Connection',
-    imageHint: 'wifi router'
-  });
-
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
       <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100">
@@ -226,30 +216,20 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main className="flex-grow pt-12 sm:pt-20">
-        <section className="relative py-8 lg:py-28 overflow-hidden">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-              <div className="relative group flex flex-col items-center h-full">
-                <div className="absolute -inset-2 bg-gradient-to-r from-primary/40 to-indigo-500/40 rounded-[2.5rem] blur-2xl opacity-60" />
-                <Card className="relative bg-white/95 backdrop-blur p-6 sm:p-12 rounded-[2rem] sm:rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-4 sm:mb-6">
-                    <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
-                  </div>
-                  <h1 className="text-2xl lg:text-5xl font-black text-slate-900 leading-tight font-headline mb-4 sm:mb-6">
-                    Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
-                    Chỉ Với Một Lần Quét
-                  </h1>
-                  <p className="text-sm sm:text-lg text-slate-500 leading-relaxed max-w-lg">
-                    {systemConfig?.welcomeMessage || "Dịch vụ Wi-Fi Hotspot tự động, ổn định và bảo mật. Đăng ký nhanh chóng qua VietQR để tận hưởng internet không giới hạn."}
-                  </p>
-                </Card>
-              </div>
-
-              <div className="hidden lg:block relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-full min-h-[450px]">
-                <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" unoptimized />
-              </div>
+      <main className="flex-grow pt-16 sm:pt-24">
+        {/* HERO SECTION - RE-DESIGNED TO BE CENTERED AND NO IMAGE */}
+        <section className="relative py-12 lg:py-32 overflow-hidden bg-white border-b border-slate-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-6 sm:mb-10 animate-in fade-in slide-in-from-bottom-2 duration-700">
+              <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
             </div>
+            <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-tight font-headline mb-6 sm:mb-10 max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-3 duration-700">
+              Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
+              Chỉ Với Một Lần Quét
+            </h1>
+            <p className="text-sm sm:text-lg lg:text-xl text-slate-500 leading-relaxed max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+              {systemConfig?.welcomeMessage || "Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi! Dịch vụ tự động, ổn định và bảo mật qua VietQR."}
+            </p>
           </div>
         </section>
 

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { User, Settings, Globe, Megaphone, Save, Loader2, Image as ImageIcon, Link as LinkIcon, X } from 'lucide-react';
+import { User, Settings, Globe, Megaphone, Save, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,7 +31,6 @@ export default function SystemSettings() {
     siteName: 'WiFiLink Hotspot',
     welcomeMessage: 'Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi!',
     redirectUrl: 'https://google.com',
-    heroImageUrl: '',
   });
 
   useEffect(() => {
@@ -49,7 +48,11 @@ export default function SystemSettings() {
     getDoc(systemRef).then(snap => {
       if (snap.exists()) {
         const data = snap.data();
-        setSystemForm(prev => ({ ...prev, ...data }));
+        setSystemForm({
+          siteName: data.siteName || 'WiFiLink Hotspot',
+          welcomeMessage: data.welcomeMessage || 'Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi!',
+          redirectUrl: data.redirectUrl || 'https://google.com',
+        });
       }
     });
   }, [db, user]);
@@ -151,47 +154,6 @@ export default function SystemSettings() {
             <CardDescription className="text-center sm:text-left">Các thiết lập áp dụng cho toàn bộ các địa điểm</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="heroImageUrl">Link ảnh nền chính (Hero Image URL)</Label>
-              <div className="relative">
-                <LinkIcon className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
-                  id="heroImageUrl" 
-                  value={systemForm.heroImageUrl} 
-                  onChange={(e) => setSystemForm({...systemForm, heroImageUrl: e.target.value})}
-                  className="pl-10 bg-white border-slate-200" 
-                  placeholder="Ví dụ: https://images.unsplash.com/photo-..."
-                />
-              </div>
-              
-              {systemForm.heroImageUrl ? (
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-md border border-slate-100 mt-4 group">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img 
-                    src={systemForm.heroImageUrl} 
-                    alt="Hero Preview" 
-                    className="w-full h-full object-cover" 
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://placehold.co/600x400?text=Lỗi+đường+dẫn+ảnh';
-                    }}
-                  />
-                  <Button 
-                    variant="destructive" 
-                    size="icon" 
-                    className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => setSystemForm({...systemForm, heroImageUrl: ''})}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-10 border-2 border-dashed rounded-2xl bg-slate-50/50 mt-2">
-                  <ImageIcon className="w-12 h-12 mb-2 text-slate-200" />
-                  <p className="text-xs text-muted-foreground text-center px-4">Dán link ảnh từ Internet để xem trước tại đây</p>
-                </div>
-              )}
-            </div>
-
             <div className="space-y-2">
               <Label htmlFor="siteName">Tên Thương Hiệu (Site Name)</Label>
               <div className="relative">
