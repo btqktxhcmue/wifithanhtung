@@ -27,7 +27,9 @@ import {
   Sparkles,
   Terminal,
   Globe,
-  Home
+  Home,
+  ArrowDown,
+  ArrowUp
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -454,7 +456,7 @@ export default function AdminDashboard() {
                 <Card className="lg:col-span-2 bg-white border-slate-100 shadow-sm">
                   <CardHeader><CardTitle className="text-lg text-center sm:text-left">Tình trạng hệ thống</CardTitle></CardHeader>
                   <CardContent>
-                    <ScrollArea className="h-[400px] pr-4">
+                    <ScrollArea className="h-[450px] pr-4">
                       <div className="space-y-6">
                         {routers.length === 0 ? (
                           <div className="text-center py-20 text-muted-foreground">Chưa có router nào.</div>
@@ -489,6 +491,23 @@ export default function AdminDashboard() {
                                     <Progress value={parseInt(h.ram)} className="h-1.5" />
                                   </div>
                                 </div>
+                                
+                                {/* Network Traffic Stats */}
+                                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                                  <div className="flex flex-col">
+                                    <span className="text-[9px] uppercase font-bold text-muted-foreground flex items-center gap-1">
+                                      <ArrowDown className="w-3 h-3 text-emerald-500" /> Tải xuống (Rx)
+                                    </span>
+                                    <span className="text-xs font-bold font-mono">{h.rx}</span>
+                                  </div>
+                                  <div className="flex flex-col">
+                                    <span className="text-[9px] uppercase font-bold text-muted-foreground flex items-center gap-1">
+                                      <ArrowUp className="w-3 h-3 text-blue-500" /> Tải lên (Tx)
+                                    </span>
+                                    <span className="text-xs font-bold font-mono">{h.tx}</span>
+                                  </div>
+                                </div>
+
                                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
                                   <div className="flex flex-col items-center gap-1">
                                     <span className="text-[9px] uppercase font-bold text-muted-foreground">On-login</span>

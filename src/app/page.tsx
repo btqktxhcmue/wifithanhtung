@@ -370,7 +370,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="bg-slate-900 text-white py-8 sm:py-12 text-center px-4">
-        <p className="text-[10px] sm:text-sm">© {new Date().getFullYear()} {siteName}. WiFiLink Pro Solution.</p>
+        <p className="text-[10px] sm:text-sm">© {new Date().getFullYear()} {siteName}</p>
       </footer>
     </div>
   );
