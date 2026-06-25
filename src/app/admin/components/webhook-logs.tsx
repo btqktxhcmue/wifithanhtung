@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle } from 'lucide-react';
+import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +21,7 @@ export default function WebhookLogs() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
+  const [isSimulating, setIsSimulating] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -59,6 +60,54 @@ export default function WebhookLogs() {
     });
   };
 
+  const simulateWebhook = async () => {
+    if (!user) return;
+    setIsSimulating(true);
+    
+    // Mẫu tin nhắn BIDV người dùng cung cấp
+    const sampleMessage = `BIDV xin thông báo tới Quý khách
+Thời gian giao dịch: 22:19 29/01/2026
+Tài khoản thanh toán: 5111013476
+Số tiên GD: +30,000 VND
+Số dư cuối: 225,185,848 VND
+Nội dung giao dịch: LONG NHI WIFI_vvvv 
+Mă giao dịch: 0393BzIW-86WYjwgQF`;
+
+    try {
+      const response = await fetch(`/api/webhook/macro_payment?adminId=${user.uid}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          webhookKey: '16021986',
+          text: sampleMessage
+        })
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        toast({
+          title: "Giả lập thành công",
+          description: "Hệ thống đã nhận diện được tin nhắn BIDV và đang xử lý.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Kết quả giả lập",
+          description: result.message || "Không tìm thấy giao dịch phù hợp trong DB.",
+        });
+      }
+    } catch (e: any) {
+      toast({
+        variant: "destructive",
+        title: "Lỗi giả lập",
+        description: e.message || "Không thể gọi tới Webhook.",
+      });
+    } finally {
+      setIsSimulating(false);
+    }
+  };
+
   const webhookUrl = user ? `${baseUrl}/api/webhook/macro_payment?adminId=${user.uid}` : 'Đang tải...';
 
   const filteredLogs = logs.filter(l => 
@@ -74,6 +123,15 @@ export default function WebhookLogs() {
           <h2 className="text-3xl font-bold font-headline text-slate-800">Kho Nhật Ký Chung</h2>
           <p className="text-muted-foreground text-sm">Xem và kiểm tra dữ liệu Webhook từ tất cả các trạm phát</p>
         </div>
+        <Button 
+          variant="outline" 
+          className="bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 gap-2"
+          onClick={simulateWebhook}
+          disabled={isSimulating}
+        >
+          {isSimulating ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
+          Giả lập Webhook BIDV (Test)
+        </Button>
       </div>
 
       <Card className="bg-slate-900 text-white border-none shadow-xl">

@@ -44,46 +44,42 @@ export async function POST(req: NextRequest) {
     const smsContent = body.text || body.message || rawContent || "";
     
     // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH
-    // Trích xuất số tiền
+    // Trích xuất số tiền GD
     const amountMatch = smsContent.match(/(?:Số ti[êề]n GD|Số tiền|GD|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    // Trích xuất nội dung (Dừng lại khi gặp các từ khóa kết thúc bản tin của ngân hàng)
-    const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?:\s*(?:M[ãa]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
+    // Trích xuất nội dung (Lấy chính xác phần USERNAME)
+    // Regex linh hoạt cho nội dung: Dừng lại ngay khi gặp "Mã giao dịch" hoặc "Ma giao dich" hoặc "Mă giao dịch"
+    const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
     
-    // Trích xuất username chuẩn (Chỉ lấy 1 từ duy nhất sau dấu gạch dưới hoặc từ cuối cùng)
+    // Tách lấy Username sau dấu gạch dưới (Ví dụ: LONG NHI WIFI_vvvv -> lấy vvvv)
     let usernamePart = "";
     if (fullContent.includes('_')) {
-      const parts = fullContent.split('_');
-      // Lấy từ đầu tiên sau dấu gạch dưới cuối cùng
-      const lastPart = parts.pop()?.trim() || "";
-      usernamePart = lastPart.split(' ')[0].trim();
+      usernamePart = fullContent.split('_').pop()?.trim().split(' ')[0] || "";
     } else {
       usernamePart = fullContent.split(' ').pop()?.trim() || "";
     }
 
     if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart})`, 'error');
+      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart}) từ nội dung: "${smsContent}"`, 'error');
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
     // 3. TÌM GIAO DỊCH PENDING
-    let snapshot;
-    const amountStr = amountNum.toString();
-    
-    // Tìm theo bộ lọc cơ bản trước
+    // Tìm kiếm xuyên suốt các tài khoản admin thông qua Collection Group
     const txGroupQuery = query(
       collectionGroup(db, 'transactions'), 
       where('status', '==', 'pending'), 
-      where('amount', 'in', [amountStr, amountNum.toLocaleString('vi-VN').replace(/\./g, ',')])
+      where('amount', '==', amountNum.toString())
     );
-    snapshot = await getDocs(txGroupQuery);
     
-    // So khớp username chính xác (không phân biệt hoa thường)
+    const snapshot = await getDocs(txGroupQuery);
+    
+    // So khớp chính xác Username (không phân biệt hoa thường)
     const targetTxDoc = snapshot.docs.find(d => {
       const dbUser = (d.data().username || "").toString().toLowerCase().trim();
       const extractedUser = usernamePart.toLowerCase().trim();
@@ -92,25 +88,26 @@ export async function POST(req: NextRequest) {
 
     if (!targetTxDoc) {
       await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}`, 'error');
-      return NextResponse.json({ success: false, message: 'Transaction not found' });
+      return NextResponse.json({ success: false, message: 'Transaction not found in database' });
     }
 
     const targetTxRef = targetTxDoc.ref;
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 4. CẤU HÌNH VÀ KÍCH HOẠT MIKROTIK
+    // 4. KÍCH HOẠT MIKROTIK
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi hệ thống: Thiếu cấu hình Router hoặc Gói cước của Admin`, 'error');
+      await logEvent(`Lỗi hệ thống: Thiếu cấu hình Router hoặc Gói cước của Admin (ID: ${actualAdminId})`, 'error');
       return NextResponse.json({ success: false, message: 'Config missing' });
     }
 
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
+    // Tính toán ngày hết hạn
     const calculateExpiry = (duration: string, monthsStr: string) => {
       const base = new Date();
       const val = parseInt(duration) || 30;
@@ -148,10 +145,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
-    // 5. CẬP NHẬT TRẠNG THÁI GIAO DỊCH VÀ NGƯỜI DÙNG
+    // 5. CẬP NHẬT TRẠNG THÁI GIAO DỊCH VÀ NGƯỜI DÙNG TRÊN CLOUD
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Kích hoạt thành công. Hết hạn: ${expiryStr}`,
+      webhookLog: `Kích hoạt thành công: Hạn dùng ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
@@ -163,7 +160,7 @@ export async function POST(req: NextRequest) {
       expiredAt: Timestamp.fromDate(expiryDate), updatedAt: serverTimestamp()
     }, { merge: true });
 
-    await logEvent(`[XÁC NHẬN] Kích hoạt thành công: ${txData.username}. Hạn: ${expiryStr}`, 'success');
+    await logEvent(`[XÁC NHẬN] Kích hoạt thành công: ${txData.username}. Hết hạn: ${expiryStr}`, 'success');
     return NextResponse.json({ success: true, message: `Activated ${txData.username}` });
 
   } catch (error: any) {
