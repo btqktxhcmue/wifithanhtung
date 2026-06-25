@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, RefreshCw } from 'lucide-react';
+import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, RefreshCw, Ticket, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -134,14 +134,12 @@ export default function PaymentPage() {
 
     setStatus('verifying');
     try {
-      // Kiểm tra thực tế trong DB xem Webhook đã cập nhật chưa
       const txRef = doc(db, 'admins', adminId, 'transactions', txId);
       const docSnap = await getDoc(txRef);
       
       if (docSnap.exists() && docSnap.data().status === 'success') {
         setStatus('success');
       } else {
-        // Nếu chưa, đợi 3 giây rồi báo khách hàng chờ thêm
         setTimeout(() => {
           if (status !== 'success') {
             setStatus('pending');
@@ -156,6 +154,74 @@ export default function PaymentPage() {
       setStatus('pending');
       toast({ variant: "destructive", title: "Lỗi", description: "Không thể kiểm tra trạng thái lúc này." });
     }
+  };
+
+  const handleDownloadCard = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const brand = (systemConfig?.siteName || 'HOTSPOT').toUpperCase();
+
+    // Background
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Border
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    // Header
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 28px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
+
+    // Divider
+    ctx.strokeStyle = '#ffffff22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(100, 110);
+    ctx.lineTo(500, 110);
+    ctx.stroke();
+
+    // Data labels
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '24px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Tên tài khoản:', 100, 170);
+    ctx.fillText('Mật khẩu:', 100, 220);
+    ctx.fillText('Gói cước:', 100, 270);
+    ctx.fillText('Thời hạn:', 100, 320);
+
+    // Data values
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px Arial';
+    ctx.fillText(username || 'N/A', 300, 170);
+    ctx.fillText(password || '---', 300, 220);
+    ctx.fillText(planConfig?.name || planId || 'Default', 300, 270);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(planConfig?.duration || 'Theo gói cước', 300, 320);
+
+    // Footer
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '14px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 370);
+
+    // Download
+    const link = document.createElement('a');
+    link.download = `${brand}_Account_${username}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    
+    toast({
+      title: "Đã tải xuống",
+      description: "Thẻ Wi-Fi đã được lưu vào máy của bạn.",
+    });
   };
 
   const formatTime = (seconds: number) => {
@@ -173,13 +239,37 @@ export default function PaymentPage() {
   if (status === 'success') {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-        <Card className="w-full max-w-md text-center border-emerald-500/20 bg-emerald-500/5 animate-in zoom-in duration-300">
-          <CardContent className="pt-10">
-            <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-6" />
-            <h2 className="text-3xl font-bold mb-2 font-headline">Thành Công!</h2>
-            <p className="text-muted-foreground mb-8">Hệ thống đã nhận được thanh toán và kích hoạt tài khoản của bạn.</p>
-            <Button className="w-full bg-emerald-600 h-12 font-bold" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>Đăng Nhập Wi-Fi Ngay</Button>
+        <Card className="w-full max-w-md text-center border-emerald-500/20 bg-emerald-500/5 animate-in zoom-in duration-300 rounded-[2rem] overflow-hidden">
+          <CardContent className="pt-10 space-y-6">
+            <div className="mx-auto w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mb-2">
+              <CheckCircle className="w-12 h-12 text-emerald-500" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-3xl font-bold font-headline text-slate-900">Thành Công!</h2>
+              <p className="text-muted-foreground">Hệ thống đã nhận được thanh toán và kích hoạt tài khoản của bạn.</p>
+            </div>
+            
+            <div className="grid grid-cols-1 gap-3 px-4">
+              <Button 
+                className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 font-bold text-lg rounded-xl shadow-lg shadow-emerald-500/20" 
+                onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}
+              >
+                Đăng Nhập Wi-Fi Ngay
+              </Button>
+              <Button 
+                variant="outline" 
+                className="w-full h-14 border-slate-200 font-bold rounded-xl gap-2 hover:bg-slate-50 transition-all" 
+                onClick={handleDownloadCard}
+              >
+                <Ticket className="w-5 h-5 text-primary" /> Tải Thẻ Wi-Fi Về Máy
+              </Button>
+            </div>
           </CardContent>
+          <CardFooter className="bg-slate-50/50 p-6 flex justify-center">
+             <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
+               <Link href="/">Quay về trang chủ</Link>
+             </Button>
+          </CardFooter>
         </Card>
       </div>
     );
@@ -196,7 +286,7 @@ export default function PaymentPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl w-full">
-        <Card className="bg-card/40 border-white/5 overflow-hidden shadow-2xl">
+        <Card className="bg-card/40 border-white/5 overflow-hidden shadow-2xl rounded-[2.5rem]">
           <CardHeader className="bg-white/5 border-b border-white/5 flex flex-row justify-between items-center">
             <CardTitle className="text-lg flex items-center gap-2">
               <Landmark className="w-4 h-4 text-primary" /> {paymentConfig?.bankName || 'Đang tải ngân hàng...'}
@@ -239,7 +329,7 @@ export default function PaymentPage() {
         </Card>
 
         <div className="flex flex-col gap-6">
-          <Card className="bg-card/40 border-white/5">
+          <Card className="bg-card/40 border-white/5 rounded-[2rem]">
             <CardContent className="pt-6 space-y-4">
               <p className="text-sm font-bold text-primary flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4" /> Lưu ý quan trọng:
@@ -253,13 +343,13 @@ export default function PaymentPage() {
             </CardContent>
           </Card>
 
-          <Alert className="bg-emerald-50 border-emerald-100 text-emerald-800">
+          <Alert className="bg-emerald-50 border-emerald-100 text-emerald-800 rounded-2xl">
             <Smartphone className="h-4 w-4 text-emerald-600" />
             <AlertTitle className="text-xs font-bold">Xử lý tự động 24/7</AlertTitle>
             <AlertDescription className="text-[10px]">Giao dịch được hệ thống kiểm tra và kích hoạt ngay cả trong đêm.</AlertDescription>
           </Alert>
 
-          <Button className="w-full h-14 font-bold text-lg shadow-xl shadow-primary/20" onClick={handleManualVerification} disabled={status === 'verifying'}>
+          <Button className="w-full h-14 font-bold text-lg shadow-xl shadow-primary/20 rounded-2xl" onClick={handleManualVerification} disabled={status === 'verifying'}>
             {status === 'verifying' ? <><Loader2 className="mr-2 animate-spin" /> Đang kiểm tra giao dịch...</> : "Tôi Đã Thanh Toán"}
           </Button>
           
