@@ -124,10 +124,10 @@ Ma giao dich: 0393BzIW-86WYjwgQF`,
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
-        <div>
-          <h2 className="text-3xl font-bold font-headline text-slate-800">Cấu hình & Nhật ký</h2>
+        <div className="w-full sm:w-auto">
+          <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Cấu hình & Nhật ký</h2>
           <p className="text-muted-foreground text-sm">Quản lý kết nối Webhook và kiểm tra luồng dữ liệu</p>
         </div>
 
@@ -135,41 +135,41 @@ Ma giao dich: 0393BzIW-86WYjwgQF`,
           <DialogTrigger asChild>
             <Button 
               variant="outline" 
-              className="bg-primary/5 text-primary border-primary/20 hover:bg-primary/10 gap-2 shadow-sm"
+              className="bg-primary/5 text-primary border-primary/20 hover:bg-primary/10 gap-2 shadow-sm h-11 rounded-xl w-full sm:w-auto font-bold"
             >
               <PlayCircle className="w-4 h-4" />
               Chạy Thử Webhook (Test)
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
+              <DialogTitle className="flex items-center gap-2 text-lg">
                 <MessageSquare className="w-5 h-5 text-primary" />
                 Nội dung tin nhắn ngân hàng
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-xs">
                 Dán tin nhắn ngân hàng vào đây để kiểm tra logic kích hoạt tự động.
               </DialogDescription>
             </DialogHeader>
             <div className="py-4 space-y-4">
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" className="text-[10px] h-7" onClick={() => setTestMessage(bankSamples.bidv)}>Mẫu BIDV</Button>
-                <Button variant="outline" size="sm" className="text-[10px] h-7" onClick={() => setTestMessage(bankSamples.vcb)}>Mẫu VCB</Button>
-                <Button variant="outline" size="sm" className="text-[10px] h-7" onClick={() => setTestMessage(bankSamples.tcb)}>Mẫu TCB</Button>
+                <Button variant="outline" size="sm" className="text-[10px] h-7 rounded-lg" onClick={() => setTestMessage(bankSamples.bidv)}>Mẫu BIDV</Button>
+                <Button variant="outline" size="sm" className="text-[10px] h-7 rounded-lg" onClick={() => setTestMessage(bankSamples.vcb)}>Mẫu VCB</Button>
+                <Button variant="outline" size="sm" className="text-[10px] h-7 rounded-lg" onClick={() => setTestMessage(bankSamples.tcb)}>Mẫu TCB</Button>
               </div>
               <Textarea 
                 value={testMessage}
                 onChange={(e) => setTestMessage(e.target.value)}
                 placeholder="Nhập nội dung tin nhắn mẫu..."
-                className="min-h-[180px] font-mono text-xs leading-relaxed"
+                className="min-h-[180px] font-mono text-xs leading-relaxed rounded-xl"
               />
-              <p className="text-[10px] text-muted-foreground italic bg-slate-50 p-2 rounded border">
+              <p className="text-[10px] text-muted-foreground italic bg-slate-50 p-2 rounded-lg border">
                 Lưu ý: "WIFI_xxxx" trong tin nhắn phải khớp với Username trong danh sách giao dịch Đang chờ.
               </p>
             </div>
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Đóng</Button>
-              <Button onClick={simulateWebhook} disabled={isSimulating} className="bg-primary hover:bg-primary/90">
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl flex-1 h-11">Đóng</Button>
+              <Button onClick={simulateWebhook} disabled={isSimulating} className="bg-primary hover:bg-primary/90 rounded-xl flex-1 h-11 shadow-lg shadow-primary/20">
                 {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <PlayCircle className="w-4 h-4 mr-2" />}
                 Gửi Test Webhook
               </Button>
@@ -178,19 +178,19 @@ Ma giao dich: 0393BzIW-86WYjwgQF`,
         </Dialog>
       </div>
 
-      <Card className="bg-slate-900 text-white border-none shadow-xl overflow-hidden">
+      <Card className="bg-slate-900 text-white border-none shadow-xl rounded-[2rem] overflow-hidden">
         <div className="p-1 bg-gradient-to-r from-primary via-indigo-500 to-primary" />
-        <CardHeader className="bg-white/5">
+        <CardHeader className="bg-white/5 p-5">
           <div className="flex items-center gap-2">
             <Settings2 className="w-5 h-5 text-primary" />
             <CardTitle className="text-lg">Địa chỉ Webhook (MacroDroid)</CardTitle>
           </div>
-          <CardDescription className="text-slate-400">Copy link này và dán vào phần "HTTP Request" của MacroDroid trên điện thoại.</CardDescription>
+          <CardDescription className="text-slate-400 text-xs">Copy link này và dán vào phần "HTTP Request" của MacroDroid trên điện thoại.</CardDescription>
         </CardHeader>
-        <CardContent className="p-6">
-          <div className="flex items-center gap-2 bg-black/40 p-4 rounded-xl border border-white/10 shadow-inner group">
-            <code className="text-[11px] text-primary truncate flex-1 font-mono">{webhookUrl}</code>
-            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-9 w-9 text-slate-400 hover:text-white shrink-0 hover:bg-white/10 transition-colors">
+        <CardContent className="p-6 pt-0">
+          <div className="flex items-center gap-2 bg-black/40 p-4 rounded-2xl border border-white/10 shadow-inner group">
+            <code className="text-[10px] text-primary truncate flex-1 font-mono">{webhookUrl}</code>
+            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-9 w-9 text-slate-400 hover:text-white shrink-0 hover:bg-white/10 transition-colors rounded-xl">
               <Copy className="w-4 h-4" />
             </Button>
           </div>
@@ -214,13 +214,13 @@ Ma giao dich: 0393BzIW-86WYjwgQF`,
             <p className="text-xs text-muted-foreground">Đang tải nhật ký...</p>
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-slate-100">
+          <div className="text-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-100">
             <Info className="w-12 h-12 text-slate-200 mx-auto mb-4" />
             <p className="font-bold text-slate-400">Chưa có dữ liệu nào được gửi đến</p>
           </div>
         ) : (
           filteredLogs.map((log) => (
-            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/20 transition-all shadow-sm">
+            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/20 transition-all shadow-sm rounded-2xl">
               <div className="flex flex-col md:flex-row">
                 <div className={`md:w-1.5 w-full h-1.5 md:h-auto ${
                   log.status === 'success' ? 'bg-emerald-500' : 
@@ -239,16 +239,16 @@ Ma giao dich: 0393BzIW-86WYjwgQF`,
                       </div>
                       <div>
                         <p className="text-sm font-bold text-slate-800">{log.message}</p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-[10px] text-muted-foreground font-medium">
                           {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'HH:mm:ss - dd/MM/yyyy', { locale: vi }) : 'Vừa xong'}
                         </p>
                       </div>
                     </div>
-                    <Badge variant="outline" className="text-[9px] font-mono h-5 bg-slate-50">Admin: {log.adminId}</Badge>
+                    <Badge variant="outline" className="text-[9px] font-mono h-5 bg-slate-50 font-bold px-2">Admin: {log.adminId?.substring(0, 8)}...</Badge>
                   </div>
                   
-                  <div className="bg-slate-950 rounded-xl p-4 font-mono text-[11px] text-emerald-400 border border-slate-800 shadow-inner">
-                    <pre className="leading-relaxed whitespace-pre-wrap">
+                  <div className="bg-slate-950 rounded-xl p-4 font-mono text-[10px] text-emerald-400 border border-slate-800 shadow-inner overflow-x-auto custom-scrollbar">
+                    <pre className="leading-relaxed whitespace-pre">
                       {log.rawBody || 'Nội dung trống.'}
                     </pre>
                   </div>

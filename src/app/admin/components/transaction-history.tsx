@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -15,6 +14,7 @@ import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { getMikroTikUsers, upsertMikroTikUser, createMikroTikUser } from '@/actions/mikrotik';
+import { cn } from '@/lib/utils';
 
 export default function TransactionHistory() {
   const { toast } = useToast();
@@ -200,18 +200,18 @@ export default function TransactionHistory() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
-        <div>
-          <h2 className="text-3xl font-bold font-headline">Lịch sử Giao dịch</h2>
-          <p className="text-muted-foreground text-sm">Quản lý tối đa 100 bản tin gần nhất.</p>
+        <div className="w-full">
+          <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Lịch sử Giao dịch</h2>
+          <p className="text-muted-foreground text-sm">Quản lý tối đa 100 bản tin gần nhất</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Tìm tên hoặc gói..." 
-              className="pl-10 bg-white border-slate-200 h-10 shadow-sm" 
+              className="pl-10 bg-white border-slate-200 h-10 shadow-sm rounded-xl" 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -219,7 +219,7 @@ export default function TransactionHistory() {
           <Button 
             variant="destructive" 
             size="sm" 
-            className="gap-2 h-10 shadow-lg shadow-red-500/10"
+            className="gap-2 h-10 shadow-lg shadow-red-500/10 rounded-xl font-bold"
             onClick={handleDeleteAll}
             disabled={isDeletingAll || transactions.length === 0}
           >
@@ -229,20 +229,20 @@ export default function TransactionHistory() {
         </div>
       </div>
 
-      <Card className="bg-white border-slate-100 shadow-sm overflow-hidden">
+      <Card className="bg-white border-slate-100 shadow-sm rounded-2xl overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto custom-scrollbar">
             <div className="min-w-[900px] md:min-w-full">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                    <TableHead className="font-bold whitespace-nowrap"><div className="flex items-center gap-2"><User className="w-4 h-4" /> Người dùng</div></TableHead>
-                    <TableHead className="font-bold whitespace-nowrap"><div className="flex items-center gap-2"><Package className="w-4 h-4" /> Gói cước</div></TableHead>
-                    <TableHead className="font-bold whitespace-nowrap"><div className="flex items-center gap-2"><DollarSign className="w-4 h-4" /> Số tiền</div></TableHead>
-                    <TableHead className="font-bold whitespace-nowrap">Trạng thái</TableHead>
-                    <TableHead className="font-bold whitespace-nowrap">Nhật ký</TableHead>
-                    <TableHead className="font-bold whitespace-nowrap">Thời gian</TableHead>
-                    <TableHead className="text-right font-bold whitespace-nowrap">Thao tác</TableHead>
+                    <TableHead className="font-bold whitespace-nowrap px-4"><div className="flex items-center gap-2"><User className="w-4 h-4" /> Người dùng</div></TableHead>
+                    <TableHead className="font-bold whitespace-nowrap px-4"><div className="flex items-center gap-2"><Package className="w-4 h-4" /> Gói cước</div></TableHead>
+                    <TableHead className="font-bold whitespace-nowrap px-4"><div className="flex items-center gap-2"><DollarSign className="w-4 h-4" /> Số tiền</div></TableHead>
+                    <TableHead className="font-bold whitespace-nowrap px-4 text-center">Trạng thái</TableHead>
+                    <TableHead className="font-bold whitespace-nowrap px-4">Nhật ký</TableHead>
+                    <TableHead className="font-bold whitespace-nowrap px-4">Thời gian</TableHead>
+                    <TableHead className="text-right font-bold whitespace-nowrap px-4">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -252,26 +252,28 @@ export default function TransactionHistory() {
                     </TableRow>
                   ) : filteredTransactions.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-48 text-center text-muted-foreground">Chưa có giao dịch nào.</TableCell>
+                      <TableCell colSpan={7} className="h-48 text-center text-muted-foreground text-xs">Chưa có giao dịch nào.</TableCell>
                     </TableRow>
                   ) : (
                     filteredTransactions.map((t) => (
-                      <TableRow key={t.id} className="hover:bg-slate-50/50 transition-colors group">
-                        <TableCell className="font-medium px-4">
+                      <TableRow key={t.id} className="hover:bg-slate-50/30 transition-colors group">
+                        <TableCell className="px-4 py-3">
                           <div className="flex flex-col whitespace-nowrap">
-                            <span className="text-slate-900 font-bold">{t.username}</span>
-                            <span className="text-[10px] text-muted-foreground uppercase">{t.fullName || 'Khách vãng lai'}</span>
+                            <span className="text-slate-900 font-bold text-sm">{t.username}</span>
+                            <span className="text-[9px] text-muted-foreground uppercase font-medium">{t.fullName || 'Khách vãng lai'}</span>
                           </div>
                         </TableCell>
                         <TableCell className="px-4">
-                          <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold whitespace-nowrap">
+                          <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold whitespace-nowrap px-2">
                             {getFriendlyPlanName(t.planName)}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-black text-primary px-4 whitespace-nowrap">
-                          {Number(t.amount).toLocaleString()}đ
-                        </TableCell>
                         <TableCell className="px-4">
+                          <span className="font-black text-primary text-sm whitespace-nowrap">
+                            {Number(t.amount).toLocaleString()}đ
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-4 text-center">
                           <Badge className={cn(
                             "text-[10px] shadow-none font-bold whitespace-nowrap px-2 py-0.5",
                             t.status === 'success' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
@@ -285,23 +287,25 @@ export default function TransactionHistory() {
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <div className="flex items-center gap-1 cursor-help max-w-[120px] truncate text-xs text-muted-foreground whitespace-nowrap">
+                                <div className="flex items-center gap-1 cursor-help max-w-[120px] truncate text-[11px] text-muted-foreground whitespace-nowrap font-medium">
                                   {t.webhookLog ? (
-                                    <><Info className="w-3.5 h-3.5 text-blue-400" /> {t.webhookLog}</>
+                                    <><Info className="w-3 h-3 text-blue-400" /> {t.webhookLog}</>
                                   ) : 'Trống'}
                                 </div>
                               </TooltipTrigger>
                               <TooltipContent className="max-w-xs">
-                                <p>{t.webhookLog || 'Hệ thống chưa nhận được dữ liệu.'}</p>
+                                <p className="text-xs">{t.webhookLog || 'Hệ thống chưa nhận được dữ liệu.'}</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground px-4 whitespace-nowrap">
-                          {t.createdAt?.toDate ? format(t.createdAt.toDate(), 'HH:mm dd/MM/yy', { locale: vi }) : '---'}
+                        <TableCell className="px-4">
+                          <span className="text-[10px] text-muted-foreground whitespace-nowrap font-medium">
+                            {t.createdAt?.toDate ? format(t.createdAt.toDate(), 'HH:mm dd/MM/yy', { locale: vi }) : '---'}
+                          </span>
                         </TableCell>
                         <TableCell className="text-right px-4">
-                          <div className="flex justify-end gap-1">
+                          <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                             {t.status === 'pending' && (
                               <Button 
                                 variant="ghost" 

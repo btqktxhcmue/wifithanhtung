@@ -201,137 +201,139 @@ export default function HotspotProfiles() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
       <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
         <div className="w-full sm:w-auto">
-          <h2 className="text-3xl font-bold font-headline">Dịch vụ MikroTik</h2>
-          <p className="text-muted-foreground">Đồng bộ trực tiếp User Profiles giữa Router và Cloud</p>
+          <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Dịch vụ MikroTik</h2>
+          <p className="text-muted-foreground text-sm">Đồng bộ trực tiếp User Profiles giữa Router và Cloud</p>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
-            <SelectTrigger className="w-full sm:w-[200px] bg-white border-border">
+            <SelectTrigger className="w-full sm:w-[200px] bg-white h-11 rounded-xl shadow-sm border-slate-200">
               <Server className="w-4 h-4 mr-2 text-primary" />
               <SelectValue placeholder="Chọn Router" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="rounded-xl">
               {routers.map(r => (
                 <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Button variant="outline" size="icon" onClick={fetchProfiles} disabled={isFetchingProfiles || !selectedRouterId} className="flex-shrink-0">
+            <Button variant="outline" size="icon" onClick={fetchProfiles} disabled={isFetchingProfiles || !selectedRouterId} className="flex-shrink-0 h-11 w-11 rounded-xl border-slate-200">
               <RefreshCw className={`w-4 h-4 ${isFetchingProfiles ? 'animate-spin' : ''}`} />
             </Button>
-            <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2 flex-grow sm:flex-grow-0">
+            <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2 flex-grow sm:flex-grow-0 h-11 rounded-xl font-bold shadow-lg shadow-primary/20 transition-all active:scale-95">
               <Plus className="w-4 h-4" /> Thêm Profile
             </Button>
           </div>
         </div>
       </div>
 
-      <Card className="bg-white border-border shadow-sm">
-        <CardHeader>
+      <Card className="bg-white border-slate-100 shadow-sm rounded-2xl overflow-hidden">
+        <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-4">
           <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2">
             <Layers className="w-5 h-5 text-primary" /> Danh sách Profile đang hoạt động
           </CardTitle>
-          <CardDescription className="text-center sm:text-left">Các thay đổi tại đây sẽ được cập nhật lên Cloud để hiển thị tại trang chủ</CardDescription>
+          <CardDescription className="text-center sm:text-left text-[11px]">Các thay đổi tại đây sẽ được cập nhật lên Cloud để hiển thị tại trang chủ</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-50/50 hover:bg-slate-50/50">
-                <TableHead>Tên Profile</TableHead>
-                <TableHead>Giới hạn Tốc độ</TableHead>
-                <TableHead>Shared Users</TableHead>
-                <TableHead>Keepalive</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isFetchingProfiles ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang truy vấn MikroTik...</TableCell>
+          <div className="overflow-x-auto custom-scrollbar">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-50/50 hover:bg-transparent">
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Tên Profile</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Giới hạn Tốc độ</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Shared Users</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Keepalive</TableHead>
+                  <TableHead className="text-right px-4 whitespace-nowrap font-bold text-slate-700">Thao tác</TableHead>
                 </TableRow>
-              ) : profiles.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
-                    {!selectedRouterId ? "Vui lòng chọn Router để xem dịch vụ." : "Không tìm thấy profile nào hoặc lỗi kết nối."}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                profiles.map((p, idx) => (
-                  <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors group">
-                    <TableCell className="font-bold text-primary">{p.name}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Zap className="w-3 h-3 text-orange-400" />
-                        <span className="text-xs">{p['rate-limit'] || 'Không giới hạn'}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Shield className="w-3 h-3 text-blue-400" />
-                        <span className="text-xs">{p['shared-users'] || '1'}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Clock className="w-3 h-3" />
-                        <span className="text-xs">{p['keepalive-timeout'] || 'Mặc định'}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(p)} className="h-8 w-8 text-slate-600 hover:text-primary">
-                          <Edit3 className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(p)} className="h-8 w-8 text-slate-600 hover:text-red-500">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+              </TableHeader>
+              <TableBody>
+                {isFetchingProfiles ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang truy vấn MikroTik...</TableCell>
+                  </TableRow>
+                ) : profiles.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-48 text-center text-muted-foreground text-xs">
+                      {!selectedRouterId ? "Vui lòng chọn Router để xem dịch vụ." : "Không tìm thấy profile nào hoặc lỗi kết nối."}
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  profiles.map((p, idx) => (
+                    <TableRow key={idx} className="hover:bg-slate-50/30 transition-colors group">
+                      <TableCell className="px-4 font-bold text-primary whitespace-nowrap text-sm">{p.name}</TableCell>
+                      <TableCell className="px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <Zap className="w-3 h-3 text-orange-400" />
+                          <span className="text-xs">{p['rate-limit'] || 'Không giới hạn'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <Shield className="w-3 h-3 text-blue-400" />
+                          <span className="text-xs">{p['shared-users'] || '1'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Clock className="w-3 h-3" />
+                          <span className="text-xs">{p['keepalive-timeout'] || 'Mặc định'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right px-4">
+                        <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(p)} className="h-8 w-8 text-slate-400 hover:text-primary">
+                            <Edit3 className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(p)} className="h-8 w-8 text-slate-400 hover:text-red-500">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
       {/* Profile Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="w-[95%] sm:max-w-[425px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle>{editingProfile ? 'Chỉnh sửa Profile' : 'Tạo Profile mới'}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg font-bold">{editingProfile ? 'Chỉnh sửa Profile' : 'Tạo Profile mới'}</DialogTitle>
+            <DialogDescription className="text-xs">
               Nhập các thông số kỹ thuật. Dữ liệu sẽ được đồng bộ lên Cloud.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="p-name">Tên Profile</Label>
-              <Input id="p-name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="7day_20Mbps" />
+              <Label htmlFor="p-name" className="text-xs font-bold uppercase text-slate-500">Tên Profile</Label>
+              <Input id="p-name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="7day_20Mbps" className="h-11 rounded-xl" />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="p-rate">Giới hạn Tốc độ (Rx/Tx)</Label>
-              <Input id="p-rate" value={form['rate-limit']} onChange={(e) => setForm({...form, 'rate-limit': e.target.value})} placeholder="10M/10M" />
-              <p className="text-[10px] text-muted-foreground">Ví dụ: 10M/10M (Upload/Download)</p>
+              <Label htmlFor="p-rate" className="text-xs font-bold uppercase text-slate-500">Giới hạn Tốc độ (Rx/Tx)</Label>
+              <Input id="p-rate" value={form['rate-limit']} onChange={(e) => setForm({...form, 'rate-limit': e.target.value})} placeholder="10M/10M" className="h-11 rounded-xl" />
+              <p className="text-[10px] text-muted-foreground px-1 italic">Ví dụ: 10M/10M (Upload/Download)</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="p-shared">Shared Users</Label>
-                <Input id="p-shared" type="number" value={form['shared-users']} onChange={(e) => setForm({...form, 'shared-users': e.target.value})} />
+                <Label htmlFor="p-shared" className="text-xs font-bold uppercase text-slate-500">Shared Users</Label>
+                <Input id="p-shared" type="number" value={form['shared-users']} onChange={(e) => setForm({...form, 'shared-users': e.target.value})} className="h-11 rounded-xl" />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="p-keepalive">Keepalive</Label>
-                <Input id="p-keepalive" value={form['keepalive-timeout']} onChange={(e) => setForm({...form, 'keepalive-timeout': e.target.value})} />
+                <Label htmlFor="p-keepalive" className="text-xs font-bold uppercase text-slate-500">Keepalive</Label>
+                <Input id="p-keepalive" value={form['keepalive-timeout']} onChange={(e) => setForm({...form, 'keepalive-timeout': e.target.value})} className="h-11 rounded-xl" />
               </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Hủy</Button>
-            <Button onClick={handleSave} disabled={isProcessing}>
+          <DialogFooter className="gap-2 sm:gap-0 mt-2">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="h-11 rounded-xl font-bold flex-1">Hủy</Button>
+            <Button onClick={handleSave} disabled={isProcessing} className="h-11 rounded-xl font-bold shadow-lg flex-1">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Lưu & Đồng bộ
             </Button>
