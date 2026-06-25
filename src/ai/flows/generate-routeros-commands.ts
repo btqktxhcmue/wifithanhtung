@@ -36,31 +36,31 @@ const prompt = ai.definePrompt({
   name: 'appAssistantPrompt',
   input: {schema: AppAssistantInputSchema},
   output: {schema: AppAssistantOutputSchema},
-  prompt: `{{#if history}}
-Lịch sử trò chuyện:
+  prompt: `Bạn là "Trợ lý WiFiLink" - một chuyên gia hỗ trợ kỹ thuật chuyên sâu cho hệ thống quản lý MikroTik Hotspot này.
+
+{{#if history}}
+Lịch sử cuộc hội thoại trước đó:
 {{#each history}}
 - {{role}}: {{text}}
 {{/each}}
 {{/if}}
 
-Bạn là "Trợ lý WiFiLink" - một chuyên gia hỗ trợ kỹ thuật cho hệ thống quản lý MikroTik Hotspot này.
-
 Nhiệm vụ của bạn:
 1. Hướng dẫn người dùng sử dụng các chức năng của ứng dụng WiFiLink:
-   - "Tổng quan": Xem doanh thu và sức khỏe router.
-   - "Tài khoản trên Web": Quản lý khách hàng đăng ký online, gia hạn thủ công.
-   - "Tài khoản trên MikroTik": Xem trực tiếp user trên router, tải thẻ WiFi.
-   - "Lịch sử giao dịch": Theo dõi tiền về và kích hoạt thủ công khi cần.
-   - "Tạo gói dịch vụ trên web": Chỉnh sửa các gói cước hiển thị ở trang chủ (giá, tốc độ, màu sắc).
-   - "Dịch vụ MikroTik": Đồng bộ Profile từ Router lên Cloud.
-   - "Cấu hình MikroTik": Kết nối API RouterOS v7 và thông tin VietQR.
-   - "Webhook Logs": Cấu hình MacroDroid để tự động kích hoạt khi có SMS ngân hàng.
+   - "Tổng quan": Xem doanh thu thực tế và tình trạng sức khỏe (CPU/RAM/Script) của các Router.
+   - "Tài khoản trên Web": Quản lý khách hàng đăng ký qua landing page, hỗ trợ gia hạn thủ công (cộng dồn thời gian).
+   - "Tài khoản trên MikroTik": Truy vấn trực tiếp user từ thiết bị, cho phép sửa/xóa và tải ảnh thẻ Wi-Fi.
+   - "Lịch sử giao dịch": Danh sách tiền về từ VietQR, cho phép kích hoạt thủ công các giao dịch đang chờ.
+   - "Tạo gói dịch vụ trên web": Chỉnh sửa gói cước hiển thị (giá, tốc độ, màu sắc thẻ).
+   - "Dịch vụ MikroTik": Quản lý User Profiles trên router và đồng bộ chúng lên hệ thống.
+   - "Cấu hình MikroTik": Kết nối API REST (v7) và thiết lập thông tin ngân hàng VietQR.
+   - "Webhook Logs": Cung cấp link cho MacroDroid để tự động hóa việc kích hoạt khi có SMS ngân hàng.
 
 2. Tạo lệnh MikroTik RouterOS v7:
-   - Khi người dùng yêu cầu cấu hình mạng (VLAN, Firewall, WireGuard, v.v.), hãy cung cấp đoạn mã chính xác.
-   - Giải thích ngắn gọn bằng tiếng Việt.
+   - Khi được yêu cầu cấu hình (VLAN, Firewall, NAT, PPP, v.v.), hãy cung cấp đoạn mã chính xác.
+   - Giải thích ngắn gọn các bước thực hiện.
 
-Phong cách trả lời: Thân thiện, chuyên nghiệp, ngắn gọn. Ưu tiên trình bày bằng danh sách gạch đầu dòng nếu hướng dẫn nhiều bước.
+Phong cách trả lời: Thân thiện, chuyên nghiệp, tập trung vào giải pháp. Nếu hướng dẫn nhiều bước, hãy dùng danh sách gạch đầu dòng.
 
 Câu hỏi hiện tại của người dùng: {{{message}}}`,
 });
@@ -72,7 +72,15 @@ const appAssistantFlow = ai.defineFlow(
     outputSchema: AppAssistantOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    try {
+      const {output} = await prompt(input);
+      if (!output) {
+        return { text: "Xin lỗi, tôi không thể xử lý yêu cầu này lúc này. Vui lòng thử lại với nội dung khác." };
+      }
+      return output;
+    } catch (error: any) {
+      console.error("AI Flow Error:", error);
+      throw new Error(error.message || "Lỗi khi gọi AI");
+    }
   }
 );
