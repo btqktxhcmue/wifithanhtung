@@ -281,7 +281,7 @@ export default function RenewDashboard() {
         </div>
 
         <div className="mt-20 flex flex-col items-center gap-6 border-t border-slate-200 pt-12">
-          <h2 className="text-2xl font-bold text-slate-400 tracking-tight">Trang cá nhân của tôi</h2>
+          <h2 className="text-2xl font-bold text-slate-400 tracking-tight">trang cá nhân của tôi</h2>
           <Button variant="outline" asChild className="gap-2 h-12 px-8 rounded-2xl border-slate-200 hover:bg-slate-100 transition-colors font-bold text-slate-600">
             <Link href="/">
               <ChevronLeft className="w-5 h-5" /> Quay lại trang chủ
