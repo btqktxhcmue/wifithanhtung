@@ -294,154 +294,156 @@ export default function MikroTikUsers() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
       <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
         <div className="w-full sm:w-auto">
-          <h2 className="text-3xl font-bold font-headline">Tài khoản Router</h2>
-          <p className="text-muted-foreground">Quản lý và đồng bộ tài khoản trực tiếp trên thiết bị</p>
+          <h2 className="text-2xl sm:text-3xl font-bold font-headline">Tài khoản trên MikroTik</h2>
+          <p className="text-muted-foreground text-sm">Quản lý tài khoản đồng bộ trực tiếp trên thiết bị</p>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
-            <SelectTrigger className="w-full sm:w-[200px] bg-white">
+            <SelectTrigger className="w-full sm:w-[200px] bg-white h-11 rounded-xl">
               <Server className="w-4 h-4 mr-2 text-primary" />
               <SelectValue placeholder="Chọn Router" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="rounded-xl">
               {routers.map(r => (
                 <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Button variant="outline" size="icon" onClick={fetchUsers} disabled={isFetchingUsers || !selectedRouterId} className="flex-shrink-0">
+            <Button variant="outline" size="icon" onClick={fetchUsers} disabled={isFetchingUsers || !selectedRouterId} className="flex-shrink-0 h-11 w-11 rounded-xl">
               <RefreshCw className={`w-4 h-4 ${isFetchingUsers ? 'animate-spin' : ''}`} />
             </Button>
-            <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2 flex-grow sm:flex-grow-0">
+            <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2 flex-grow sm:flex-grow-0 h-11 rounded-xl font-semibold shadow-md">
               <Plus className="w-4 h-4" /> Thêm Tài Khoản
             </Button>
           </div>
         </div>
       </div>
 
-      <Card className="bg-white border-border shadow-sm">
-        <CardHeader>
+      <Card className="bg-white border-slate-100 shadow-sm rounded-2xl overflow-hidden">
+        <CardHeader className="bg-slate-50/50 border-b border-slate-100">
           <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2">
-            <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản đang hoạt động
+            <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản trực tiếp
           </CardTitle>
-          <CardDescription className="text-center sm:text-left">Mọi thay đổi sẽ được đồng bộ tức thì sang Cloud</CardDescription>
+          <CardDescription className="text-center sm:text-left text-xs">Mọi thay đổi sẽ được đồng bộ tức thì sang Cloud</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-50/50 hover:bg-slate-50/50">
-                <TableHead>Tên tài khoản</TableHead>
-                <TableHead>Profile</TableHead>
-                <TableHead>Ghi chú (Hết hạn)</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isFetchingUsers ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang truy vấn MikroTik...</TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-50/50 hover:bg-transparent">
+                  <TableHead className="px-4 whitespace-nowrap">Tên tài khoản</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap">Profile</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap hidden md:table-cell">Ghi chú (Hết hạn)</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap">Trạng thái</TableHead>
+                  <TableHead className="text-right px-4 whitespace-nowrap">Thao tác</TableHead>
                 </TableRow>
-              ) : mtUsers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
-                    {!selectedRouterId ? "Vui lòng chọn Router để xem tài khoản." : "Không tìm thấy tài khoản nào hoặc lỗi kết nối."}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                mtUsers.map((u, idx) => (
-                  <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors group">
-                    <TableCell className="font-bold text-slate-800">
-                      <div className="flex items-center gap-2">
-                        <User className="w-3.5 h-3.5 text-muted-foreground" />
-                        {u.name}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100">
-                        {u.profile}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {u.comment || '---'}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200" : "bg-green-50 text-green-600 border-green-200"}>
-                        {u.disabled === "true" ? "Đã khóa" : "Hoạt động"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleDownloadCard(u)} 
-                          title="Tải ảnh thẻ Wi-Fi"
-                          className="h-8 w-8 text-slate-600 hover:text-accent"
-                        >
-                          <Ticket className="w-4 h-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleOpenDialog(u)} 
-                          className="h-8 w-8 text-slate-600 hover:text-primary"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleDelete(u)} 
-                          className="h-8 w-8 text-slate-600 hover:text-red-500"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+              </TableHeader>
+              <TableBody>
+                {isFetchingUsers ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> <span className="text-xs">Đang truy vấn MikroTik...</span></TableCell>
+                  </TableRow>
+                ) : mtUsers.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-48 text-center text-muted-foreground">
+                      <span className="text-xs">{!selectedRouterId ? "Vui lòng chọn Router để xem tài khoản." : "Không tìm thấy tài khoản nào hoặc lỗi kết nối."}</span>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  mtUsers.map((u, idx) => (
+                    <TableRow key={idx} className="hover:bg-slate-50/30 transition-colors group">
+                      <TableCell className="px-4 font-bold text-slate-800">
+                        <div className="flex items-center gap-2 text-xs sm:text-sm">
+                          <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                          <span className="truncate max-w-[100px] sm:max-w-none">{u.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4">
+                        <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px] whitespace-nowrap">
+                          {u.profile}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="px-4 hidden md:table-cell">
+                        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {u.comment || '---'}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4">
+                        <Badge className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200 text-[10px] shadow-none" : "bg-green-50 text-green-600 border-green-200 text-[10px] shadow-none"}>
+                          {u.disabled === "true" ? "Đã khóa" : "Hoạt động"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right px-4">
+                        <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleDownloadCard(u)} 
+                            title="Tải ảnh thẻ Wi-Fi"
+                            className="h-8 w-8 text-slate-400 hover:text-accent shrink-0"
+                          >
+                            <Ticket className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleOpenDialog(u)} 
+                            className="h-8 w-8 text-slate-400 hover:text-primary shrink-0"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleDelete(u)} 
+                            className="h-8 w-8 text-slate-400 hover:text-red-500 shrink-0"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
       {/* User Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="w-[95%] sm:max-w-[425px] rounded-2xl">
           <DialogHeader>
             <DialogTitle>{editingUser ? 'Chỉnh sửa Tài khoản' : 'Tạo Tài khoản mới'}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs">
               Thông tin sẽ được đồng bộ trực tiếp lên Router MikroTik.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="u-name">Tên đăng nhập</Label>
-              <Input id="u-name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="Username" />
+              <Label htmlFor="u-name" className="text-xs font-bold uppercase text-slate-500">Tên đăng nhập</Label>
+              <Input id="u-name" className="h-11 rounded-xl" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="Username" />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="u-pass">Mật khẩu</Label>
+              <Label htmlFor="u-pass" className="text-xs font-bold uppercase text-slate-500">Mật khẩu</Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input id="u-pass" type="text" className="pl-10" value={form.password} onChange={(e) => setForm({...form, password: e.target.value})} placeholder="Password" />
+                <Lock className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
+                <Input id="u-pass" type="text" className="pl-10 h-11 rounded-xl" value={form.password} onChange={(e) => setForm({...form, password: e.target.value})} placeholder="Password" />
               </div>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="u-profile">User Profile</Label>
+              <Label htmlFor="u-profile" className="text-xs font-bold uppercase text-slate-500">User Profile</Label>
               <Select value={form.profile} onValueChange={(val) => setForm({...form, profile: val})}>
-                <SelectTrigger id="u-profile">
+                <SelectTrigger id="u-profile" className="h-11 rounded-xl">
                   <SelectValue placeholder="Chọn Profile" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="rounded-xl">
                   {profiles.map(p => (
                     <SelectItem key={p['.id']} value={p.name}>{p.name}</SelectItem>
                   ))}
@@ -449,10 +451,10 @@ export default function MikroTikUsers() {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="u-comment">Ghi chú (Ngày hết hạn)</Label>
-              <Input id="u-comment" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD" />
+              <Label htmlFor="u-comment" className="text-xs font-bold uppercase text-slate-500">Ghi chú (Ngày hết hạn)</Label>
+              <Input id="u-comment" className="h-11 rounded-xl" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD" />
             </div>
-            <div className="flex items-center gap-2 pt-2">
+            <div className="flex items-center gap-2 pt-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
               <input 
                 type="checkbox" 
                 id="u-disabled" 
@@ -460,12 +462,12 @@ export default function MikroTikUsers() {
                 onChange={(e) => setForm({...form, disabled: e.target.checked ? 'true' : 'false'})}
                 className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"
               />
-              <Label htmlFor="u-disabled" className="cursor-pointer">Khóa tài khoản này</Label>
+              <Label htmlFor="u-disabled" className="cursor-pointer text-sm font-semibold">Khóa tài khoản này</Label>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Hủy</Button>
-            <Button onClick={handleSave} disabled={isProcessing}>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="h-11 rounded-xl">Hủy</Button>
+            <Button onClick={handleSave} disabled={isProcessing} className="h-11 rounded-xl font-bold shadow-lg">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Lưu & Đồng bộ
             </Button>

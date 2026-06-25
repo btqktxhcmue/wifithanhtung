@@ -361,7 +361,7 @@ export default function AdminDashboard() {
   const navItems = [
     { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
     { id: 'users', icon: Globe, label: 'Tài khoản trên Web' },
-    { id: 'router-users', icon: UserCheck, label: 'Tài khoản Router' },
+    { id: 'router-users', icon: UserCheck, label: 'Tài khoản trên MikroTik' },
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
     { id: 'webhook-logs', icon: Terminal, label: 'Webhook Logs' },
     { id: 'plans', icon: Package, label: 'Quản lý Giao diện Web' },
