@@ -43,14 +43,13 @@ export async function POST(req: NextRequest) {
 
     const smsContent = body.text || body.message || rawContent || "";
     
-    // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH
-    // Trích xuất số tiền GD
-    const amountMatch = smsContent.match(/(?:Số ti[êề]n GD|Số tiền|GD|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
+    // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH (Tối ưu cho BIDV)
+    // Regex linh hoạt cho số tiền: hỗ trợ "Số tiền", "Số tiên" (lỗi gõ máy), "GD", v.v.
+    const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|GD|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    // Trích xuất nội dung (Lấy chính xác phần USERNAME)
-    // Regex linh hoạt cho nội dung: Dừng lại ngay khi gặp "Mã giao dịch" hoặc "Ma giao dich" hoặc "Mă giao dịch"
+    // Trích xuất nội dung: Dừng lại ngay khi gặp chữ "Mã giao dịch" hoặc các biến thể
     const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
     
@@ -70,7 +69,6 @@ export async function POST(req: NextRequest) {
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
     // 3. TÌM GIAO DỊCH PENDING
-    // Tìm kiếm xuyên suốt các tài khoản admin thông qua Collection Group
     const txGroupQuery = query(
       collectionGroup(db, 'transactions'), 
       where('status', '==', 'pending'), 
@@ -107,7 +105,6 @@ export async function POST(req: NextRequest) {
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // Tính toán ngày hết hạn
     const calculateExpiry = (duration: string, monthsStr: string) => {
       const base = new Date();
       const val = parseInt(duration) || 30;

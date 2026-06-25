@@ -64,7 +64,7 @@ export default function WebhookLogs() {
     if (!user) return;
     setIsSimulating(true);
     
-    // Mẫu tin nhắn BIDV người dùng cung cấp
+    // Mẫu tin nhắn BIDV người dùng cung cấp (sử dụng user thực tế đang đăng nhập hoặc mẫu vvvv)
     const sampleMessage = `BIDV xin thông báo tới Quý khách
 Thời gian giao dịch: 22:19 29/01/2026
 Tài khoản thanh toán: 5111013476
