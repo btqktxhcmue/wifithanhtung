@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeFirebase } from '@/firebase/config';
-import { doc, setDoc, serverTimestamp, collection, query, where, getDocs, getDoc, updateDoc, Timestamp, collectionGroup } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, collection, query, getDocs, getDoc, updateDoc, Timestamp, collectionGroup } from 'firebase/firestore';
 import { createMikroTikUser, upsertMikroTikUser } from '@/actions/mikrotik';
 import { format, addHours, addDays, addMonths } from 'date-fns';
 
@@ -44,44 +44,44 @@ export async function POST(req: NextRequest) {
     const smsContent = body.text || body.message || rawContent || "";
     
     // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH (BIDV)
-    // Regex cho số tiền - loại bỏ "GD" đơn lẻ để tránh nhầm với nội dung
+    // Regex cho số tiền
     const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    // Regex cho nội dung - Ưu tiên các từ khóa "Nội dung" rõ ràng
+    // Regex cho nội dung - Ưu tiên các từ khóa "Nội dung" rõ ràng và dừng trước "Ma giao dich"
     const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
     
     let usernamePart = "";
     if (fullContent.includes('_')) {
-      // Ví dụ: LONG NHI WIFI_vvvv -> lấy vvvv
       usernamePart = fullContent.split('_').pop()?.trim().split(' ')[0] || "";
     } else {
-      // Dự phòng: lấy từ cuối cùng nếu không có dấu gạch dưới
       usernamePart = fullContent.split(' ').pop()?.trim() || "";
     }
 
-    // Kiểm tra và loại bỏ các ký tự rác nếu trích xuất nhầm currency
-    if (usernamePart.toUpperCase() === 'VND' || usernamePart.toUpperCase() === 'VND') {
-       // Nếu nhầm, cố gắng tìm lại ở phần khác của tin nhắn
+    // Dự phòng: Nếu usernamePart lấy nhầm sang VND
+    if (usernamePart.toUpperCase() === 'VND') {
        const retryMatch = smsContent.match(/WIFI_([a-zA-Z0-9]+)/i);
        if (retryMatch) usernamePart = retryMatch[1];
     }
 
     if (amountNum <= 0 || !usernamePart || usernamePart.toUpperCase() === 'VND') {
-      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username hợp lệ (${usernamePart}) từ nội dung: "${smsContent}"`, 'error');
+      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart})`, 'error');
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
-    // 3. TÌM GIAO DỊCH PENDING (Sử dụng lọc trong bộ nhớ để không cần Index)
-    const txGroupQuery = query(collectionGroup(db, 'transactions'), where('status', '==', 'pending'));
+    // 3. TÌM GIAO DỊCH PENDING
+    // QUAN TRỌNG: Truy vấn không điều kiện để bypass lỗi Index, sau đó lọc trong bộ nhớ
+    const txGroupQuery = query(collectionGroup(db, 'transactions'));
     const snapshot = await getDocs(txGroupQuery);
     
     const targetTxDoc = snapshot.docs.find(d => {
       const data = d.data();
+      if (data.status !== 'pending') return false;
+      
       const dbAmount = (data.amount || "0").toString().replace(/[,.]/g, '');
       const dbUser = (data.username || "").toString().toLowerCase().trim();
       
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!targetTxDoc) {
-      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}. Có ${snapshot.docs.length} GD đang chờ được kiểm tra.`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}. Hệ thống đã kiểm tra ${snapshot.docs.length} giao dịch hiện có.`, 'error');
       return NextResponse.json({ success: false, message: 'Transaction not found in database' });
     }
 
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
-    // 5. CẬP NHẬT TRẠNG THÁI GIAO DỊCH VÀ NGƯỜI DÙNG TRÊN CLOUD
+    // 5. CẬP NHẬT
     await updateDoc(targetTxRef, { 
       status: 'success', 
       webhookLog: `Kích hoạt thành công: Hạn dùng ${expiryStr}`,
