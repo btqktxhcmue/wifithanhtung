@@ -4,15 +4,16 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Calendar, UserCircle, ShieldCheck } from 'lucide-react';
+import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Calendar, UserCircle, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collectionGroup, getDocs, query, limit } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit, doc, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
@@ -81,7 +82,16 @@ export default function SignupPage() {
       toast({
         variant: "destructive",
         title: "Lỗi mật khẩu",
-        description: "Mật khẩu xác nhận không trùng khớp. Vui lòng kiểm tra lại."
+        description: "Mật khẩu xác nhận không trùng khớp."
+      });
+      return;
+    }
+
+    if (username.includes(' ')) {
+      toast({
+        variant: "destructive",
+        title: "Lỗi tên tài khoản",
+        description: "Tên tài khoản không được chứa khoảng trắng."
       });
       return;
     }
@@ -91,69 +101,98 @@ export default function SignupPage() {
     const selectedRouter = routers.find(r => r.id === selectedRouterId);
     const selectedPlan = plans.find(p => p.id === selectedPlanId);
     
-    if (!selectedRouter || !selectedPlan) {
+    if (!selectedRouter || !selectedPlan || !db) {
       setIsLoading(false);
       return;
     }
 
-    const basePrice = parseInt(selectedPlan.price.replace(/\D/g, '')) || 0;
-    const totalPrice = basePrice * parseInt(selectedMonths);
+    try {
+      // KIỂM TRA TRÙNG TÊN TÀI KHOẢN TRƯỚC KHI THANH TOÁN
+      const userFsId = username.trim().replace(/[^a-zA-Z0-9]/g, '_');
+      const userRef = doc(db, 'admins', selectedRouter.adminId, 'hotspot_users', userFsId);
+      const userSnap = await getDoc(userRef);
 
-    const queryParams = new URLSearchParams({
-      planId: selectedPlanId,
-      amount: totalPrice.toString(),
-      months: selectedMonths,
-      username,
-      fullName,
-      adminId: selectedRouter.adminId,
-      routerId: selectedRouterId,
-      password 
-    }).toString();
+      if (userSnap.exists()) {
+        toast({
+          variant: "destructive",
+          title: "Tài khoản đã tồn tại",
+          description: "Tên đăng nhập này đã có người sử dụng. Vui lòng chọn tên khác."
+        });
+        setIsLoading(false);
+        return;
+      }
 
-    setTimeout(() => {
-      setIsLoading(false);
+      const basePrice = parseInt(selectedPlan.price.replace(/\D/g, '')) || 0;
+      const totalPrice = basePrice * parseInt(selectedMonths);
+
+      const queryParams = new URLSearchParams({
+        planId: selectedPlanId,
+        amount: totalPrice.toString(),
+        months: selectedMonths,
+        username: username.trim(),
+        fullName: fullName.trim(),
+        adminId: selectedRouter.adminId,
+        routerId: selectedRouterId,
+        password 
+      }).toString();
+
       router.push(`/payment?${queryParams}`);
-    }, 1000);
+    } catch (error) {
+      console.error("Lỗi kiểm tra tài khoản:", error);
+      toast({
+        variant: "destructive",
+        title: "Lỗi hệ thống",
+        description: "Không thể kiểm tra tính khả dụng của tên tài khoản."
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const currentPlan = plans.find(p => p.id === selectedPlanId);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
       <div className="absolute top-8 left-8">
         <Button variant="ghost" asChild>
           <Link href="/#plans" className="flex items-center gap-2">
-            <ChevronLeft className="w-4 h-4" /> Quay lại Trang chủ
+            <ChevronLeft className="w-4 h-4" /> Quay lại
           </Link>
         </Button>
       </div>
 
-      <Card className="w-full max-w-md bg-card/40 border-white/5 backdrop-blur-lg">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center mb-4">
-            <Wifi className="w-6 h-6 text-primary" />
+      <Card className="w-full max-w-md bg-white border-slate-200 shadow-xl rounded-[2rem] overflow-hidden">
+        <CardHeader className="text-center pt-10">
+          <div className="mx-auto w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mb-4 border border-primary/20">
+            <Wifi className="w-7 h-7 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold font-headline">Đăng Ký Truy Cập</CardTitle>
+          <CardTitle className="text-2xl font-bold font-headline text-slate-800">Đăng Ký Truy Cập</CardTitle>
           <CardDescription>
             Tạo tài khoản tại <span className="text-primary font-bold">{siteName}</span>
           </CardDescription>
         </CardHeader>
         <CardContent>
           {isFetchingData ? (
-            <div className="flex items-center justify-center p-8"><Loader2 className="animate-spin" /></div>
+            <div className="flex flex-col items-center justify-center p-8 gap-3">
+              <Loader2 className="animate-spin text-primary w-8 h-8" />
+              <p className="text-xs text-muted-foreground">Đang tải cấu hình...</p>
+            </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="p-3 rounded-lg bg-primary/5 border border-primary/10 text-center">
-                <p className="text-xs text-muted-foreground mb-1 uppercase tracking-tighter">Gói cước đang chọn</p>
-                <p className="font-bold text-slate-800">{currentPlan?.name || 'Đang chọn...'}</p>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold">Gói cước</p>
+                  <p className="font-bold text-slate-800">{currentPlan?.name || '---'}</p>
+                </div>
+                <Badge variant="outline" className="bg-white border-primary/20 text-primary">{currentPlan?.price}đ</Badge>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="router" className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
-                  <MapPin className="w-3.5 h-3.5 text-primary" /> Chọn địa điểm
+                <Label htmlFor="router" className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5" /> Địa điểm kết nối
                 </Label>
                 <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
-                  <SelectTrigger className="h-11 bg-white/5 border-white/10">
+                  <SelectTrigger className="h-12 bg-white border-slate-200 rounded-xl">
                     <SelectValue placeholder="Chọn địa điểm" />
                   </SelectTrigger>
                   <SelectContent>
@@ -165,29 +204,29 @@ export default function SignupPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="duration" className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
-                  <Calendar className="w-3.5 h-3.5 text-primary" /> Thời hạn đăng ký
+                <Label htmlFor="duration" className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                  <Calendar className="w-3.5 h-3.5" /> Thời gian đăng ký
                 </Label>
                 <Select value={selectedMonths} onValueChange={setSelectedMonths}>
-                  <SelectTrigger className="h-11 bg-white/5 border-white/10">
+                  <SelectTrigger className="h-12 bg-white border-slate-200 rounded-xl">
                     <SelectValue placeholder="Chọn thời gian" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">1 Tháng (Mặc định)</SelectItem>
-                    <SelectItem value="3">3 Tháng (Ưu đãi)</SelectItem>
-                    <SelectItem value="6">6 Tháng (Tiết kiệm)</SelectItem>
+                    <SelectItem value="1">1 Tháng</SelectItem>
+                    <SelectItem value="3">3 Tháng (Tiết kiệm)</SelectItem>
+                    <SelectItem value="6">6 Tháng (Ưu đãi lớn)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="fullName">Họ và tên</Label>
+                <Label htmlFor="fullName" className="text-xs font-bold text-slate-500 uppercase">Họ và tên khách hàng</Label>
                 <div className="relative">
-                  <UserCircle className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <UserCircle className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
                   <Input 
                     id="fullName" 
-                    placeholder="Nguyễn Văn A" 
-                    className="pl-10 h-11 bg-white/5 border-white/10" 
+                    placeholder="Ví dụ: Nguyễn Văn A" 
+                    className="pl-10 h-12 rounded-xl" 
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required 
@@ -196,30 +235,31 @@ export default function SignupPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="username">Tên tài khoản Wi-Fi (Tên đăng nhập)</Label>
+                <Label htmlFor="username" className="text-xs font-bold text-slate-500 uppercase">Tên đăng nhập Wi-Fi</Label>
                 <div className="relative">
-                  <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <User className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
                   <Input 
                     id="username" 
-                    placeholder="Ví dụ: khach_01" 
-                    className="pl-10 h-11 bg-white/5 border-white/10" 
+                    placeholder="Ví dụ: nva_01" 
+                    className="pl-10 h-12 rounded-xl" 
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required 
                   />
                 </div>
+                <p className="text-[10px] text-muted-foreground italic">Dùng để đăng nhập vào trang chào Wi-Fi.</p>
               </div>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="password">Mật khẩu</Label>
+                  <Label htmlFor="password" className="text-xs font-bold text-slate-500 uppercase">Mật khẩu</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Lock className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
                     <Input 
                       id="password" 
                       type="password" 
                       placeholder="••••••" 
-                      className="pl-10 h-11 bg-white/5 border-white/10" 
+                      className="pl-10 h-12 rounded-xl" 
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required 
@@ -227,14 +267,14 @@ export default function SignupPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Xác nhận mật khẩu</Label>
+                  <Label htmlFor="confirmPassword" className="text-xs font-bold text-slate-500 uppercase">Xác nhận</Label>
                   <div className="relative">
-                    <ShieldCheck className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <ShieldCheck className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
                     <Input 
                       id="confirmPassword" 
                       type="password" 
                       placeholder="••••••" 
-                      className="pl-10 h-11 bg-white/5 border-white/10" 
+                      className="pl-10 h-12 rounded-xl" 
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required 
@@ -243,23 +283,24 @@ export default function SignupPage() {
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-white/5">
-                <div className="flex justify-between items-end mb-4">
-                  <span className="text-sm text-muted-foreground">Tổng thanh toán:</span>
-                  <span className="text-xl font-bold text-red-600">
-                    {(parseInt(currentPlan?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()} VNĐ
+              <div className="pt-4 border-t border-slate-100">
+                <div className="flex justify-between items-center mb-6">
+                  <span className="text-sm font-medium text-slate-500">Tổng thanh toán:</span>
+                  <span className="text-2xl font-black text-red-600">
+                    {(parseInt(currentPlan?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()}đ
                   </span>
                 </div>
-                <Button type="submit" className="w-full h-12 font-bold text-lg bg-primary hover:bg-primary/90" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="animate-spin" /> : "Tiếp tục Thanh toán"}
+                <Button type="submit" className="w-full h-14 font-bold text-lg rounded-2xl shadow-xl shadow-primary/20" disabled={isLoading}>
+                  {isLoading ? <Loader2 className="animate-spin mr-2" /> : "Tiếp tục Thanh toán"}
                 </Button>
               </div>
             </form>
           )}
         </CardContent>
-        <CardFooter className="text-center">
+        <CardFooter className="bg-slate-50 p-6 text-center">
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            Tài khoản của bạn sẽ được kích hoạt ngay lập tức sau khi {siteName} nhận được thanh toán thành công.
+            <AlertCircle className="w-3 h-3 inline mr-1" />
+            Bằng cách nhấn tiếp tục, bạn đồng ý với các điều khoản sử dụng Wi-Fi của chúng tôi. Tài khoản sẽ được kích hoạt sau khi xác nhận thanh toán.
           </p>
         </CardFooter>
       </Card>
