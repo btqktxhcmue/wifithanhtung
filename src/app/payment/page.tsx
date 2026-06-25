@@ -52,7 +52,7 @@ export default function PaymentPage() {
         const txData = {
           amount,
           username,
-          planName, // Lưu tên hiển thị thay vì ID
+          planName, 
           planId,
           routerId,
           months,
@@ -303,6 +303,10 @@ export default function PaymentPage() {
             <div className="w-full flex justify-between border-b border-white/5 pb-2">
               <span className="text-muted-foreground">Chủ tài khoản:</span>
               <span className="font-bold uppercase text-slate-800">{paymentConfig?.accountName || '---'}</span>
+            </div>
+            <div className="w-full flex justify-between border-b border-white/5 pb-2">
+              <span className="text-muted-foreground">Ngân hàng:</span>
+              <span className="font-bold text-slate-800">{paymentConfig?.bankName || '---'}</span>
             </div>
             <div className="w-full flex justify-between border-b border-white/5 pb-2">
               <span className="text-muted-foreground">Số tiền:</span>
