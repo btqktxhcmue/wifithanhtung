@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -28,7 +29,8 @@ import {
   ChevronRight,
   ShieldCheck,
   X,
-  Smartphone
+  Smartphone,
+  Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -358,7 +360,7 @@ export default function AdminDashboard() {
 
   const navItems = [
     { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
-    { id: 'users', icon: Users, label: 'Người dùng Hotspot' },
+    { id: 'users', icon: Globe, label: 'Tài khoản trên Web' },
     { id: 'router-users', icon: UserCheck, label: 'Tài khoản Router' },
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
     { id: 'webhook-logs', icon: Terminal, label: 'Webhook Logs' },
