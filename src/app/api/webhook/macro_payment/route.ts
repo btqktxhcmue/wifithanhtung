@@ -34,7 +34,6 @@ export async function POST(req: NextRequest) {
       }).catch(err => console.error("Ghi Log chung thất bại:", err));
     };
 
-    // 1. KIỂM TRA WEBHOOK KEY
     const incomingKey = (body.webhookKey || body.webhookkey || body.key || "").toString();
     if (incomingKey !== WEBHOOK_KEY) {
       await logEvent(`Lỗi 401: Sai Webhook Key. Nhận: "${incomingKey}"`, 'error');
@@ -43,13 +42,10 @@ export async function POST(req: NextRequest) {
 
     const smsContent = body.text || body.message || rawContent || "";
     
-    // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH (BIDV)
-    // Regex cho số tiền
     const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    // Regex cho nội dung - Ưu tiên các từ khóa "Nội dung" rõ ràng và dừng trước "Ma giao dich"
     const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
     
@@ -60,7 +56,6 @@ export async function POST(req: NextRequest) {
       usernamePart = fullContent.split(' ').pop()?.trim() || "";
     }
 
-    // Dự phòng: Nếu usernamePart lấy nhầm sang VND
     if (usernamePart.toUpperCase() === 'VND') {
        const retryMatch = smsContent.match(/WIFI_([a-zA-Z0-9]+)/i);
        if (retryMatch) usernamePart = retryMatch[1];
@@ -73,22 +68,19 @@ export async function POST(req: NextRequest) {
 
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
-    // 3. TÌM GIAO DỊCH PENDING
     const txGroupQuery = query(collectionGroup(db, 'transactions'));
     const snapshot = await getDocs(txGroupQuery);
     
     const targetTxDoc = snapshot.docs.find(d => {
       const data = d.data();
       if (data.status !== 'pending') return false;
-      
       const dbAmount = (data.amount || "0").toString().replace(/[,.]/g, '');
       const dbUser = (data.username || "").toString().toLowerCase().trim();
-      
       return dbAmount === amountNum.toString() && dbUser === usernamePart.toLowerCase().trim();
     });
 
     if (!targetTxDoc) {
-      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}. Hệ thống đã kiểm tra ${snapshot.docs.length} giao dịch hiện có.`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}`, 'error');
       return NextResponse.json({ success: false, message: 'Transaction not found in database' });
     }
 
@@ -96,7 +88,6 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 4. KÍCH HOẠT MIKROTIK
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
@@ -126,44 +117,36 @@ export async function POST(req: NextRequest) {
       username: routerConfig.username, password: routerConfig.password
     };
 
-    let mtResult;
-    if (txData.isRenewal) {
-      // Tìm ID người dùng trên MikroTik trước khi cập nhật
-      const usersRes = await getMikroTikUsers(mtAuth);
-      const mtUser = usersRes.success && Array.isArray(usersRes.data) 
-        ? usersRes.data.find((u: any) => u.name === txData.username)
-        : null;
+    const usersRes = await getMikroTikUsers(mtAuth);
+    const existingMtUser = usersRes.success && Array.isArray(usersRes.data) 
+      ? usersRes.data.find((u: any) => u.name === txData.username)
+      : null;
 
-      if (mtUser) {
-        mtResult = await upsertMikroTikUser(mtAuth, {
-          '.id': mtUser['.id'],
-          name: txData.username, 
-          password: txData.password,
-          profile: planConfig.mikrotikProfile, 
-          comment: expiryStr, 
-          disabled: 'false'
-        }, true); 
-      } else {
-        mtResult = await createMikroTikUser({
-          ...mtAuth,
-          hotspotUser: txData.username, hotspotPass: txData.password,
-          profile: planConfig.mikrotikProfile, comment: expiryStr
-        });
-      }
+    let mtResult;
+    if (existingMtUser) {
+      mtResult = await upsertMikroTikUser(mtAuth, {
+        '.id': existingMtUser['.id'],
+        name: txData.username, 
+        password: txData.password,
+        profile: planConfig.mikrotikProfile, 
+        comment: expiryStr, 
+        disabled: 'false'
+      }, true); 
     } else {
       mtResult = await createMikroTikUser({
         ...mtAuth,
-        hotspotUser: txData.username, hotspotPass: txData.password,
-        profile: planConfig.mikrotikProfile, comment: expiryStr
+        hotspotUser: txData.username, 
+        hotspotPass: txData.password,
+        profile: planConfig.mikrotikProfile, 
+        comment: expiryStr
       });
     }
 
     if (!mtResult.success) {
-      await logEvent(`Lỗi kết nối Router: ${mtResult.message}`, 'error');
+      await logEvent(`Lỗi MikroTik: ${mtResult.message}`, 'error');
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
-    // 5. CẬP NHẬT
     await updateDoc(targetTxRef, { 
       status: 'success', 
       webhookLog: `Kích hoạt thành công: Hạn dùng ${expiryStr}`,
