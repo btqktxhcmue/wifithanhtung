@@ -12,6 +12,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFirestore } from '@/firebase';
 import { doc, getDoc, setDoc, serverTimestamp, collection, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
+import { vi } from 'date-fns/locale';
 
 export default function PaymentPage() {
   const router = useRouter();
@@ -37,6 +39,7 @@ export default function PaymentPage() {
   const [routerConfig, setRouterConfig] = useState<any>(null);
   const [planConfig, setPlanConfig] = useState<any>(null);
   const [systemConfig, setSystemConfig] = useState<any>(null);
+  const [userData, setUserData] = useState<any>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [txId, setTxId] = useState<string | null>(null);
   
@@ -74,15 +77,25 @@ export default function PaymentPage() {
     createTransaction();
   }, [db, adminId, planId, planName, routerId, amount, username, months, password, fullName, isRenewal, userId]);
 
+  // Theo dõi trạng thái giao dịch và lấy thông tin người dùng sau khi thành công
   useEffect(() => {
     if (!db || !adminId || !txId) return;
 
     const txRef = doc(db, 'admins', adminId, 'transactions', txId);
-    const unsubscribe = onSnapshot(txRef, (docSnap) => {
+    const unsubscribe = onSnapshot(txRef, async (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
         if (data.status === 'success') {
           setStatus('success');
+          
+          // Lấy thông tin ngày hết hạn từ hotspot_users sau khi webhook/admin đã kích hoạt
+          const userFsId = username.replace(/[^a-zA-Z0-9]/g, '_');
+          const userRef = doc(db, 'admins', adminId, 'hotspot_users', userFsId);
+          const userSnap = await getDoc(userRef);
+          if (userSnap.exists()) {
+            setUserData(userSnap.data());
+          }
+
           toast({
             title: "Thanh toán thành công!",
             description: "Hệ thống đã xác nhận và kích hoạt tài khoản của bạn.",
@@ -92,7 +105,7 @@ export default function PaymentPage() {
     });
 
     return () => unsubscribe();
-  }, [db, adminId, txId, toast]);
+  }, [db, adminId, txId, toast, username]);
 
   useEffect(() => {
     async function fetchConfigs() {
@@ -160,18 +173,22 @@ export default function PaymentPage() {
 
     const brand = (systemConfig?.siteName || 'HOTSPOT').toUpperCase();
 
+    // Background
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    // Border
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
 
+    // Header
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
     ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
 
+    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -179,27 +196,33 @@ export default function PaymentPage() {
     ctx.lineTo(500, 110);
     ctx.stroke();
 
+    // Data labels
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '24px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText('Tên tài khoản:', 100, 170);
-    ctx.fillText('Mật khẩu:', 100, 220);
-    ctx.fillText('Gói cước:', 100, 270);
-    ctx.fillText('Thời hạn:', 100, 320);
+    ctx.fillText('Họ và tên:', 100, 160);
+    ctx.fillText('Tên tài khoản:', 100, 210);
+    ctx.fillText('Mật khẩu:', 100, 260);
+    ctx.fillText('Gói cước:', 100, 310);
+    ctx.fillText('Hết hạn:', 100, 360);
 
+    // Data values
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px Arial';
-    ctx.fillText(username || 'N/A', 300, 170);
-    ctx.fillText(password || '---', 300, 220);
-    ctx.fillText(planName, 300, 270);
+    ctx.fillText(userData?.fullName || fullName || 'Khách hàng', 300, 160);
+    ctx.fillText(username || 'N/A', 300, 210);
+    ctx.fillText(password || '---', 300, 260);
+    ctx.fillText(planName, 300, 310);
+    
+    // Hiển thị ngày hết hạn thay vì thời hạn gói
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(planConfig?.duration || 'Theo gói cước', 300, 320);
+    let expiryStr = 'Theo gói cước';
+    if (userData?.expiredAt?.toDate) {
+      expiryStr = format(userData.expiredAt.toDate(), 'yyyy-MM-dd');
+    }
+    ctx.fillText(expiryStr, 300, 360);
 
-    ctx.fillStyle = '#ffffff44';
-    ctx.font = '14px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 370);
-
+    // Download
     const link = document.createElement('a');
     link.download = `${brand}_Account_${username}.png`;
     link.href = canvas.toDataURL('image/png');
@@ -233,7 +256,7 @@ export default function PaymentPage() {
             </div>
             <div className="space-y-2">
               <h2 className="text-3xl font-bold font-headline text-slate-900">Thành Công!</h2>
-              <p className="text-muted-foreground">Hệ thống đã nhận được thanh toán và kích hoạt tài khoản của bạn.</p>
+              <p className="text-muted-foreground">Hệ thống đã xác nhận và kích hoạt tài khoản cho <b>{userData?.fullName || fullName}</b>.</p>
             </div>
             
             <div className="grid grid-cols-1 gap-3 px-4">
