@@ -9,14 +9,6 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  experimental: {
-    // Cho phép các origin từ Firebase Studio để tránh lỗi CORS trong môi trường phát triển
-    allowedDevOrigins: [
-      '*.cloudworkstations.dev',
-      '*.firebase-studio.dev',
-      'localhost:9002'
-    ]
-  },
   images: {
     remotePatterns: [
       {
