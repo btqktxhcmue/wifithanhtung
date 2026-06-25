@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -26,6 +25,7 @@ export default function LandingPage() {
   const [isLoadingRecent, setIsLoadingRecent] = useState(true);
   const [siteName, setSiteName] = useState('Hotspot Manager');
   const [systemConfig, setSystemConfig] = useState<any>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
   // Login for Renewal state
   const [loginUsername, setLoginUsername] = useState('');
@@ -33,6 +33,7 @@ export default function LandingPage() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
     async function fetchData() {
       if (!db) return;
       try {
@@ -263,7 +264,9 @@ export default function LandingPage() {
                       </CardHeader>
                       <CardContent className="flex-grow space-y-3 sm:space-y-4 px-4 sm:px-6 text-center pt-3 sm:pt-4">
                         <div className="flex items-baseline justify-center gap-1">
-                          <span className={cn("text-2xl sm:text-5xl font-black", styles.text)}>{plan.price}</span>
+                          <span className={cn("text-2xl sm:text-5xl font-black", styles.text)}>
+                            {isMounted ? plan.price : "..."}
+                          </span>
                           <span className="text-slate-400 font-bold text-[8px] sm:text-sm uppercase">VNĐ</span>
                         </div>
                         <div className="grid grid-cols-1 gap-1.5 sm:gap-2 pt-3 sm:pt-4 border-t border-slate-50">
@@ -358,7 +361,7 @@ export default function LandingPage() {
                       <p className="text-[7px] sm:text-[10px] text-primary font-bold uppercase mt-0.5 sm:mt-1">{u.planName}</p>
                       <div className="mt-1.5 sm:mt-3 flex items-center gap-1 text-muted-foreground text-[7px] sm:text-[10px] font-medium">
                         <Clock className="w-2 h-2 sm:w-3 sm:h-3" />
-                        {u.createdAt?.toDate ? formatDistanceToNow(u.createdAt.toDate(), { addSuffix: true, locale: vi }) : 'vừa xong'}
+                        {isMounted && u.createdAt?.toDate ? formatDistanceToNow(u.createdAt.toDate(), { addSuffix: true, locale: vi }) : 'vừa xong'}
                       </div>
                     </CardContent>
                   </Card>
@@ -370,7 +373,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="bg-slate-900 text-white py-8 sm:py-12 text-center px-4">
-        <p className="text-[10px] sm:text-sm">© {new Date().getFullYear()} {siteName}</p>
+        <p className="text-[10px] sm:text-sm">© {isMounted ? new Date().getFullYear() : "..."} {siteName}</p>
       </footer>
     </div>
   );

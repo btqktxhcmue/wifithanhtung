@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -80,6 +79,7 @@ export default function AdminDashboard() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [siteName, setSiteName] = useState('Hotspot Admin');
   const [isUpdatingScript, setIsUpdatingScript] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   
   const [stats, setStats] = useState({
     totalUsers: 0, activeUsers: 0, totalRevenue: 0, monthlyRevenue: 0, yearlyRevenue: 0, pendingTx: 0
@@ -90,6 +90,7 @@ export default function AdminDashboard() {
   const prevTrafficMapRef = useRef<Record<string, { rx: number; tx: number; time: number }>>({});
 
   useEffect(() => {
+    setIsMounted(true);
     if (!loading && !user) router.push('/admin/login');
   }, [user, loading, router]);
 
@@ -228,7 +229,7 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[ {l: 'Tháng này', v: stats.monthlyRevenue, i: CalendarDays, c: 'text-emerald-500'}, {l: 'Tổng thu', v: stats.totalRevenue, i: CreditCard, c: 'text-indigo-500'}, {l: 'User Web', v: stats.totalUsers, i: Globe, c: 'text-blue-500'}, {l: 'User Online', v: stats.activeUsers, i: Users, c: 'text-orange-500'} ].map((s, idx) => (
-                  <Card key={idx}><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground">{s.l}</p><h3 className="text-lg font-black">{s.v.toLocaleString()}</h3></CardContent></Card>
+                  <Card key={idx}><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground">{s.l}</p><h3 className="text-lg font-black">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
                 ))}
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
