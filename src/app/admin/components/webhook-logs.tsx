@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare } from 'lucide-react';
+import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -25,16 +25,19 @@ export default function WebhookLogs() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Mẫu tin nhắn mặc định
-  const defaultSample = `BIDV xin thông báo tới Quý khách
+  const bankSamples = {
+    bidv: `BIDV xin thông báo tới Quý khách
 Thời gian giao dịch: 22:19 29/01/2026
 Tài khoản thanh toán: 5111013476
 Số tiên GD: +30,000 VND
 Số dư cuối: 225,185,848 VND
-Nội dung giao dịch: LONG NHI WIFI_vvvv 
-Mă giao dịch: 0393BzIW-86WYjwgQF`;
+Nội dung giao dịch: WIFI_vvvv 
+Ma giao dich: 0393BzIW-86WYjwgQF`,
+    vcb: `VCB: +30,000VND vao TK 0011000123456; Luc 29-01-2026 22:19. SD: 100,225,185VND. ND: WIFI_vvvv Ma GD: 123456789`,
+    tcb: `TCB: TK 1902... thanh toan +30,000VND; luc 29/01/2026 22:19. ND: WIFI_vvvv`
+  };
 
-  const [testMessage, setTestMessage] = useState(defaultSample);
+  const [testMessage, setTestMessage] = useState(bankSamples.bidv);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -46,7 +49,7 @@ Mă giao dịch: 0393BzIW-86WYjwgQF`;
     if (!db || !user) return;
 
     const logsRef = collection(db, 'webhook_logs');
-    const q = query(logsRef, orderBy('createdAt', 'desc'), limit(100));
+    const q = query(logsRef, orderBy('createdAt', 'desc'), limit(50));
 
     const unsubscribe = onSnapshot(
       q,
@@ -91,21 +94,21 @@ Mă giao dịch: 0393BzIW-86WYjwgQF`;
       
       if (result.success) {
         toast({
-          title: "Giả lập thành công",
-          description: "Hệ thống đã nhận diện được tin nhắn và đang kích hoạt Router.",
+          title: "Thành công!",
+          description: "Hệ thống đã nhận diện được tin nhắn và kích hoạt thành công.",
         });
         setIsDialogOpen(false);
       } else {
         toast({
           variant: "destructive",
-          title: "Kết quả giả lập",
-          description: result.message || "Không tìm thấy giao dịch phù hợp trong DB.",
+          title: "Không kích hoạt được",
+          description: result.message || "Kiểm tra lại tên người dùng và số tiền trong DB.",
         });
       }
     } catch (e: any) {
       toast({
         variant: "destructive",
-        title: "Lỗi giả lập",
+        title: "Lỗi kết nối",
         description: e.message || "Không thể gọi tới Webhook.",
       });
     } finally {
@@ -117,158 +120,136 @@ Mă giao dịch: 0393BzIW-86WYjwgQF`;
 
   const filteredLogs = logs.filter(l => 
     l.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.rawBody?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.adminId?.toLowerCase().includes(searchTerm.toLowerCase())
+    l.rawBody?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div>
-          <h2 className="text-3xl font-bold font-headline text-slate-800">Kho Nhật Ký Chung</h2>
-          <p className="text-muted-foreground text-sm">Xem và kiểm tra dữ liệu Webhook từ tất cả các trạm phát</p>
+          <h2 className="text-3xl font-bold font-headline text-slate-800">Cấu hình & Nhật ký</h2>
+          <p className="text-muted-foreground text-sm">Quản lý kết nối Webhook và kiểm tra luồng dữ liệu</p>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button 
               variant="outline" 
-              className="bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 gap-2 shadow-sm"
+              className="bg-primary/5 text-primary border-primary/20 hover:bg-primary/10 gap-2 shadow-sm"
             >
               <PlayCircle className="w-4 h-4" />
-              Giả lập Webhook (Tùy chỉnh)
+              Chạy Thử Webhook (Test)
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-amber-500" />
-                Nội dung tin nhắn giả lập
+                <MessageSquare className="w-5 h-5 text-primary" />
+                Nội dung tin nhắn ngân hàng
               </DialogTitle>
               <DialogDescription>
-                Dán nội dung tin nhắn ngân hàng vào đây. Hãy đảm bảo phần <b>Nội dung giao dịch</b> khớp với Username và số tiền trong DB.
+                Dán tin nhắn ngân hàng vào đây để kiểm tra logic kích hoạt tự động.
               </DialogDescription>
             </DialogHeader>
-            <div className="py-4">
+            <div className="py-4 space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" className="text-[10px] h-7" onClick={() => setTestMessage(bankSamples.bidv)}>Mẫu BIDV</Button>
+                <Button variant="outline" size="sm" className="text-[10px] h-7" onClick={() => setTestMessage(bankSamples.vcb)}>Mẫu VCB</Button>
+                <Button variant="outline" size="sm" className="text-[10px] h-7" onClick={() => setTestMessage(bankSamples.tcb)}>Mẫu TCB</Button>
+              </div>
               <Textarea 
                 value={testMessage}
                 onChange={(e) => setTestMessage(e.target.value)}
-                placeholder="Nhập tin nhắn ngân hàng..."
-                className="min-h-[200px] font-mono text-xs leading-relaxed"
+                placeholder="Nhập nội dung tin nhắn mẫu..."
+                className="min-h-[180px] font-mono text-xs leading-relaxed"
               />
+              <p className="text-[10px] text-muted-foreground italic bg-slate-50 p-2 rounded border">
+                Lưu ý: "WIFI_xxxx" trong tin nhắn phải khớp với Username trong danh sách giao dịch Đang chờ.
+              </p>
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button variant="ghost" onClick={() => setTestMessage(defaultSample)} className="text-xs">Đặt lại mẫu BIDV</Button>
-              <Button onClick={simulateWebhook} disabled={isSimulating} className="bg-amber-600 hover:bg-amber-700">
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setIsDialogOpen(false)}>Đóng</Button>
+              <Button onClick={simulateWebhook} disabled={isSimulating} className="bg-primary hover:bg-primary/90">
                 {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <PlayCircle className="w-4 h-4 mr-2" />}
-                Gửi Webhook Test
+                Gửi Test Webhook
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
-      <Card className="bg-slate-900 text-white border-none shadow-xl">
-        <CardHeader className="border-b border-white/10 bg-white/5">
+      <Card className="bg-slate-900 text-white border-none shadow-xl overflow-hidden">
+        <div className="p-1 bg-gradient-to-r from-primary via-indigo-500 to-primary" />
+        <CardHeader className="bg-white/5">
           <div className="flex items-center gap-2">
             <Settings2 className="w-5 h-5 text-primary" />
-            <CardTitle className="text-lg">Cấu hình MacroDroid</CardTitle>
+            <CardTitle className="text-lg">Địa chỉ Webhook (MacroDroid)</CardTitle>
           </div>
-          <CardDescription className="text-slate-400 text-xs">Mọi dữ liệu gửi về link này đều sẽ được hiển thị công khai cho tất cả Admin bên dưới</CardDescription>
+          <CardDescription className="text-slate-400">Copy link này và dán vào phần "HTTP Request" của MacroDroid trên điện thoại.</CardDescription>
         </CardHeader>
-        <CardContent className="p-6 space-y-6">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
-              <AlertCircle className="w-4 h-4" /> LINK WEBHOOK CỦA BẠN:
-            </div>
-            <div className="flex items-center gap-2 bg-black/40 p-3 rounded-xl border border-white/10 overflow-hidden">
-              <code className="text-[11px] text-primary truncate flex-1">{webhookUrl}</code>
-              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
-                <Copy className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white/5 rounded-2xl p-4 border border-white/5">
-              <h4 className="text-xs font-bold mb-3 flex items-center gap-2 uppercase tracking-widest text-primary">
-                <ExternalLink className="w-3.5 h-3.5" /> Mẫu JSON POST:
-              </h4>
-              <div className="bg-black/60 rounded-lg p-4 font-code text-[11px] text-slate-300 leading-relaxed border border-white/5">
-                {"{"}<br />
-                &nbsp;&nbsp;"webhookKey": "16021986",<br />
-                &nbsp;&nbsp;"text": "[[sms_message]]"<br />
-                {"}"}
-              </div>
-            </div>
-            <div className="bg-white/5 rounded-2xl p-4 border border-white/5 flex flex-col justify-center">
-              <h4 className="text-xs font-bold mb-2 uppercase tracking-widest text-emerald-400">Trạng thái kho lưu trữ</h4>
-              <p className="text-[10px] text-slate-400 leading-relaxed">
-                Hệ thống đang hoạt động ở chế độ <b>Kho Chung</b>. Bất kỳ Admin nào cũng có thể nhìn thấy dữ liệu thô để cùng hỗ trợ khách hàng nhanh nhất.
-              </p>
-            </div>
+        <CardContent className="p-6">
+          <div className="flex items-center gap-2 bg-black/40 p-4 rounded-xl border border-white/10 shadow-inner group">
+            <code className="text-[11px] text-primary truncate flex-1 font-mono">{webhookUrl}</code>
+            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-9 w-9 text-slate-400 hover:text-white shrink-0 hover:bg-white/10 transition-colors">
+              <Copy className="w-4 h-4" />
+            </Button>
           </div>
         </CardContent>
       </Card>
 
       <div className="relative w-full">
-        <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
         <Input 
-          placeholder="Tìm trong nội dung nhật ký, mã admin, bản tin thô..." 
-          className="pl-10 bg-white border-slate-200 h-11 shadow-sm" 
+          placeholder="Tìm trong lịch sử bản tin..." 
+          className="pl-10 bg-white border-slate-200 h-12 shadow-sm rounded-xl" 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
 
-      <div className="grid gap-4">
+      <div className="space-y-4">
         {loading ? (
           <div className="flex flex-col items-center justify-center p-20 gap-3">
             <Loader2 className="animate-spin text-primary w-8 h-8" />
-            <p className="text-xs text-muted-foreground">Đang truy vấn kho dữ liệu chung...</p>
+            <p className="text-xs text-muted-foreground">Đang tải nhật ký...</p>
           </div>
         ) : filteredLogs.length === 0 ? (
-          <Card className="p-20 text-center text-muted-foreground border-dashed bg-white rounded-3xl">
-            <p className="font-bold">Kho nhật ký đang trống</p>
-            <p className="text-xs mt-2">Đảm bảo MacroDroid đang gửi yêu cầu HTTP POST đến địa chỉ Webhook phía trên.</p>
-          </Card>
+          <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-slate-100">
+            <Info className="w-12 h-12 text-slate-200 mx-auto mb-4" />
+            <p className="font-bold text-slate-400">Chưa có dữ liệu nào được gửi đến</p>
+          </div>
         ) : (
           filteredLogs.map((log) => (
-            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/30 transition-all shadow-sm group">
+            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/20 transition-all shadow-sm">
               <div className="flex flex-col md:flex-row">
-                <div className={`md:w-1 w-full h-1 md:h-auto ${
+                <div className={`md:w-1.5 w-full h-1.5 md:h-auto ${
                   log.status === 'success' ? 'bg-emerald-500' : 
-                  log.status === 'error' ? 'bg-red-500' : 
-                  log.status === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
+                  log.status === 'error' ? 'bg-red-500' : 'bg-blue-500'
                 }`} />
                 <div className="flex-1 p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-xl ${
-                        log.status === 'success' ? 'bg-emerald-50' : 
-                        log.status === 'error' ? 'bg-red-50' : 
-                        log.status === 'warning' ? 'bg-amber-50' : 'bg-blue-50'
+                      <div className={`p-2 rounded-lg ${
+                        log.status === 'success' ? 'bg-emerald-50 text-emerald-500' : 
+                        log.status === 'error' ? 'bg-red-50 text-red-500' : 'bg-blue-50 text-blue-500'
                       }`}>
-                        {log.status === 'success' ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : 
-                         log.status === 'error' ? <AlertTriangle className="w-5 h-5 text-red-500" /> : 
-                         <Info className="w-5 h-5 text-blue-500" />}
+                        {log.status === 'success' ? <CheckCircle2 className="w-5 h-5" /> : 
+                         log.status === 'error' ? <AlertTriangle className="w-5 h-5" /> : 
+                         <Info className="w-5 h-5" />}
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-slate-800">{log.message}</p>
-                          <Badge variant="outline" className="text-[9px] font-mono h-4 bg-slate-50 text-slate-500 border-slate-200">ID: {log.adminId}</Badge>
-                        </div>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'dd/MM/yyyy HH:mm:ss', { locale: vi }) : 'Vừa xong'}
+                        <p className="text-sm font-bold text-slate-800">{log.message}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {log.createdAt?.toDate ? format(log.createdAt.toDate(), 'HH:mm:ss - dd/MM/yyyy', { locale: vi }) : 'Vừa xong'}
                         </p>
                       </div>
                     </div>
+                    <Badge variant="outline" className="text-[9px] font-mono h-5 bg-slate-50">Admin: {log.adminId}</Badge>
                   </div>
                   
-                  <div className="bg-[#0b0e14] rounded-2xl p-4 font-code text-[11px] text-emerald-400 overflow-x-auto border border-slate-800 shadow-inner group-hover:border-primary/20 transition-all">
-                    <span className="text-slate-500 block mb-2 font-sans text-[10px] uppercase tracking-widest font-bold">Incoming Raw Request Body:</span>
+                  <div className="bg-slate-950 rounded-xl p-4 font-mono text-[11px] text-emerald-400 border border-slate-800 shadow-inner">
                     <pre className="leading-relaxed whitespace-pre-wrap">
-                      {log.rawBody || 'Bản tin trống.'}
+                      {log.rawBody || 'Nội dung trống.'}
                     </pre>
                   </div>
                 </div>
