@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, ChevronRight, Users, ShieldCheck } from 'lucide-react';
+import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, ChevronRight, Users, ShieldCheck, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -286,19 +285,23 @@ export default function LandingPage() {
                         <CardTitle className="text-2xl font-black text-slate-800">{plan.name}</CardTitle>
                         <CardDescription className="line-clamp-2 px-4 mt-2 font-medium">{plan.description || "Internet ổn định."}</CardDescription>
                       </CardHeader>
-                      <CardContent className="flex-grow space-y-8 px-10 text-center pt-8">
+                      <CardContent className="flex-grow space-y-6 px-10 text-center pt-8">
                         <div className="flex items-baseline justify-center gap-1.5">
                           <span className={cn("text-5xl font-black", styles.text)}>{plan.price}</span>
                           <span className="text-slate-400 font-bold text-sm uppercase">VNĐ</span>
                         </div>
-                        <div className="space-y-4 pt-4 border-t border-slate-50">
-                          <div className="flex items-center gap-4 bg-slate-50/50 p-3 rounded-2xl">
-                             <div className={cn("p-2 rounded-xl bg-white shadow-sm", styles.icon)}><Zap className="w-5 h-5 fill-current" /></div>
-                             <div className="text-left"><p className="text-[10px] uppercase font-bold text-slate-400">Tốc độ</p><p className="font-bold text-slate-700">{plan.speed}</p></div>
+                        <div className="grid grid-cols-1 gap-3 pt-4 border-t border-slate-50">
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-2.5 rounded-2xl">
+                             <div className={cn("p-1.5 rounded-xl bg-white shadow-sm", styles.icon)}><Zap className="w-4 h-4 fill-current" /></div>
+                             <div className="text-left"><p className="text-[9px] uppercase font-bold text-slate-400">Tốc độ</p><p className="font-bold text-sm text-slate-700">{plan.speed}</p></div>
                           </div>
-                          <div className="flex items-center gap-4 bg-slate-50/50 p-3 rounded-2xl">
-                             <div className={cn("p-2 rounded-xl bg-white shadow-sm", styles.icon)}><Clock className="w-5 h-5" /></div>
-                             <div className="text-left"><p className="text-[10px] uppercase font-bold text-slate-400">Thời hạn</p><p className="font-bold text-slate-700">{plan.duration}</p></div>
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-2.5 rounded-2xl">
+                             <div className={cn("p-1.5 rounded-xl bg-white shadow-sm", styles.icon)}><Clock className="w-4 h-4" /></div>
+                             <div className="text-left"><p className="text-[9px] uppercase font-bold text-slate-400">Thời hạn</p><p className="font-bold text-sm text-slate-700">{plan.duration}</p></div>
+                          </div>
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-2.5 rounded-2xl">
+                             <div className={cn("p-1.5 rounded-xl bg-white shadow-sm", styles.icon)}><Smartphone className="w-4 h-4" /></div>
+                             <div className="text-left"><p className="text-[9px] uppercase font-bold text-slate-400">Thiết bị</p><p className="font-bold text-sm text-slate-700">{plan.devices || '1 TB'}</p></div>
                           </div>
                         </div>
                       </CardContent>

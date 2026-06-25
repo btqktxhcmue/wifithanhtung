@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Package, Plus, Save, Trash2, Edit3, Zap, Clock, DollarSign, Tag, Loader2, X, Palette, Check } from 'lucide-react';
+import { Package, Plus, Save, Trash2, Edit3, Zap, Clock, DollarSign, Tag, Loader2, X, Palette, Check, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -216,19 +215,26 @@ export default function PlanManagement() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="duration" className="text-xs font-bold uppercase text-slate-500">Thời hạn hiển thị</Label>
+                  <Label htmlFor="duration" className="text-xs font-bold uppercase text-slate-500">Thời hạn</Label>
                   <div className="relative">
                     <Clock className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
                     <Input id="duration" value={form.duration} onChange={handleInputChange} className="pl-10 h-11 rounded-xl" placeholder="24 Giờ" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="speed" className="text-xs font-bold uppercase text-slate-500">Tốc độ hiển thị</Label>
+                  <Label htmlFor="speed" className="text-xs font-bold uppercase text-slate-500">Tốc độ</Label>
                   <div className="relative">
                     <Zap className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
                     <Input id="speed" value={form.speed} onChange={handleInputChange} className="pl-10 h-11 rounded-xl" placeholder="20 Mbps" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="devices" className="text-xs font-bold uppercase text-slate-500">Thiết bị</Label>
+                  <div className="relative">
+                    <Smartphone className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
+                    <Input id="devices" value={form.devices} onChange={handleInputChange} className="pl-10 h-11 rounded-xl" placeholder="1 Thiết bị" />
                   </div>
                 </div>
               </div>
@@ -309,9 +315,7 @@ export default function PlanManagement() {
                         <div className="flex flex-wrap gap-2 mt-4">
                           <Badge variant="outline" className={cn("text-[10px] font-bold border-emerald-100 bg-emerald-50 text-emerald-600")}>{p.price} VNĐ</Badge>
                           <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-200 bg-white">{p.duration}</Badge>
-                          <Badge className={cn("text-[9px] shadow-none uppercase font-bold", `bg-${p.color || 'blue'}-500/10 ${getTextColor(p.color || 'blue')} border-none`)}>
-                            Màu: {COLORS.find(c => c.value === (p.color || 'blue'))?.name}
-                          </Badge>
+                          <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-200 bg-white">{p.devices || '1 TB'}</Badge>
                         </div>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
