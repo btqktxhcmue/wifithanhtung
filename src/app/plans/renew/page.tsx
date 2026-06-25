@@ -159,7 +159,7 @@ export default function RenewDashboard() {
                 </div>
               </div>
               <CardHeader className="pt-16 pb-6 text-center lg:text-left">
-                <CardTitle className="text-2xl font-black text-slate-900">
+                <CardTitle className="text-2xl font-black text-slate-800">
                   {user.fullName || user.username}
                 </CardTitle>
                 <CardDescription className="font-medium text-slate-500">Tài khoản: {user.username}</CardDescription>
@@ -235,7 +235,7 @@ export default function RenewDashboard() {
                       <SelectContent className="rounded-2xl">
                         <SelectItem value="1" className="rounded-xl">1 Tháng</SelectItem>
                         <SelectItem value="3" className="rounded-xl">3 Tháng (Tiết kiệm)</SelectItem>
-                        <SelectItem value="6" className="rounded-xl">6 Tháng (Ưu đãi)</SelectItem>
+                        <SelectItem value="6" className="rounded-xl">6 Tháng (Ưu đãi lớn)</SelectItem>
                         <SelectItem value="12" className="rounded-xl">12 Tháng (Vua Hotspot)</SelectItem>
                       </SelectContent>
                     </Select>
