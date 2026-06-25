@@ -50,7 +50,7 @@ export default function RenewDashboard() {
         if (userSnap.exists()) {
           const userData = userSnap.data();
           setUser(userData);
-          setSelectedPlanId(userData.planName || '');
+          // Tìm ID của gói hiện tại dựa trên tên
         }
 
         const plansRef = collectionGroup(db, 'plans');
@@ -59,7 +59,14 @@ export default function RenewDashboard() {
           .filter(d => d.ref.path.includes(`admins/${adminId}`))
           .map(doc => ({ id: doc.id, ...doc.data() }));
         setPlans(planList);
-        if (planList.length > 0 && !selectedPlanId) setSelectedPlanId(planList[0].id);
+        
+        if (user) {
+          const matchedPlan = planList.find(p => p.name === user.planName);
+          if (matchedPlan) setSelectedPlanId(matchedPlan.id);
+          else if (planList.length > 0) setSelectedPlanId(planList[0].id);
+        } else if (planList.length > 0) {
+          setSelectedPlanId(planList[0].id);
+        }
 
         const routerSnapshot = await getDocs(collectionGroup(db, 'routers'));
         const routerList = routerSnapshot.docs
@@ -75,10 +82,10 @@ export default function RenewDashboard() {
       }
     }
     fetchData();
-  }, [db, adminId, userId]);
+  }, [db, adminId, userId, user?.planName]);
 
   const handleRenew = () => {
-    const plan = plans.find(p => p.id === selectedPlanId || p.name === selectedPlanId);
+    const plan = plans.find(p => p.id === selectedPlanId);
     const router_obj = routers.find(r => r.id === selectedRouterId);
     
     if (!plan || !router_obj) return;
@@ -89,7 +96,7 @@ export default function RenewDashboard() {
 
     const queryParams = new URLSearchParams({
       planId: plan.id,
-      planName: plan.name, // Thêm tên hiển thị của gói cước
+      planName: plan.name || 'Gói cước',
       amount: totalPrice.toString(),
       months: selectedMonths,
       username: user.username,
@@ -254,7 +261,7 @@ export default function RenewDashboard() {
                   <div className="text-center md:text-left">
                     <p className="text-sm text-muted-foreground">Tổng cộng cần thanh toán:</p>
                     <p className="text-3xl font-bold text-red-600">
-                      {(parseInt(plans.find(p => p.id === selectedPlanId || p.name === selectedPlanId)?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()} VNĐ
+                      {(parseInt(plans.find(p => p.id === selectedPlanId)?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()} VNĐ
                     </p>
                   </div>
                   <Button 

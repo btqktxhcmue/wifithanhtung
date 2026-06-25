@@ -125,7 +125,7 @@ export default function SignupPage() {
 
       const queryParams = new URLSearchParams({
         planId: selectedPlanId,
-        planName: selectedPlan.name, // Thêm tên hiển thị của gói cước
+        planName: selectedPlan.name || 'Gói cước',
         amount: totalPrice.toString(),
         months: selectedMonths,
         username: username.trim(),

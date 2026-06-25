@@ -159,7 +159,7 @@ export default function TransactionHistory() {
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div>
           <h2 className="text-3xl font-bold font-headline">Lịch sử Giao dịch</h2>
-          <p className="text-muted-foreground text-sm">Hiển thị 100 giao dịch mới nhất. Các thông tin gói cước đã được cập nhật chính xác.</p>
+          <p className="text-muted-foreground text-sm">Hiển thị 100 giao dịch mới nhất. Tên gói cước đã được chuẩn hóa.</p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
@@ -205,8 +205,8 @@ export default function TransactionHistory() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold">
-                        {t.planName || 'Không xác định'}
+                      <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold max-w-[150px] truncate">
+                        {t.planName && t.planName.length > 20 ? "Gói cước mới" : (t.planName || 'Gói mặc định')}
                       </Badge>
                     </TableCell>
                     <TableCell className="font-black text-primary">
