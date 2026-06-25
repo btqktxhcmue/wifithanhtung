@@ -156,9 +156,14 @@ export async function POST(req: NextRequest) {
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
     const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     await setDoc(userRef, {
-      username: txData.username, password: txData.password,
-      status: 'active', planName: planConfig.name, routerName: routerConfig.name,
-      expiredAt: Timestamp.fromDate(expiryDate), updatedAt: serverTimestamp()
+      username: txData.username, 
+      password: txData.password,
+      fullName: txData.fullName || '',
+      status: 'active', 
+      planName: planConfig.name, 
+      routerName: routerConfig.name,
+      expiredAt: Timestamp.fromDate(expiryDate), 
+      updatedAt: serverTimestamp()
     }, { merge: true });
 
     await logEvent(`[XÁC NHẬN] Kích hoạt thành công: ${txData.username}. Hết hạn: ${expiryStr}`, 'success');

@@ -4,14 +4,14 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, Wifi, Calendar, User, Zap, ShieldCheck, Loader2, ArrowRight, Clock, MapPin, Home } from 'lucide-react';
+import { ChevronLeft, Wifi, Calendar, User, Zap, ShieldCheck, Loader2, ArrowRight, Clock, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirestore } from '@/firebase';
-import { doc, getDoc, collectionGroup, getDocs, query, limit } from 'firebase/firestore';
+import { doc, getDoc, collectionGroup, getDocs } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
@@ -280,9 +280,8 @@ export default function RenewDashboard() {
           </div>
         </div>
 
-        {/* Bottom Navigation & Title */}
         <div className="mt-20 flex flex-col items-center gap-6 border-t border-slate-200 pt-12">
-          <h2 className="text-2xl font-black text-slate-300 uppercase tracking-[0.2em]">Trang Cá Nhân Của Tôi</h2>
+          <h2 className="text-2xl font-bold text-slate-400 tracking-tight">Trang cá nhân của tôi</h2>
           <Button variant="outline" asChild className="gap-2 h-12 px-8 rounded-2xl border-slate-200 hover:bg-slate-100 transition-colors font-bold text-slate-600">
             <Link href="/">
               <ChevronLeft className="w-5 h-5" /> Quay lại trang chủ
@@ -294,4 +293,3 @@ export default function RenewDashboard() {
     </div>
   );
 }
-

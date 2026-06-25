@@ -155,9 +155,14 @@ export default function TransactionHistory() {
       const userFsId = tx.username.replace(/[^a-zA-Z0-9]/g, '_');
       const userRef = doc(db, 'admins', user.uid, 'hotspot_users', userFsId);
       await setDoc(userRef, {
-        username: tx.username, password: tx.password,
-        status: 'active', planName: planConfig.name, routerName: routerConfig.name,
-        expiredAt: Timestamp.fromDate(expiryDate), updatedAt: serverTimestamp()
+        username: tx.username, 
+        password: tx.password,
+        fullName: tx.fullName || '',
+        status: 'active', 
+        planName: planConfig.name, 
+        routerName: routerConfig.name,
+        expiredAt: Timestamp.fromDate(expiryDate), 
+        updatedAt: serverTimestamp()
       }, { merge: true });
 
       toast({ title: "Thành công", description: `Đã kích hoạt tài khoản ${tx.username} thủ công.` });
