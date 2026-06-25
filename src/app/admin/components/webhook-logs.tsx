@@ -31,7 +31,6 @@ export default function WebhookLogs() {
   useEffect(() => {
     if (!db || !user) return;
 
-    // Truy vấn kho nhật ký chung (Global Logs)
     const logsRef = collection(db, 'webhook_logs');
     const q = query(logsRef, orderBy('createdAt', 'desc'), limit(100));
 
@@ -60,7 +59,7 @@ export default function WebhookLogs() {
     });
   };
 
-  const webhookUrl = user ? `${baseUrl}/api/webhook/payment?adminId=${user.uid}` : 'Đang tải...';
+  const webhookUrl = user ? `${baseUrl}/api/webhook/macro_payment?adminId=${user.uid}` : 'Đang tải...';
 
   const filteredLogs = logs.filter(l => 
     l.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
