@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -218,8 +219,22 @@ export default function AdminDashboard() {
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild><Button variant="ghost" size="icon" className="lg:hidden"><Menu /></Button></SheetTrigger>
             <SheetContent side="left" className="p-0 w-64">
-               <div className="p-6 font-bold border-b">{siteName}</div>
-               <nav className="p-3 space-y-1">{navItems.map(item => <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg ${activeTab === item.id ? 'bg-primary text-white' : ''}`}><item.icon className="w-4 h-4" /> {item.label}</button>)}</nav>
+               <SheetHeader className="p-6 border-b text-left space-y-0">
+                 <SheetTitle className="font-bold text-lg flex items-center gap-2 text-primary">
+                   <Activity className="w-5 h-5" /> {siteName}
+                 </SheetTitle>
+               </SheetHeader>
+               <nav className="p-3 space-y-1">
+                 {navItems.map(item => (
+                   <button 
+                     key={item.id} 
+                     onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} 
+                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${activeTab === item.id ? 'bg-primary text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}
+                   >
+                     <item.icon className="w-4 h-4" /> {item.label}
+                   </button>
+                 ))}
+               </nav>
             </SheetContent>
           </Sheet>
           <div className="flex items-center gap-4"><div className="text-right hidden sm:block"><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[10px] text-muted-foreground">{user?.email}</p></div><Link href="/" className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all"><Home className="w-4 h-4" /></Link></div>
