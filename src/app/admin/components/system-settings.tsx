@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { User, Settings, Globe, Megaphone, Save, Loader2, Key, Image as ImageIcon, Upload, X } from 'lucide-react';
+import { User, Settings, Globe, Megaphone, Save, Loader2, Image as ImageIcon, Link as LinkIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
-import Image from 'next/image';
 
 export default function SystemSettings() {
   const { toast } = useToast();
@@ -99,21 +98,6 @@ export default function SystemSettings() {
       .finally(() => setIsSavingSystem(false));
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) { // 2MB limit
-        toast({ variant: "destructive", title: "Ảnh quá lớn", description: "Vui lòng chọn ảnh dưới 2MB." });
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSystemForm(prev => ({ ...prev, heroImageUrl: reader.result as string }));
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
       <div className="text-center sm:text-left">
@@ -168,35 +152,44 @@ export default function SystemSettings() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Ảnh nền chính (Hero Image)</Label>
-              <div className="flex flex-col items-center gap-4 p-4 border-2 border-dashed rounded-2xl bg-slate-50/50 hover:bg-slate-50 transition-colors">
-                {systemForm.heroImageUrl ? (
-                  <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-md">
-                    <Image src={systemForm.heroImageUrl} alt="Hero Preview" fill className="object-cover" />
-                    <Button 
-                      variant="destructive" 
-                      size="icon" 
-                      className="absolute top-2 right-2 h-8 w-8 rounded-full"
-                      onClick={() => setSystemForm({...systemForm, heroImageUrl: ''})}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-6 text-muted-foreground">
-                    <ImageIcon className="w-12 h-12 mb-2 opacity-20" />
-                    <p className="text-xs text-center">Tải ảnh đại diện cho phần giới thiệu tại trang chủ</p>
-                  </div>
-                )}
-                <div className="w-full">
-                  <Label htmlFor="hero-upload" className="cursor-pointer">
-                    <div className="flex items-center justify-center gap-2 w-full py-2 bg-white border rounded-lg text-sm font-medium hover:bg-slate-50">
-                      <Upload className="w-4 h-4" /> Chọn ảnh từ máy tính
-                    </div>
-                  </Label>
-                  <input id="hero-upload" type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-                </div>
+              <Label htmlFor="heroImageUrl">Link ảnh nền chính (Hero Image URL)</Label>
+              <div className="relative">
+                <LinkIcon className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  id="heroImageUrl" 
+                  value={systemForm.heroImageUrl} 
+                  onChange={(e) => setSystemForm({...systemForm, heroImageUrl: e.target.value})}
+                  className="pl-10 bg-white border-slate-200" 
+                  placeholder="Ví dụ: https://images.unsplash.com/photo-..."
+                />
               </div>
+              
+              {systemForm.heroImageUrl ? (
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-md border border-slate-100 mt-4 group">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img 
+                    src={systemForm.heroImageUrl} 
+                    alt="Hero Preview" 
+                    className="w-full h-full object-cover" 
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = 'https://placehold.co/600x400?text=Lỗi+đường+dẫn+ảnh';
+                    }}
+                  />
+                  <Button 
+                    variant="destructive" 
+                    size="icon" 
+                    className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => setSystemForm({...systemForm, heroImageUrl: ''})}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-10 border-2 border-dashed rounded-2xl bg-slate-50/50 mt-2">
+                  <ImageIcon className="w-12 h-12 mb-2 text-slate-200" />
+                  <p className="text-xs text-muted-foreground text-center px-4">Dán link ảnh từ Internet để xem trước tại đây</p>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">

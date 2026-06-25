@@ -1,14 +1,14 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, ChevronRight, Users, ShieldCheck, Smartphone } from 'lucide-react';
+import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, Users, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { PlaceHolderImages } from '@/app/lib/placeholder-images';
 import { useFirestore } from '@/firebase';
 import { collectionGroup, getDocs, query, limit, where, orderBy, onSnapshot } from 'firebase/firestore';
@@ -247,7 +247,7 @@ export default function LandingPage() {
               </div>
 
               <div className="hidden lg:block relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-full min-h-[450px]">
-                <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" />
+                <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" unoptimized />
               </div>
             </div>
           </div>
@@ -263,7 +263,7 @@ export default function LandingPage() {
             {isLoadingPlans ? (
               <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-4">
                 {plans.map((plan) => {
                   const styles = getPlanStyles(plan.color || 'blue');
                   return (
@@ -275,35 +275,35 @@ export default function LandingPage() {
                         plan.popular ? `ring-1 sm:ring-2 ${styles.ring} ring-offset-2 sm:ring-offset-4` : 'shadow-sm'
                       )}
                     >
-                      <CardHeader className={cn("pt-4 sm:pt-8 pb-2 sm:pb-3 text-center", styles.bg)}>
+                      <CardHeader className={cn("pt-4 sm:pt-6 pb-2 sm:pb-3 text-center", styles.bg)}>
                         <div className="flex justify-center mb-1 sm:mb-2">
                           {plan.popular && <Badge className={cn("font-black px-3 py-0.5 text-[9px] sm:text-xs", styles.badge)}>BÁN CHẠY</Badge>}
                         </div>
                         <CardTitle className="text-lg sm:text-2xl font-black text-slate-800">{plan.name}</CardTitle>
                         <CardDescription className="line-clamp-1 px-4 mt-0.5 sm:mt-1 font-medium text-[10px] sm:text-sm">{plan.description || "Internet ổn định."}</CardDescription>
                       </CardHeader>
-                      <CardContent className="flex-grow space-y-3 sm:space-y-6 px-4 sm:px-10 text-center pt-3 sm:pt-6">
+                      <CardContent className="flex-grow space-y-3 sm:space-y-4 px-4 sm:px-6 text-center pt-3 sm:pt-4">
                         <div className="flex items-baseline justify-center gap-1">
                           <span className={cn("text-2xl sm:text-5xl font-black", styles.text)}>{plan.price}</span>
                           <span className="text-slate-400 font-bold text-[8px] sm:text-sm uppercase">VNĐ</span>
                         </div>
-                        <div className="grid grid-cols-1 gap-1.5 sm:gap-3 pt-3 sm:pt-4 border-t border-slate-50">
-                          <div className="flex items-center gap-3 bg-slate-50/50 p-1.5 sm:p-2.5 rounded-xl sm:rounded-2xl">
+                        <div className="grid grid-cols-1 gap-1.5 sm:gap-2 pt-3 sm:pt-4 border-t border-slate-50">
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl">
                              <div className={cn("p-1 sm:p-1.5 rounded-lg sm:rounded-xl bg-white shadow-sm", styles.icon)}><Zap className="w-3 h-3 sm:w-4 sm:h-4 fill-current" /></div>
                              <div className="text-left"><p className="text-[7px] sm:text-[9px] uppercase font-bold text-slate-400">Tốc độ</p><p className="font-bold text-[10px] sm:text-sm text-slate-700">{plan.speed}</p></div>
                           </div>
-                          <div className="flex items-center gap-3 bg-slate-50/50 p-1.5 sm:p-2.5 rounded-xl sm:rounded-2xl">
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl">
                              <div className={cn("p-1 sm:p-1.5 rounded-lg sm:rounded-xl bg-white shadow-sm", styles.icon)}><Clock className="w-3 h-3 sm:w-4 sm:h-4" /></div>
                              <div className="text-left"><p className="text-[7px] sm:text-[9px] uppercase font-bold text-slate-400">Thời hạn</p><p className="font-bold text-[10px] sm:text-sm text-slate-700">{plan.duration}</p></div>
                           </div>
-                          <div className="flex items-center gap-3 bg-slate-50/50 p-1.5 sm:p-2.5 rounded-xl sm:rounded-2xl">
+                          <div className="flex items-center gap-3 bg-slate-50/50 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl">
                              <div className={cn("p-1 sm:p-1.5 rounded-lg sm:rounded-xl bg-white shadow-sm", styles.icon)}><Smartphone className="w-3 h-3 sm:w-4 sm:h-4" /></div>
                              <div className="text-left"><p className="text-[7px] sm:text-[9px] uppercase font-bold text-slate-400">Thiết bị</p><p className="font-bold text-[10px] sm:text-sm text-slate-700">{plan.devices || '1 Thiết bị'}</p></div>
                           </div>
                         </div>
                       </CardContent>
-                      <CardFooter className="p-4 sm:p-10 pt-1 sm:pt-4">
-                        <Button className={cn("w-full h-10 sm:h-14 rounded-xl sm:rounded-2xl font-black text-sm sm:text-lg shadow-xl transition-transform hover:scale-[1.02] active:scale-95", styles.button)} asChild>
+                      <CardFooter className="p-4 sm:p-6 pt-1 sm:pt-2">
+                        <Button className={cn("w-full h-10 sm:h-12 rounded-xl sm:rounded-2xl font-black text-sm sm:text-lg shadow-xl transition-transform hover:scale-[1.02] active:scale-95", styles.button)} asChild>
                           <Link href={`/plans/signup?planId=${plan.id}`}>Mua Ngay</Link>
                         </Button>
                       </CardFooter>
