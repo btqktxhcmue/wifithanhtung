@@ -24,7 +24,6 @@ export type AppAssistantOutput = z.infer<typeof AppAssistantOutputSchema>;
 export async function generateRouterOSCommands(
   input: { description: string }
 ): Promise<{ commands: string }> {
-  // Giữ lại hàm cũ để không làm gãy các import hiện tại, nhưng chuyển hướng logic sang chatbot
   const result = await appAssistantFlow({ message: input.description });
   return { commands: result.text };
 }
@@ -37,7 +36,14 @@ const prompt = ai.definePrompt({
   name: 'appAssistantPrompt',
   input: {schema: AppAssistantInputSchema},
   output: {schema: AppAssistantOutputSchema},
-  prompt: `Bạn là "Trợ lý WiFiLink" - một chuyên gia hỗ trợ kỹ thuật cho hệ thống quản lý MikroTik Hotspot này.
+  prompt: `{{#if history}}
+Lịch sử trò chuyện:
+{{#each history}}
+- {{role}}: {{text}}
+{{/each}}
+{{/if}}
+
+Bạn là "Trợ lý WiFiLink" - một chuyên gia hỗ trợ kỹ thuật cho hệ thống quản lý MikroTik Hotspot này.
 
 Nhiệm vụ của bạn:
 1. Hướng dẫn người dùng sử dụng các chức năng của ứng dụng WiFiLink:
@@ -56,7 +62,7 @@ Nhiệm vụ của bạn:
 
 Phong cách trả lời: Thân thiện, chuyên nghiệp, ngắn gọn. Ưu tiên trình bày bằng danh sách gạch đầu dòng nếu hướng dẫn nhiều bước.
 
-Câu hỏi của người dùng: {{{message}}}`,
+Câu hỏi hiện tại của người dùng: {{{message}}}`,
 });
 
 const appAssistantFlow = ai.defineFlow(
