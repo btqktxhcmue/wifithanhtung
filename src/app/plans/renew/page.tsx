@@ -178,7 +178,7 @@ export default function RenewDashboard() {
                     <Calendar className="w-4 h-4" /> Ngày hết hạn
                   </div>
                   <div className="text-sm font-bold text-slate-900 text-right">
-                    {user.expiredAt?.toDate ? format(user.expiredAt.toDate(), 'dd/MM/yyyy HH:mm', { locale: vi }) : 'Chưa xác định'}
+                    {user.expiredAt?.toDate ? format(user.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : 'Chưa xác định'}
                   </div>
                 </div>
                 <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50/50 border border-slate-100">
