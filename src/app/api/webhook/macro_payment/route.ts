@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
     };
 
     const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1");
-    const expiryStr = format(expiryDate, 'yyyy-MM-dd HH:mm:ss');
+    const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
     const mtAuth = {
       host: routerConfig.host, port: routerConfig.port,

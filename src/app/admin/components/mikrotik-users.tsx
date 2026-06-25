@@ -203,8 +203,8 @@ export default function MikroTikUsers() {
     
     let expiredAt = null;
     try {
-      if (userData.comment && userData.comment.includes('-')) {
-        expiredAt = Timestamp.fromDate(new Date(userData.comment));
+      if (userData.comment && userData.comment.length >= 10) {
+        expiredAt = Timestamp.fromDate(new Date(userData.comment.substring(0, 10)));
       }
     } catch (e) {}
 
@@ -450,7 +450,7 @@ export default function MikroTikUsers() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="u-comment">Ghi chú (Ngày hết hạn)</Label>
-              <Input id="u-comment" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD HH:mm:ss" />
+              <Input id="u-comment" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD" />
             </div>
             <div className="flex items-center gap-2 pt-2">
               <input 
