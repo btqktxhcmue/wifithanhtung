@@ -44,38 +44,42 @@ export async function POST(req: NextRequest) {
     const smsContent = body.text || body.message || rawContent || "";
     
     // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH (BIDV)
-    const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|GD|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
+    // Regex cho số tiền - loại bỏ "GD" đơn lẻ để tránh nhầm với nội dung
+    const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
+    // Regex cho nội dung - Ưu tiên các từ khóa "Nội dung" rõ ràng
+    const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
     
     let usernamePart = "";
     if (fullContent.includes('_')) {
+      // Ví dụ: LONG NHI WIFI_vvvv -> lấy vvvv
       usernamePart = fullContent.split('_').pop()?.trim().split(' ')[0] || "";
     } else {
+      // Dự phòng: lấy từ cuối cùng nếu không có dấu gạch dưới
       usernamePart = fullContent.split(' ').pop()?.trim() || "";
     }
 
-    if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart}) từ nội dung: "${smsContent}"`, 'error');
+    // Kiểm tra và loại bỏ các ký tự rác nếu trích xuất nhầm currency
+    if (usernamePart.toUpperCase() === 'VND' || usernamePart.toUpperCase() === 'VND') {
+       // Nếu nhầm, cố gắng tìm lại ở phần khác của tin nhắn
+       const retryMatch = smsContent.match(/WIFI_([a-zA-Z0-9]+)/i);
+       if (retryMatch) usernamePart = retryMatch[1];
+    }
+
+    if (amountNum <= 0 || !usernamePart || usernamePart.toUpperCase() === 'VND') {
+      await logEvent(`Lỗi dữ liệu: Không trích xuất được số tiền (${amountNum}) hoặc username hợp lệ (${usernamePart}) từ nội dung: "${smsContent}"`, 'error');
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
-    // 3. TÌM GIAO DỊCH PENDING
-    // Tối ưu: Chỉ query status 'pending' để tránh lỗi Index phức tạp, lọc amount/user bằng code
-    let snapshot;
-    if (adminId && adminId !== 'unknown') {
-      const txRef = collection(db, 'admins', adminId, 'transactions');
-      snapshot = await getDocs(query(txRef, where('status', '==', 'pending')));
-    } else {
-      snapshot = await getDocs(query(collectionGroup(db, 'transactions'), where('status', '==', 'pending')));
-    }
+    // 3. TÌM GIAO DỊCH PENDING (Sử dụng lọc trong bộ nhớ để không cần Index)
+    const txGroupQuery = query(collectionGroup(db, 'transactions'), where('status', '==', 'pending'));
+    const snapshot = await getDocs(txGroupQuery);
     
-    // So khớp trong bộ nhớ để đảm bảo độ chính xác cao nhất
     const targetTxDoc = snapshot.docs.find(d => {
       const data = d.data();
       const dbAmount = (data.amount || "0").toString().replace(/[,.]/g, '');
