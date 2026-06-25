@@ -249,7 +249,7 @@ export default function LandingPage() {
                 </Card>
               </div>
 
-              <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-full min-h-[450px]">
+              <div className="hidden lg:block relative rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white h-full min-h-[450px]">
                 <Image src={heroImage.imageUrl} alt={heroImage.description} fill className="object-cover" />
               </div>
             </div>
