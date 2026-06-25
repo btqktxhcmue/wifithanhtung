@@ -40,6 +40,7 @@ export default function TransactionHistory() {
         setLoading(false);
       },
       (error) => {
+        setLoading(false);
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: txRef.path,
           operation: 'list',
@@ -100,6 +101,7 @@ export default function TransactionHistory() {
       const userRef = doc(db, 'admins', user.uid, 'hotspot_users', userFsId);
       const existingUserSnap = await getDoc(userRef);
       let currentExpiry: Date | undefined = undefined;
+      let isNewUser = !existingUserSnap.exists();
 
       if (existingUserSnap.exists()) {
         const userData = existingUserSnap.data();
@@ -158,8 +160,8 @@ export default function TransactionHistory() {
         return;
       }
 
-      const txRef = doc(db, 'admins', user.uid, 'transactions', tx.id);
-      await updateDoc(txRef, { 
+      const txDocRef = doc(db, 'admins', user.uid, 'transactions', tx.id);
+      await updateDoc(txDocRef, { 
         status: 'success', 
         webhookLog: `Xác nhận thủ công bởi Admin. Hạn mới: ${expiryStr}`,
         activatedAt: serverTimestamp()
@@ -173,7 +175,8 @@ export default function TransactionHistory() {
         planName: planConfig.name, 
         routerName: routerConfig.name,
         expiredAt: Timestamp.fromDate(expiryDate), 
-        updatedAt: serverTimestamp()
+        updatedAt: serverTimestamp(),
+        createdAt: isNewUser ? serverTimestamp() : existingUserSnap.data()?.createdAt || serverTimestamp()
       }, { merge: true });
 
       toast({ title: "Thành công", description: `Đã kích hoạt và cộng dồn cho ${tx.username}.` });

@@ -103,6 +103,7 @@ export async function POST(req: NextRequest) {
     const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     const existingUserSnap = await getDoc(userRef);
     let currentExpiry: Date | undefined = undefined;
+    let isNewUser = !existingUserSnap.exists();
     
     if (existingUserSnap.exists()) {
       const userData = existingUserSnap.data();
@@ -113,6 +114,7 @@ export async function POST(req: NextRequest) {
 
     const calculateExpiry = (duration: string, monthsStr: string, baseDate?: Date) => {
       const now = new Date();
+      // Logic cộng dồn: Nếu còn hạn thì cộng từ ngày hết hạn, nếu hết hạn thì cộng từ bây giờ
       const base = (baseDate && isAfter(baseDate, now)) ? baseDate : now;
       const val = parseInt(duration) || 30;
       const m = parseInt(monthsStr) || 1;
@@ -174,7 +176,8 @@ export async function POST(req: NextRequest) {
       planName: planConfig.name, 
       routerName: routerConfig.name,
       expiredAt: Timestamp.fromDate(expiryDate), 
-      updatedAt: serverTimestamp()
+      updatedAt: serverTimestamp(),
+      createdAt: isNewUser ? serverTimestamp() : existingUserSnap.data()?.createdAt || serverTimestamp()
     }, { merge: true });
 
     await logEvent(`[XÁC NHẬN] Cộng dồn thành công: ${txData.username}. Hết hạn mới: ${expiryStr}`, 'success');

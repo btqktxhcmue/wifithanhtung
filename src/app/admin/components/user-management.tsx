@@ -40,21 +40,32 @@ export default function UserManagement() {
   useEffect(() => {
     if (!db || !user) return;
 
-    // Load Users
+    // Load Users - Sử dụng updatedAt vì nó ổn định hơn trong các bản ghi cũ
     const usersRef = collection(db, 'admins', user.uid, 'hotspot_users');
-    const qUsers = query(usersRef, orderBy('createdAt', 'desc'));
+    const qUsers = query(usersRef, orderBy('updatedAt', 'desc'));
+    
     const unsubUsers = onSnapshot(qUsers, (snapshot) => {
-      setHotspotUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setHotspotUsers(docs);
       setLoading(false);
+    }, (error) => {
+      console.error("Lỗi tải người dùng:", error);
+      setLoading(false);
+      // Nếu lỗi do thiếu Index (orderBy), thử tải không sắp xếp
+      if (error.message.includes('index')) {
+        onSnapshot(usersRef, (snap) => {
+          setHotspotUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        });
+      }
     });
 
-    // Load Plans for dropdown
+    // Load Plans
     const plansRef = collection(db, 'admins', user.uid, 'plans');
     const unsubPlans = onSnapshot(plansRef, (snapshot) => {
       setPlans(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
 
-    // Load Routers for dropdown
+    // Load Routers
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const unsubRouters = onSnapshot(routersRef, (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -101,6 +112,7 @@ export default function UserManagement() {
 
       const now = new Date();
       let currentExpiry = selectedUser.expiredAt?.toDate ? selectedUser.expiredAt.toDate() : null;
+      // Logic cộng dồn: Nếu còn hạn thì cộng từ ngày hết hạn, nếu hết hạn thì cộng từ bây giờ
       const baseDate = (currentExpiry && isAfter(currentExpiry, now)) ? currentExpiry : now;
 
       const calculateExpiry = (duration: string, monthsStr: string, start: Date) => {
@@ -181,8 +193,8 @@ export default function UserManagement() {
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
         <div>
-          <h2 className="text-3xl font-bold font-headline">Tài khoản trên Web</h2>
-          <p className="text-muted-foreground">Danh sách khách hàng đã đăng ký qua trang chủ</p>
+          <h2 className="text-3xl font-bold font-headline text-slate-800">Tài khoản trên Web</h2>
+          <p className="text-muted-foreground">Danh sách khách hàng đã đăng ký và kích hoạt qua trang chủ</p>
         </div>
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
