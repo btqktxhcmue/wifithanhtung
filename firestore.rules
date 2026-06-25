@@ -14,7 +14,7 @@ service cloud.firestore {
     }
 
     // NHẬT KÝ WEBHOOK CHUNG (GLOBAL LOGS)
-    // Cho phép bất kỳ ai cũng có thể tạo và đọc log (để hỗ trợ và Webhook hoạt động)
+    // Cho phép bất kỳ ai cũng có thể tạo (MacroDroid) và đọc (Admin)
     match /webhook_logs/{id} {
       allow create, read: if true;
       allow update, delete: if isAdmin();
@@ -40,21 +40,25 @@ service cloud.firestore {
       }
 
       match /hotspot_users/{id} {
-        allow read: if true; 
-        allow write: if isOwner(userId);
+        // Cho phép Webhook kích hoạt tài khoản (write) công khai
+        allow read, write: if true; 
       }
       
       match /transactions/{id} {
-        // Cho phép tạo, đọc và CẬP NHẬT giao dịch (Quan trọng: Webhook cần cập nhật status)
+        // Cho phép tạo, đọc và CẬP NHẬT giao dịch (Webhook cần cập nhật status)
         allow create, read, update: if true;
         allow delete: if isOwner(userId);
       }
     }
 
     // QUY TẮC CHO COLLECTION GROUP (Hỗ trợ truy vấn xuyên suốt các admin)
-    // Rất quan trọng để Webhook tìm và cập nhật giao dịch đang chờ (Pending)
+    // Rất quan trọng để Webhook tìm và cập nhật giao dịch đang chờ
     match /{path=**}/transactions/{id} {
       allow read, create, update: if true;
+    }
+
+    match /{path=**}/hotspot_users/{id} {
+      allow read, write: if true;
     }
 
     match /{path=**}/routers/{routerId} {
@@ -64,9 +68,6 @@ service cloud.firestore {
       allow read: if true;
     }
     match /{path=**}/settings/{settingId} {
-      allow read: if true;
-    }
-    match /{path=**}/hotspot_users/{id} {
       allow read: if true;
     }
   }
