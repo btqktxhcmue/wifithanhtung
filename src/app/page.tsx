@@ -217,7 +217,7 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-16 sm:pt-24">
-        {/* HERO SECTION */}
+        {/* HERO SECTION - Thiết kế ngang tập trung ở giữa trên desktop */}
         <section className="relative py-12 lg:py-32 overflow-hidden bg-white border-b border-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-6 sm:mb-10 animate-in fade-in slide-in-from-bottom-2 duration-700">

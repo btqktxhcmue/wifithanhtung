@@ -86,7 +86,7 @@ export default function TransactionHistory() {
 
     try {
       const routerSnap = await getDoc(doc(db, 'admins', user.uid, 'routers', tx.routerId));
-      const planSnap = await getDoc(db, 'admins', user.uid, 'plans', tx.planId));
+      const planSnap = await getDoc(doc(db, 'admins', user.uid, 'plans', tx.planId));
 
       if (!routerSnap.exists() || !planSnap.exists()) {
         toast({ variant: "destructive", title: "Lỗi cấu hình", description: "Không tìm thấy Router hoặc Gói cước." });
