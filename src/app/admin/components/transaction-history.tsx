@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, onSnapshot, query, orderBy, limit, doc, deleteDoc, updateDoc, getDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
-import { format, addHours, addDays, addMonths } from 'date-fns';
+import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { getMikroTikUsers, upsertMikroTikUser, createMikroTikUser } from '@/actions/mikrotik';
@@ -63,7 +63,7 @@ export default function TransactionHistory() {
 
   const handleDeleteAll = async () => {
     if (!db || !user || transactions.length === 0) return;
-    if (!confirm('CẢNH BÁO NGUY HIỂM: Bạn có chắc chắn muốn xóa TOÀN BỘ 100 giao dịch mới nhất? Hành động này không thể hoàn tác.')) return;
+    if (!confirm('CẢNH BÁO: Bạn có muốn xóa TOÀN BỘ 100 giao dịch mới nhất?')) return;
 
     setIsDeletingAll(true);
     try {
@@ -88,7 +88,7 @@ export default function TransactionHistory() {
       const planSnap = await getDoc(doc(db, 'admins', user.uid, 'plans', tx.planId));
 
       if (!routerSnap.exists() || !planSnap.exists()) {
-        toast({ variant: "destructive", title: "Lỗi cấu hình", description: "Không tìm thấy Router hoặc Gói cước liên quan." });
+        toast({ variant: "destructive", title: "Lỗi cấu hình", description: "Không tìm thấy Router hoặc Gói cước." });
         setProcessingId(null);
         return;
       }
@@ -96,8 +96,21 @@ export default function TransactionHistory() {
       const routerConfig = routerSnap.data();
       const planConfig = planSnap.data();
 
-      const calculateExpiry = (duration: string, monthsStr: string) => {
-        const base = new Date();
+      // Kiểm tra người dùng hiện tại để CỘNG DỒN THỜI GIAN
+      const userFsId = tx.username.replace(/[^a-zA-Z0-9]/g, '_');
+      const userRef = doc(db, 'admins', user.uid, 'hotspot_users', userFsId);
+      const existingUserSnap = await getDoc(userRef);
+      let currentExpiry: Date | undefined = undefined;
+
+      if (existingUserSnap.exists()) {
+        const userData = existingUserSnap.data();
+        if (userData.expiredAt) {
+          currentExpiry = userData.expiredAt.toDate();
+        }
+      }
+
+      const calculateExpiry = (duration: string, monthsStr: string, baseDate?: Date) => {
+        const base = (baseDate && isAfter(baseDate, new Date())) ? baseDate : new Date();
         const val = parseInt(duration) || 30;
         const m = parseInt(monthsStr) || 1;
         const d = duration.toLowerCase();
@@ -106,7 +119,7 @@ export default function TransactionHistory() {
         return addMonths(base, m);
       };
 
-      const expiryDate = calculateExpiry(planConfig.duration, tx.months || "1");
+      const expiryDate = calculateExpiry(planConfig.duration, tx.months || "1", currentExpiry);
       const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
       const mtAuth = {
@@ -148,16 +161,14 @@ export default function TransactionHistory() {
       const txRef = doc(db, 'admins', user.uid, 'transactions', tx.id);
       await updateDoc(txRef, { 
         status: 'success', 
-        webhookLog: `Xác nhận thủ công bởi Admin vào ${format(new Date(), 'HH:mm dd/MM')}`,
+        webhookLog: `Xác nhận thủ công bởi Admin. Hạn mới: ${expiryStr}`,
         activatedAt: serverTimestamp()
       });
       
-      const userFsId = tx.username.replace(/[^a-zA-Z0-9]/g, '_');
-      const userRef = doc(db, 'admins', user.uid, 'hotspot_users', userFsId);
       await setDoc(userRef, {
         username: tx.username, 
         password: tx.password,
-        fullName: tx.fullName || '',
+        fullName: tx.fullName || '', // Đảm bảo lưu Họ và tên
         status: 'active', 
         planName: planConfig.name, 
         routerName: routerConfig.name,
@@ -165,7 +176,7 @@ export default function TransactionHistory() {
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      toast({ title: "Thành công", description: `Đã kích hoạt tài khoản ${tx.username} thủ công.` });
+      toast({ title: "Thành công", description: `Đã kích hoạt và cộng dồn cho ${tx.username}.` });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Lỗi", description: e.message });
     } finally {
@@ -179,7 +190,7 @@ export default function TransactionHistory() {
   );
 
   const getFriendlyPlanName = (name: string) => {
-    if (!name) return 'Gói mặc định';
+    if (!name) return 'Gói cước';
     const isFirestoreId = /^[a-zA-Z0-9]{20}$/.test(name);
     if (isFirestoreId) return 'Gói cước';
     return name;
@@ -275,7 +286,7 @@ export default function TransactionHistory() {
                             </div>
                           </TooltipTrigger>
                           <TooltipContent className="max-w-xs">
-                            <p>{t.webhookLog || 'Hệ thống chưa nhận được dữ liệu cho giao dịch này.'}</p>
+                            <p>{t.webhookLog || 'Hệ thống chưa nhận được dữ liệu.'}</p>
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
@@ -292,7 +303,7 @@ export default function TransactionHistory() {
                             className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
                             onClick={() => handleManualActivate(t)}
                             disabled={processingId === t.id}
-                            title="Kích hoạt thủ công"
+                            title="Kích hoạt & Cộng dồn"
                           >
                             {processingId === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                           </Button>

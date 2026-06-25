@@ -99,7 +99,7 @@ export default function RenewDashboard() {
       amount: totalPrice.toString(),
       months: selectedMonths,
       username: user.username,
-      fullName: user.fullName || '',
+      fullName: user.fullName || '', // Đảm bảo truyền Họ và tên sang thanh toán
       password: user.password,
       adminId: adminId!,
       routerId: selectedRouterId,

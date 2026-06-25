@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { initializeFirebase } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, collection, query, getDocs, getDoc, updateDoc, Timestamp, collectionGroup } from 'firebase/firestore';
 import { createMikroTikUser, upsertMikroTikUser, getMikroTikUsers } from '@/actions/mikrotik';
-import { format, addHours, addDays, addMonths } from 'date-fns';
+import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 
 const WEBHOOK_KEY = "16021986";
 
@@ -99,8 +99,22 @@ export async function POST(req: NextRequest) {
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    const calculateExpiry = (duration: string, monthsStr: string) => {
-      const base = new Date();
+    // Lấy thông tin người dùng hiện tại để xử lý CỘNG DỒN THỜI GIAN
+    const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
+    const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
+    const existingUserSnap = await getDoc(userRef);
+    let currentExpiry: Date | undefined = undefined;
+    
+    if (existingUserSnap.exists()) {
+      const userData = existingUserSnap.data();
+      if (userData.expiredAt) {
+        currentExpiry = userData.expiredAt.toDate();
+      }
+    }
+
+    const calculateExpiry = (duration: string, monthsStr: string, baseDate?: Date) => {
+      // Nếu ngày hết hạn hiện tại là trong tương lai, cộng dồn từ ngày đó. Ngược lại tính từ bây giờ.
+      const base = (baseDate && isAfter(baseDate, new Date())) ? baseDate : new Date();
       const val = parseInt(duration) || 30;
       const m = parseInt(monthsStr) || 1;
       const d = duration.toLowerCase();
@@ -109,7 +123,7 @@ export async function POST(req: NextRequest) {
       return addMonths(base, m);
     };
 
-    const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1");
+    const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1", currentExpiry);
     const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
     const mtAuth = {
@@ -149,16 +163,14 @@ export async function POST(req: NextRequest) {
 
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Kích hoạt thành công: Hạn dùng ${expiryStr}`,
+      webhookLog: `Kích hoạt thành công: Hạn dùng mới ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
-    const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
-    const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     await setDoc(userRef, {
       username: txData.username, 
       password: txData.password,
-      fullName: txData.fullName || '',
+      fullName: txData.fullName || '', // Lưu Họ và tên
       status: 'active', 
       planName: planConfig.name, 
       routerName: routerConfig.name,
@@ -166,7 +178,7 @@ export async function POST(req: NextRequest) {
       updatedAt: serverTimestamp()
     }, { merge: true });
 
-    await logEvent(`[XÁC NHẬN] Kích hoạt thành công: ${txData.username}. Hết hạn: ${expiryStr}`, 'success');
+    await logEvent(`[XÁC NHẬN] Cộng dồn thành công: ${txData.username}. Hết hạn mới: ${expiryStr}`, 'success');
     return NextResponse.json({ success: true, message: `Activated ${txData.username}` });
 
   } catch (error: any) {
