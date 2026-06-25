@@ -43,17 +43,14 @@ export async function POST(req: NextRequest) {
 
     const smsContent = body.text || body.message || rawContent || "";
     
-    // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH (Tối ưu cho BIDV)
-    // Regex linh hoạt cho số tiền: hỗ trợ "Số tiền", "Số tiên" (lỗi gõ máy), "GD", v.v.
+    // 2. PHÂN TÍCH NỘI DUNG GIAO DỊCH (BIDV)
     const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|GD|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    // Trích xuất nội dung: Dừng lại ngay khi gặp chữ "Mã giao dịch" hoặc các biến thể
     const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:|GD):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = contentMatch ? contentMatch[1].trim() : "";
     
-    // Tách lấy Username sau dấu gạch dưới (Ví dụ: LONG NHI WIFI_vvvv -> lấy vvvv)
     let usernamePart = "";
     if (fullContent.includes('_')) {
       usernamePart = fullContent.split('_').pop()?.trim().split(' ')[0] || "";
@@ -69,23 +66,26 @@ export async function POST(req: NextRequest) {
     await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
 
     // 3. TÌM GIAO DỊCH PENDING
-    const txGroupQuery = query(
-      collectionGroup(db, 'transactions'), 
-      where('status', '==', 'pending'), 
-      where('amount', '==', amountNum.toString())
-    );
+    // Tối ưu: Chỉ query status 'pending' để tránh lỗi Index phức tạp, lọc amount/user bằng code
+    let snapshot;
+    if (adminId && adminId !== 'unknown') {
+      const txRef = collection(db, 'admins', adminId, 'transactions');
+      snapshot = await getDocs(query(txRef, where('status', '==', 'pending')));
+    } else {
+      snapshot = await getDocs(query(collectionGroup(db, 'transactions'), where('status', '==', 'pending')));
+    }
     
-    const snapshot = await getDocs(txGroupQuery);
-    
-    // So khớp chính xác Username (không phân biệt hoa thường)
+    // So khớp trong bộ nhớ để đảm bảo độ chính xác cao nhất
     const targetTxDoc = snapshot.docs.find(d => {
-      const dbUser = (d.data().username || "").toString().toLowerCase().trim();
-      const extractedUser = usernamePart.toLowerCase().trim();
-      return dbUser === extractedUser;
+      const data = d.data();
+      const dbAmount = (data.amount || "0").toString().replace(/[,.]/g, '');
+      const dbUser = (data.username || "").toString().toLowerCase().trim();
+      
+      return dbAmount === amountNum.toString() && dbUser === usernamePart.toLowerCase().trim();
     });
 
     if (!targetTxDoc) {
-      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}. Có ${snapshot.docs.length} GD đang chờ được kiểm tra.`, 'error');
       return NextResponse.json({ success: false, message: 'Transaction not found in database' });
     }
 
