@@ -223,98 +223,100 @@ export default function UserManagement() {
 
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-xl">
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                  <TableHead className="px-4 whitespace-nowrap">Khách hàng</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap">Tên tài khoản</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap hidden md:table-cell">Gói cước</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap">Ngày hết hạn</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap">Trạng thái</TableHead>
-                  <TableHead className="text-right px-4 whitespace-nowrap">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-48 text-center">
-                      <Loader2 className="animate-spin inline-block mr-2" /> 
-                      <span className="text-xs">Đang tải...</span>
-                    </TableCell>
+          <div className="overflow-x-auto custom-scrollbar">
+            <div className="min-w-[800px] md:min-w-full">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-slate-50/50 hover:bg-transparent">
+                    <TableHead className="px-4 whitespace-nowrap font-bold">Khách hàng</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold">Tên tài khoản</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold hidden md:table-cell">Gói cước</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold">Ngày hết hạn</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold">Trạng thái</TableHead>
+                    <TableHead className="text-right px-4 whitespace-nowrap font-bold">Thao tác</TableHead>
                   </TableRow>
-                ) : filteredUsers.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
-                      <span className="text-xs">
-                        {searchTerm || showExpiredOnly ? "Không tìm thấy kết quả." : "Chưa có tài khoản nào."}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredUsers.map((u) => {
-                    const isActuallyExpired = u.status === 'expired' || (u.expiredAt?.toDate && isAfter(new Date(), u.expiredAt.toDate()));
-                    return (
-                      <TableRow key={u.id} className="hover:bg-slate-50/50 transition-colors group">
-                        <TableCell className="px-4 py-3">
-                          <div className="flex flex-col min-w-[120px]">
-                            <span className="font-bold text-slate-900 text-sm truncate">{u.fullName || 'Chưa cập nhật'}</span>
-                            <span className="text-[10px] text-muted-foreground font-normal uppercase tracking-wider truncate">Router: {u.routerName || 'Mặc định'}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-4">
-                          <div className="flex items-center gap-2 text-xs text-slate-600">
-                            <User className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate max-w-[80px] sm:max-w-none">{u.username}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-4 hidden md:table-cell">
-                          <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px] whitespace-nowrap">
-                            {u.planName}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="px-4">
-                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground whitespace-nowrap">
-                            <Calendar className="w-3.5 h-3.5 shrink-0" />
-                            {u.expiredAt?.toDate ? format(u.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : '---'}
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-4">
-                          <Badge className={cn(
-                            "text-[10px] whitespace-nowrap px-2 py-0.5",
-                            !isActuallyExpired ? 'bg-emerald-50 text-emerald-600 border-emerald-100 shadow-none' : 'bg-red-50 text-red-600 border-red-100 shadow-none'
-                          )}>
-                            {!isActuallyExpired ? 'Hoạt động' : 'Hết hạn'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right px-4">
-                          <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-primary hover:bg-primary/5 shrink-0" 
-                              onClick={() => openRenewDialog(u)}
-                              title="Gia hạn thủ công"
-                            >
-                              <Zap className="w-4 h-4" />
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0" 
-                              onClick={() => handleDeleteUser(u.id)}
-                              title="Xóa tài khoản"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-48 text-center">
+                        <Loader2 className="animate-spin inline-block mr-2" /> 
+                        <span className="text-xs">Đang tải...</span>
+                      </TableCell>
+                    </TableRow>
+                  ) : filteredUsers.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
+                        <span className="text-xs">
+                          {searchTerm || showExpiredOnly ? "Không tìm thấy kết quả." : "Chưa có tài khoản nào."}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredUsers.map((u) => {
+                      const isActuallyExpired = u.status === 'expired' || (u.expiredAt?.toDate && isAfter(new Date(), u.expiredAt.toDate()));
+                      return (
+                        <TableRow key={u.id} className="hover:bg-slate-50/50 transition-colors group">
+                          <TableCell className="px-4 py-4">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-slate-900 text-sm whitespace-nowrap">{u.fullName || 'Chưa cập nhật'}</span>
+                              <span className="text-[10px] text-muted-foreground font-normal uppercase tracking-wider whitespace-nowrap">Router: {u.routerName || 'Mặc định'}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-4">
+                            <div className="flex items-center gap-2 text-xs text-slate-600 whitespace-nowrap">
+                              <User className="w-3.5 h-3.5 shrink-0" />
+                              <span>{u.username}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-4 hidden md:table-cell">
+                            <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px] whitespace-nowrap">
+                              {u.planName}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="px-4">
+                            <div className="flex items-center gap-2 text-[11px] text-muted-foreground whitespace-nowrap">
+                              <Calendar className="w-3.5 h-3.5 shrink-0" />
+                              {u.expiredAt?.toDate ? format(u.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : '---'}
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-4">
+                            <Badge className={cn(
+                              "text-[10px] whitespace-nowrap px-2 py-0.5 shadow-none font-bold",
+                              !isActuallyExpired ? 'bg-green-50 text-green-600 border-green-200' : 'bg-red-50 text-red-600 border-red-200'
+                            )}>
+                              {!isActuallyExpired ? 'Hoạt động' : 'Hết hạn'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right px-4">
+                            <div className="flex justify-end gap-1">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-primary hover:bg-primary/5 shrink-0" 
+                                onClick={() => openRenewDialog(u)}
+                                title="Gia hạn thủ công"
+                              >
+                                <Zap className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0" 
+                                onClick={() => handleDeleteUser(u.id)}
+                                title="Xóa tài khoản"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -330,7 +332,7 @@ export default function UserManagement() {
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="renew-router" className="text-xs font-bold">Chọn Router đồng bộ</Label>
+              <Label htmlFor="renew-router" className="text-xs font-bold uppercase text-slate-500">Chọn Router đồng bộ</Label>
               <Select value={renewRouterId} onValueChange={setRenewRouterId}>
                 <SelectTrigger id="renew-router" className="h-11 rounded-xl">
                   <SelectValue placeholder="Chọn Router" />
@@ -343,7 +345,7 @@ export default function UserManagement() {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="renew-plan" className="text-xs font-bold">Gói cước mới</Label>
+              <Label htmlFor="renew-plan" className="text-xs font-bold uppercase text-slate-500">Gói cước mới</Label>
               <Select value={renewPlanId} onValueChange={setRenewPlanId}>
                 <SelectTrigger id="renew-plan" className="h-11 rounded-xl">
                   <SelectValue placeholder="Chọn gói cước" />
@@ -356,7 +358,7 @@ export default function UserManagement() {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="renew-months" className="text-xs font-bold">Thời gian cộng thêm</Label>
+              <Label htmlFor="renew-months" className="text-xs font-bold uppercase text-slate-500">Thời gian cộng thêm</Label>
               <Select value={renewMonths} onValueChange={setRenewMonths}>
                 <SelectTrigger id="renew-months" className="h-11 rounded-xl">
                   <SelectValue placeholder="Chọn thời gian" />
@@ -371,8 +373,8 @@ export default function UserManagement() {
             </div>
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setIsRenewDialogOpen(false)} className="rounded-xl h-11">Hủy</Button>
-            <Button onClick={handleManualRenew} disabled={isRenewing} className="rounded-xl h-11">
+            <Button variant="outline" onClick={() => setIsRenewDialogOpen(false)} className="rounded-xl h-11 flex-1">Hủy</Button>
+            <Button onClick={handleManualRenew} disabled={isRenewing} className="rounded-xl h-11 flex-1 shadow-lg shadow-primary/20">
               {isRenewing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Kích hoạt & Gia hạn
             </Button>

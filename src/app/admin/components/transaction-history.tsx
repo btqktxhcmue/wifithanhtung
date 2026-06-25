@@ -231,102 +231,107 @@ export default function TransactionHistory() {
 
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden">
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                <TableHead className="font-bold"><div className="flex items-center gap-2"><User className="w-4 h-4" /> Người dùng</div></TableHead>
-                <TableHead className="font-bold"><div className="flex items-center gap-2"><Package className="w-4 h-4" /> Gói cước</div></TableHead>
-                <TableHead className="font-bold"><div className="flex items-center gap-2"><DollarSign className="w-4 h-4" /> Số tiền</div></TableHead>
-                <TableHead className="font-bold">Trạng thái</TableHead>
-                <TableHead className="font-bold">Nhật ký</TableHead>
-                <TableHead className="font-bold">Thời gian</TableHead>
-                <TableHead className="text-right font-bold">Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang tải...</TableCell>
-                </TableRow>
-              ) : filteredTransactions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-48 text-center text-muted-foreground">Chưa có giao dịch nào.</TableCell>
-                </TableRow>
-              ) : (
-                filteredTransactions.map((t) => (
-                  <TableRow key={t.id} className="hover:bg-slate-50/50 transition-colors group">
-                    <TableCell className="font-medium">
-                      <div className="flex flex-col">
-                        <span className="text-slate-900 font-bold">{t.username}</span>
-                        <span className="text-[10px] text-muted-foreground uppercase">{t.fullName || 'Khách vãng lai'}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold max-w-[150px] truncate">
-                        {getFriendlyPlanName(t.planName)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-black text-primary">
-                      {Number(t.amount).toLocaleString()}đ
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={
-                        t.status === 'success' ? 'bg-emerald-50 text-emerald-600 border-emerald-100 shadow-none' : 
-                        t.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100 shadow-none' : 
-                        'bg-red-50 text-red-600 border-red-100 shadow-none'
-                      }>
-                        {t.status === 'success' ? 'Thành công' : t.status === 'pending' ? 'Chờ thanh toán' : 'Thất bại'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex items-center gap-1 cursor-help max-w-[120px] truncate text-xs text-muted-foreground">
-                              {t.webhookLog ? (
-                                <><Info className="w-3.5 h-3.5 text-blue-400" /> {t.webhookLog}</>
-                              ) : 'Trống'}
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs">
-                            <p>{t.webhookLog || 'Hệ thống chưa nhận được dữ liệu.'}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {t.createdAt?.toDate ? format(t.createdAt.toDate(), 'HH:mm dd/MM/yy', { locale: vi }) : '---'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {t.status === 'pending' && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                            onClick={() => handleManualActivate(t)}
-                            disabled={processingId === t.id}
-                            title="Kích hoạt & Cộng dồn"
-                          >
-                            {processingId === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                          </Button>
-                        )}
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50"
-                          onClick={() => handleDelete(t.id)}
-                          title="Xóa giao dịch"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+          <div className="overflow-x-auto custom-scrollbar">
+            <div className="min-w-[900px] md:min-w-full">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-slate-50/50 hover:bg-transparent">
+                    <TableHead className="font-bold whitespace-nowrap"><div className="flex items-center gap-2"><User className="w-4 h-4" /> Người dùng</div></TableHead>
+                    <TableHead className="font-bold whitespace-nowrap"><div className="flex items-center gap-2"><Package className="w-4 h-4" /> Gói cước</div></TableHead>
+                    <TableHead className="font-bold whitespace-nowrap"><div className="flex items-center gap-2"><DollarSign className="w-4 h-4" /> Số tiền</div></TableHead>
+                    <TableHead className="font-bold whitespace-nowrap">Trạng thái</TableHead>
+                    <TableHead className="font-bold whitespace-nowrap">Nhật ký</TableHead>
+                    <TableHead className="font-bold whitespace-nowrap">Thời gian</TableHead>
+                    <TableHead className="text-right font-bold whitespace-nowrap">Thao tác</TableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="h-48 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Đang tải...</TableCell>
+                    </TableRow>
+                  ) : filteredTransactions.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="h-48 text-center text-muted-foreground">Chưa có giao dịch nào.</TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredTransactions.map((t) => (
+                      <TableRow key={t.id} className="hover:bg-slate-50/50 transition-colors group">
+                        <TableCell className="font-medium px-4">
+                          <div className="flex flex-col whitespace-nowrap">
+                            <span className="text-slate-900 font-bold">{t.username}</span>
+                            <span className="text-[10px] text-muted-foreground uppercase">{t.fullName || 'Khách vãng lai'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-4">
+                          <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold whitespace-nowrap">
+                            {getFriendlyPlanName(t.planName)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-black text-primary px-4 whitespace-nowrap">
+                          {Number(t.amount).toLocaleString()}đ
+                        </TableCell>
+                        <TableCell className="px-4">
+                          <Badge className={cn(
+                            "text-[10px] shadow-none font-bold whitespace-nowrap px-2 py-0.5",
+                            t.status === 'success' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
+                            t.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-100' : 
+                            'bg-red-50 text-red-600 border-red-100'
+                          )}>
+                            {t.status === 'success' ? 'Thành công' : t.status === 'pending' ? 'Chờ thanh toán' : 'Thất bại'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-4">
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="flex items-center gap-1 cursor-help max-w-[120px] truncate text-xs text-muted-foreground whitespace-nowrap">
+                                  {t.webhookLog ? (
+                                    <><Info className="w-3.5 h-3.5 text-blue-400" /> {t.webhookLog}</>
+                                  ) : 'Trống'}
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                <p>{t.webhookLog || 'Hệ thống chưa nhận được dữ liệu.'}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground px-4 whitespace-nowrap">
+                          {t.createdAt?.toDate ? format(t.createdAt.toDate(), 'HH:mm dd/MM/yy', { locale: vi }) : '---'}
+                        </TableCell>
+                        <TableCell className="text-right px-4">
+                          <div className="flex justify-end gap-1">
+                            {t.status === 'pending' && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 shrink-0"
+                                onClick={() => handleManualActivate(t)}
+                                disabled={processingId === t.id}
+                                title="Kích hoạt & Cộng dồn"
+                              >
+                                {processingId === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                              </Button>
+                            )}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 shrink-0"
+                              onClick={() => handleDelete(t.id)}
+                              title="Xóa giao dịch"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
