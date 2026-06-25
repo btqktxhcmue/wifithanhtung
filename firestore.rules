@@ -22,7 +22,8 @@ service cloud.firestore {
 
     // Quy tắc cho các bộ sưu tập của từng admin
     match /admins/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if true;
+      allow write: if isOwner(userId);
 
       match /routers/{routerId} {
         allow read: if true;
