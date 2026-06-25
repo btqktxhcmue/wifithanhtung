@@ -96,7 +96,6 @@ export default function TransactionHistory() {
       const routerConfig = routerSnap.data();
       const planConfig = planSnap.data();
 
-      // Kiểm tra người dùng hiện tại để CỘNG DỒN THỜI GIAN
       const userFsId = tx.username.replace(/[^a-zA-Z0-9]/g, '_');
       const userRef = doc(db, 'admins', user.uid, 'hotspot_users', userFsId);
       const existingUserSnap = await getDoc(userRef);
@@ -110,7 +109,8 @@ export default function TransactionHistory() {
       }
 
       const calculateExpiry = (duration: string, monthsStr: string, baseDate?: Date) => {
-        const base = (baseDate && isAfter(baseDate, new Date())) ? baseDate : new Date();
+        const now = new Date();
+        const base = (baseDate && isAfter(baseDate, now)) ? baseDate : now;
         const val = parseInt(duration) || 30;
         const m = parseInt(monthsStr) || 1;
         const d = duration.toLowerCase();
@@ -168,7 +168,7 @@ export default function TransactionHistory() {
       await setDoc(userRef, {
         username: tx.username, 
         password: tx.password,
-        fullName: tx.fullName || '', // Đảm bảo lưu Họ và tên
+        fullName: tx.fullName || '',
         status: 'active', 
         planName: planConfig.name, 
         routerName: routerConfig.name,

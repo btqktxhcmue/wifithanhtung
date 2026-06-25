@@ -99,7 +99,6 @@ export async function POST(req: NextRequest) {
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // Lấy thông tin người dùng hiện tại để xử lý CỘNG DỒN THỜI GIAN
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
     const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     const existingUserSnap = await getDoc(userRef);
@@ -113,8 +112,8 @@ export async function POST(req: NextRequest) {
     }
 
     const calculateExpiry = (duration: string, monthsStr: string, baseDate?: Date) => {
-      // Nếu ngày hết hạn hiện tại là trong tương lai, cộng dồn từ ngày đó. Ngược lại tính từ bây giờ.
-      const base = (baseDate && isAfter(baseDate, new Date())) ? baseDate : new Date();
+      const now = new Date();
+      const base = (baseDate && isAfter(baseDate, now)) ? baseDate : now;
       const val = parseInt(duration) || 30;
       const m = parseInt(monthsStr) || 1;
       const d = duration.toLowerCase();
@@ -170,7 +169,7 @@ export async function POST(req: NextRequest) {
     await setDoc(userRef, {
       username: txData.username, 
       password: txData.password,
-      fullName: txData.fullName || '', // Lưu Họ và tên
+      fullName: txData.fullName || '',
       status: 'active', 
       planName: planConfig.name, 
       routerName: routerConfig.name,

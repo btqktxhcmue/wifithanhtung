@@ -59,8 +59,9 @@ export default function RenewDashboard() {
           .map(doc => ({ id: doc.id, ...doc.data() }));
         setPlans(planList);
         
-        if (user) {
-          const matchedPlan = planList.find(p => p.name === user.planName);
+        if (userSnap.exists()) {
+          const userData = userSnap.data();
+          const matchedPlan = planList.find(p => p.name === userData.planName);
           if (matchedPlan) setSelectedPlanId(matchedPlan.id);
           else if (planList.length > 0) setSelectedPlanId(planList[0].id);
         } else if (planList.length > 0) {
@@ -81,16 +82,16 @@ export default function RenewDashboard() {
       }
     }
     fetchData();
-  }, [db, adminId, userId, user?.planName]);
+  }, [db, adminId, userId]);
 
   const handleRenew = () => {
     const plan = plans.find(p => p.id === selectedPlanId);
     const router_obj = routers.find(r => r.id === selectedRouterId);
     
-    if (!plan || !router_obj) return;
+    if (!plan || !router_obj || !user) return;
 
     setIsProcessing(true);
-    const basePrice = parseInt(plan.price.replace(/\D/g, '')) || 0;
+    const basePrice = parseInt(plan.price.toString().replace(/\D/g, '')) || 0;
     const totalPrice = basePrice * parseInt(selectedMonths);
 
     const queryParams = new URLSearchParams({
@@ -99,7 +100,7 @@ export default function RenewDashboard() {
       amount: totalPrice.toString(),
       months: selectedMonths,
       username: user.username,
-      fullName: user.fullName || '', // Đảm bảo truyền Họ và tên sang thanh toán
+      fullName: user.fullName || '',
       password: user.password,
       adminId: adminId!,
       routerId: selectedRouterId,
@@ -262,7 +263,7 @@ export default function RenewDashboard() {
                   <div className="text-center md:text-left">
                     <p className="text-slate-400 text-sm font-bold uppercase tracking-widest">Tổng thanh toán</p>
                     <p className="text-4xl font-black text-white mt-1">
-                      {(parseInt(plans.find(p => p.id === selectedPlanId)?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()}đ
+                      {(parseInt(plans.find(p => p.id === selectedPlanId)?.price.toString().replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()}đ
                     </p>
                   </div>
                   <Button 
