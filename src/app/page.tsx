@@ -217,15 +217,14 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-16 sm:pt-24">
-        {/* HERO SECTION - RE-DESIGNED TO BE CENTERED AND NO IMAGE */}
+        {/* HERO SECTION */}
         <section className="relative py-12 lg:py-32 overflow-hidden bg-white border-b border-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-6 sm:mb-10 animate-in fade-in slide-in-from-bottom-2 duration-700">
               <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
             </div>
             <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-tight font-headline mb-6 sm:mb-10 max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-3 duration-700">
-              Kết Nối <span className="text-primary">Tốc Độ Cao</span><br />
-              Chỉ Với Một Lần Quét
+              {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao Chỉ Với Một Lần Quét"}
             </h1>
             <p className="text-sm sm:text-lg lg:text-xl text-slate-500 leading-relaxed max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
               {systemConfig?.welcomeMessage || "Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi! Dịch vụ tự động, ổn định và bảo mật qua VietQR."}

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { User, Settings, Globe, Megaphone, Save, Loader2 } from 'lucide-react';
+import { User, Settings, Globe, Megaphone, Save, Loader2, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,7 +14,7 @@ import { updateProfile } from 'firebase/auth';
 
 export default function SystemSettings() {
   const { toast } = useToast();
-  const { db } = useFirestore();
+  const { db } = useFirebase().db; // Sửa lại cách lấy db từ hook central
   const { user } = useUser();
   
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -29,6 +29,7 @@ export default function SystemSettings() {
   // System Config State
   const [systemForm, setSystemForm] = useState({
     siteName: 'WiFiLink Hotspot',
+    heroHeadline: 'Kết Nối Tốc Độ Cao Chỉ Với Một Lần Quét',
     welcomeMessage: 'Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi!',
     redirectUrl: 'https://google.com',
   });
@@ -50,6 +51,7 @@ export default function SystemSettings() {
         const data = snap.data();
         setSystemForm({
           siteName: data.siteName || 'WiFiLink Hotspot',
+          heroHeadline: data.heroHeadline || 'Kết Nối Tốc Độ Cao Chỉ Với Một Lần Quét',
           welcomeMessage: data.welcomeMessage || 'Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi!',
           redirectUrl: data.redirectUrl || 'https://google.com',
         });
@@ -167,7 +169,20 @@ export default function SystemSettings() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="welcomeMessage">Lời chào khách hàng</Label>
+              <Label htmlFor="heroHeadline">Tiêu đề biểu ngữ chính (Trang chủ)</Label>
+              <div className="relative">
+                <Type className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  id="heroHeadline" 
+                  value={systemForm.heroHeadline} 
+                  onChange={(e) => setSystemForm({...systemForm, heroHeadline: e.target.value})}
+                  className="pl-10 bg-white border-slate-200" 
+                  placeholder="Kết Nối Tốc Độ Cao Chỉ Với Một Lần Quét"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="welcomeMessage">Thông điệp giới thiệu (Dưới tiêu đề)</Label>
               <div className="relative">
                 <Megaphone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                 <Input 

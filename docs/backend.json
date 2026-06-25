@@ -47,9 +47,9 @@
       "type": "object",
       "properties": {
         "siteName": { "type": "string" },
+        "heroHeadline": { "type": "string", "description": "Tiêu đề chính hiển thị trên trang chủ" },
         "welcomeMessage": { "type": "string" },
         "redirectUrl": { "type": "string" },
-        "heroImageUrl": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },
