@@ -52,7 +52,6 @@ export default function UserManagement() {
     }, (error) => {
       console.error("Lỗi tải người dùng:", error);
       setLoading(false);
-      // Fallback nếu thiếu index
       if (error.message.includes('index')) {
         onSnapshot(usersRef, (snap) => {
           setHotspotUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
@@ -223,12 +222,6 @@ export default function UserManagement() {
       </div>
 
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-xl">
-        <CardHeader className="pb-2 px-4 sm:px-6">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Globe className="w-5 h-5 text-primary" /> Cơ sở dữ liệu Cloud
-          </CardTitle>
-          <CardDescription className="text-xs">Tra cứu và gia hạn khách hàng trực tuyến</CardDescription>
-        </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
