@@ -151,9 +151,9 @@ export default function SystemSettings() {
         <Card className="bg-white border-slate-100 h-fit shadow-sm">
           <CardHeader>
             <CardTitle className="flex items-center justify-center sm:justify-start gap-2 text-primary">
-              <Settings className="w-5 h-5" /> Cấu Hình Hotspot Chung
+              <Settings className="w-5 h-5" /> Hiển Thị Trên Web
             </CardTitle>
-            <CardDescription className="text-center sm:text-left">Các thiết lập áp dụng cho toàn bộ các địa điểm</CardDescription>
+            <CardDescription className="text-center sm:text-left">Áp dụng cho toàn bộ các địa điểm</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
