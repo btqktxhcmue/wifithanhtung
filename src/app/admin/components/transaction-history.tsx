@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Search, Trash2, Loader2, Info, CheckCircle2, DollarSign, Package, User } from 'lucide-react';
+import { Search, Trash2, Loader2, Info, CheckCircle2, DollarSign, Package, User, AlertTriangle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -24,6 +24,7 @@ export default function TransactionHistory() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   useEffect(() => {
     if (!db || !user) return;
@@ -58,6 +59,24 @@ export default function TransactionHistory() {
         operation: 'delete',
       }));
     });
+  };
+
+  const handleDeleteAll = async () => {
+    if (!db || !user || transactions.length === 0) return;
+    if (!confirm('CẢNH BÁO NGUY HIỂM: Bạn có chắc chắn muốn xóa TOÀN BỘ 100 giao dịch mới nhất? Hành động này không thể hoàn tác.')) return;
+
+    setIsDeletingAll(true);
+    try {
+      const deletePromises = transactions.map(t => 
+        deleteDoc(doc(db, 'admins', user.uid, 'transactions', t.id))
+      );
+      await Promise.all(deletePromises);
+      toast({ title: "Thành công", description: "Đã xóa sạch lịch sử giao dịch." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể xóa toàn bộ dữ liệu." });
+    } finally {
+      setIsDeletingAll(false);
+    }
   };
 
   const handleManualActivate = async (tx: any) => {
@@ -154,10 +173,8 @@ export default function TransactionHistory() {
     t.planName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Hàm chuẩn hóa tên gói cước: Nếu là ID (20 ký tự) thì hiển thị là "Gói cước"
   const getFriendlyPlanName = (name: string) => {
     if (!name) return 'Gói mặc định';
-    // Kiểm tra nếu là chuỗi ID Firestore (thường là 20 ký tự, chữ và số)
     const isFirestoreId = /^[a-zA-Z0-9]{20}$/.test(name);
     if (isFirestoreId) return 'Gói cước';
     return name;
@@ -168,16 +185,28 @@ export default function TransactionHistory() {
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div>
           <h2 className="text-3xl font-bold font-headline">Lịch sử Giao dịch</h2>
-          <p className="text-muted-foreground text-sm">Hiển thị 100 giao dịch mới nhất. Các mã ID đã được chuẩn hóa.</p>
+          <p className="text-muted-foreground text-sm">Quản lý tối đa 100 bản tin gần nhất.</p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-          <Input 
-            placeholder="Tìm theo tên hoặc gói..." 
-            className="pl-10 bg-white border-slate-200 h-10 shadow-sm" 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Tìm tên hoặc gói..." 
+              className="pl-10 bg-white border-slate-200 h-10 shadow-sm" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Button 
+            variant="destructive" 
+            size="sm" 
+            className="gap-2 h-10 shadow-lg shadow-red-500/10"
+            onClick={handleDeleteAll}
+            disabled={isDeletingAll || transactions.length === 0}
+          >
+            {isDeletingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />}
+            Xóa Tất Cả
+          </Button>
         </div>
       </div>
 
