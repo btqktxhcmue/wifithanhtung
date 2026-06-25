@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Globe, Search, Trash2, Loader2, Calendar, User, Shield, Activity, Zap, RefreshCw, Save, MapPin, Clock } from 'lucide-react';
+import { Globe, Search, Trash2, Loader2, Calendar, User, Shield, Activity, Zap, RefreshCw, Save, MapPin, Clock, AlertCircle, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,7 @@ import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { getMikroTikUsers, upsertMikroTikUser, createMikroTikUser } from '@/actions/mikrotik';
+import { cn } from '@/lib/utils';
 
 export default function UserManagement() {
   const { toast } = useToast();
@@ -28,6 +29,7 @@ export default function UserManagement() {
   const [routers, setRouters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showExpiredOnly, setShowExpiredOnly] = useState(false);
   
   // Renewal Dialog States
   const [isRenewDialogOpen, setIsRenewDialogOpen] = useState(false);
@@ -40,7 +42,6 @@ export default function UserManagement() {
   useEffect(() => {
     if (!db || !user) return;
 
-    // Load Users - Sử dụng updatedAt vì nó ổn định hơn trong các bản ghi cũ
     const usersRef = collection(db, 'admins', user.uid, 'hotspot_users');
     const qUsers = query(usersRef, orderBy('updatedAt', 'desc'));
     
@@ -51,7 +52,6 @@ export default function UserManagement() {
     }, (error) => {
       console.error("Lỗi tải người dùng:", error);
       setLoading(false);
-      // Nếu lỗi do thiếu Index (orderBy), thử tải không sắp xếp
       if (error.message.includes('index')) {
         onSnapshot(usersRef, (snap) => {
           setHotspotUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
@@ -59,13 +59,11 @@ export default function UserManagement() {
       }
     });
 
-    // Load Plans
     const plansRef = collection(db, 'admins', user.uid, 'plans');
     const unsubPlans = onSnapshot(plansRef, (snapshot) => {
       setPlans(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
 
-    // Load Routers
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const unsubRouters = onSnapshot(routersRef, (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -112,7 +110,6 @@ export default function UserManagement() {
 
       const now = new Date();
       let currentExpiry = selectedUser.expiredAt?.toDate ? selectedUser.expiredAt.toDate() : null;
-      // Logic cộng dồn: Nếu còn hạn thì cộng từ ngày hết hạn, nếu hết hạn thì cộng từ bây giờ
       const baseDate = (currentExpiry && isAfter(currentExpiry, now)) ? currentExpiry : now;
 
       const calculateExpiry = (duration: string, monthsStr: string, start: Date) => {
@@ -127,7 +124,6 @@ export default function UserManagement() {
       const newExpiryDate = calculateExpiry(plan.duration, renewMonths, baseDate);
       const expiryStr = format(newExpiryDate, 'yyyy-MM-dd');
 
-      // 1. Sync to MikroTik
       const mtAuth = {
         host: routerConfig.host, port: routerConfig.port,
         username: routerConfig.username, password: routerConfig.password
@@ -164,7 +160,6 @@ export default function UserManagement() {
         return;
       }
 
-      // 2. Update Firestore
       const userRef = doc(db, 'admins', user.uid, 'hotspot_users', selectedUser.id);
       await updateDoc(userRef, {
         status: 'active',
@@ -183,11 +178,16 @@ export default function UserManagement() {
     }
   };
 
-  const filteredUsers = hotspotUsers.filter(u => 
-    u.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.planName?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredUsers = hotspotUsers.filter(u => {
+    const matchesSearch = u.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.planName?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    if (!showExpiredOnly) return matchesSearch;
+    
+    const isActuallyExpired = u.status === 'expired' || (u.expiredAt?.toDate && isAfter(new Date(), u.expiredAt.toDate()));
+    return matchesSearch && isActuallyExpired;
+  });
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
@@ -196,14 +196,28 @@ export default function UserManagement() {
           <h2 className="text-3xl font-bold font-headline text-slate-800">Tài khoản trên Web</h2>
           <p className="text-muted-foreground">Danh sách khách hàng đã đăng ký và kích hoạt qua trang chủ</p>
         </div>
-        <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-          <Input 
-            placeholder="Tìm tên khách hoặc tài khoản..." 
-            className="pl-10 bg-white border-slate-200 h-10 shadow-sm" 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Tìm kiếm..." 
+              className="pl-10 bg-white border-slate-200 h-10 shadow-sm" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Button 
+            variant={showExpiredOnly ? "destructive" : "outline"}
+            size="sm"
+            onClick={() => setShowExpiredOnly(!showExpiredOnly)}
+            className={cn(
+              "gap-2 h-10 w-full sm:w-auto font-semibold transition-all",
+              showExpiredOnly && "shadow-lg shadow-red-500/20"
+            )}
+          >
+            <Filter className="w-4 h-4" />
+            {showExpiredOnly ? "Đang xem: Hết hạn" : "Xem Hết Hạn"}
+          </Button>
         </div>
       </div>
 
@@ -234,64 +248,67 @@ export default function UserManagement() {
               ) : filteredUsers.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-48 text-center text-muted-foreground">
-                    {searchTerm ? "Không tìm thấy kết quả phù hợp." : "Chưa có tài khoản nào đăng ký trên web."}
+                    {searchTerm || showExpiredOnly ? "Không tìm thấy tài khoản nào phù hợp." : "Chưa có tài khoản nào đăng ký trên web."}
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredUsers.map((u) => (
-                  <TableRow key={u.id} className="hover:bg-slate-50/50 transition-colors group">
-                    <TableCell className="font-bold text-slate-900">
-                      <div className="flex flex-col">
-                        <span>{u.fullName || 'Chưa cập nhật'}</span>
-                        <span className="text-[10px] text-muted-foreground font-normal uppercase tracking-wider">Router: {u.routerName || 'Mặc định'}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2 text-sm text-slate-600">
-                        <User className="w-3.5 h-3.5" />
-                        {u.username}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px]">
-                        {u.planName}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {u.expiredAt?.toDate ? format(u.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : 'Chưa có'}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={u.status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
-                        {u.status === 'active' ? 'Hoạt động' : 'Hết hạn'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8 text-primary hover:bg-primary/5" 
-                          onClick={() => openRenewDialog(u)}
-                          title="Gia hạn thủ công"
-                        >
-                          <Zap className="w-4 h-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50" 
-                          onClick={() => handleDeleteUser(u.id)}
-                          title="Xóa tài khoản"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
+                filteredUsers.map((u) => {
+                  const isActuallyExpired = u.status === 'expired' || (u.expiredAt?.toDate && isAfter(new Date(), u.expiredAt.toDate()));
+                  return (
+                    <TableRow key={u.id} className="hover:bg-slate-50/50 transition-colors group">
+                      <TableCell className="font-bold text-slate-900">
+                        <div className="flex flex-col">
+                          <span>{u.fullName || 'Chưa cập nhật'}</span>
+                          <span className="text-[10px] text-muted-foreground font-normal uppercase tracking-wider">Router: {u.routerName || 'Mặc định'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <User className="w-3.5 h-3.5" />
+                          {u.username}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px]">
+                          {u.planName}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {u.expiredAt?.toDate ? format(u.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : 'Chưa có'}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={!isActuallyExpired ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}>
+                          {!isActuallyExpired ? 'Hoạt động' : 'Hết hạn'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-primary hover:bg-primary/5" 
+                            onClick={() => openRenewDialog(u)}
+                            title="Gia hạn thủ công"
+                          >
+                            <Zap className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50" 
+                            onClick={() => handleDeleteUser(u.id)}
+                            title="Xóa tài khoản"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
