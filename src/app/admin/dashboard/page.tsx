@@ -9,7 +9,6 @@ import {
   Users, 
   CreditCard, 
   Activity, 
-  MessageSquareCode, 
   LogOut, 
   Menu,
   TrendingUp,
@@ -26,10 +25,6 @@ import {
   XCircle as XCircleIcon,
   Sparkles,
   Terminal,
-  ChevronRight,
-  ShieldCheck,
-  X,
-  Smartphone,
   Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -39,7 +34,6 @@ import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
-import RouterAssistant from '@/app/admin/components/router-assistant';
 import PlanManagement from '@/app/admin/components/plan-management';
 import UserManagement from '@/app/admin/components/user-management';
 import TransactionHistory from '@/app/admin/components/transaction-history';
@@ -367,7 +361,6 @@ export default function AdminDashboard() {
     { id: 'plans', icon: Package, label: 'Tạo gói cước trên web' },
     { id: 'profiles', icon: Layers, label: 'Dịch vụ MikroTik' },
     { id: 'mikrotik', icon: Cpu, label: 'Cấu hình MikroTik' },
-    { id: 'assistant', icon: MessageSquareCode, label: 'Trợ lý AI' },
     { id: 'settings', icon: Settings, label: 'Cài đặt hệ thống' },
   ];
 
@@ -544,7 +537,6 @@ export default function AdminDashboard() {
           {activeTab === 'webhook-logs' && <WebhookLogs />}
           {activeTab === 'mikrotik' && <MikroTikConfig />}
           {activeTab === 'profiles' && <HotspotProfiles />}
-          {activeTab === 'assistant' && <RouterAssistant />}
           {activeTab === 'plans' && <PlanManagement />}
           {activeTab === 'settings' && <SystemSettings />}
         </div>
