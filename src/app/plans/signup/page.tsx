@@ -120,12 +120,12 @@ export default function SignupPage() {
         return;
       }
 
-      const basePrice = parseInt(selectedPlan.price.replace(/\D/g, '')) || 0;
+      const basePrice = parseInt(selectedPlan.price.toString().replace(/\D/g, '')) || 0;
       const totalPrice = basePrice * parseInt(selectedMonths);
 
       const queryParams = new URLSearchParams({
         planId: selectedPlanId,
-        planName: selectedPlan.name || 'Gói cước',
+        planName: selectedPlan.name || 'Gói cước', // Đảm bảo truyền tên hiển thị
         amount: totalPrice.toString(),
         months: selectedMonths,
         username: username.trim(),
@@ -286,7 +286,7 @@ export default function SignupPage() {
                 <div className="flex justify-between items-center mb-6">
                   <span className="text-sm font-medium text-slate-500">Tổng thanh toán:</span>
                   <span className="text-2xl font-black text-red-600">
-                    {(parseInt(currentPlan?.price.replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()}đ
+                    {(parseInt(currentPlan?.price.toString().replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()}đ
                   </span>
                 </div>
                 <Button type="submit" className="w-full h-14 font-bold text-lg rounded-2xl shadow-xl shadow-primary/20" disabled={isLoading}>
