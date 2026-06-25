@@ -297,12 +297,12 @@ export default function MikroTikUsers() {
     <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
       <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
         <div className="w-full sm:w-auto">
-          <h2 className="text-2xl sm:text-3xl font-bold font-headline">Tài khoản trên MikroTik</h2>
-          <p className="text-muted-foreground text-sm">Quản lý tài khoản đồng bộ trực tiếp trên thiết bị</p>
+          <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Tài khoản trên MikroTik</h2>
+          <p className="text-muted-foreground text-sm">Quản lý tài khoản và ngày hết hạn trực tiếp trên thiết bị</p>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
-            <SelectTrigger className="w-full sm:w-[200px] bg-white h-11 rounded-xl">
+            <SelectTrigger className="w-full sm:w-[200px] bg-white h-11 rounded-xl shadow-sm border-slate-200">
               <Server className="w-4 h-4 mr-2 text-primary" />
               <SelectValue placeholder="Chọn Router" />
             </SelectTrigger>
@@ -313,10 +313,10 @@ export default function MikroTikUsers() {
             </SelectContent>
           </Select>
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Button variant="outline" size="icon" onClick={fetchUsers} disabled={isFetchingUsers || !selectedRouterId} className="flex-shrink-0 h-11 w-11 rounded-xl">
+            <Button variant="outline" size="icon" onClick={fetchUsers} disabled={isFetchingUsers || !selectedRouterId} className="flex-shrink-0 h-11 w-11 rounded-xl border-slate-200">
               <RefreshCw className={`w-4 h-4 ${isFetchingUsers ? 'animate-spin' : ''}`} />
             </Button>
-            <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2 flex-grow sm:flex-grow-0 h-11 rounded-xl font-semibold shadow-md">
+            <Button onClick={() => handleOpenDialog()} disabled={!selectedRouterId} className="gap-2 flex-grow sm:flex-grow-0 h-11 rounded-xl font-bold shadow-lg shadow-primary/20 transition-all active:scale-95">
               <Plus className="w-4 h-4" /> Thêm Tài Khoản
             </Button>
           </div>
@@ -324,22 +324,22 @@ export default function MikroTikUsers() {
       </div>
 
       <Card className="bg-white border-slate-100 shadow-sm rounded-2xl overflow-hidden">
-        <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+        <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-4">
           <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2">
-            <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản trực tiếp
+            <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản Router
           </CardTitle>
-          <CardDescription className="text-center sm:text-left text-xs">Mọi thay đổi sẽ được đồng bộ tức thì sang Cloud</CardDescription>
+          <CardDescription className="text-center sm:text-left text-[11px]">Dữ liệu được truy vấn thời gian thực từ thiết bị</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto custom-scrollbar">
             <Table>
               <TableHeader>
                 <TableRow className="bg-slate-50/50 hover:bg-transparent">
-                  <TableHead className="px-4 whitespace-nowrap">Tên tài khoản</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap">Profile</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap hidden md:table-cell">Ghi chú (Hết hạn)</TableHead>
-                  <TableHead className="px-4 whitespace-nowrap">Trạng thái</TableHead>
-                  <TableHead className="text-right px-4 whitespace-nowrap">Thao tác</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Tài khoản</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Profile</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Hết hạn (Comment)</TableHead>
+                  <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Trạng thái</TableHead>
+                  <TableHead className="text-right px-4 whitespace-nowrap font-bold text-slate-700">Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -359,22 +359,22 @@ export default function MikroTikUsers() {
                       <TableCell className="px-4 font-bold text-slate-800">
                         <div className="flex items-center gap-2 text-xs sm:text-sm">
                           <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                          <span className="truncate max-w-[100px] sm:max-w-none">{u.name}</span>
+                          <span className="truncate max-w-[80px] sm:max-w-none">{u.name}</span>
                         </div>
                       </TableCell>
                       <TableCell className="px-4">
-                        <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px] whitespace-nowrap">
+                        <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px] whitespace-nowrap font-bold px-2">
                           {u.profile}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 hidden md:table-cell">
-                        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {u.comment || '---'}
+                      <TableCell className="px-4">
+                        <div className="flex items-center gap-2 text-[11px] text-slate-600 font-medium whitespace-nowrap">
+                          <Calendar className="w-3.5 h-3.5 text-primary/70" />
+                          {u.comment || 'Không giới hạn'}
                         </div>
                       </TableCell>
                       <TableCell className="px-4">
-                        <Badge className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200 text-[10px] shadow-none" : "bg-green-50 text-green-600 border-green-200 text-[10px] shadow-none"}>
+                        <Badge className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200 text-[10px] shadow-none font-bold" : "bg-green-50 text-green-600 border-green-200 text-[10px] shadow-none font-bold"}>
                           {u.disabled === "true" ? "Đã khóa" : "Hoạt động"}
                         </Badge>
                       </TableCell>
@@ -385,7 +385,7 @@ export default function MikroTikUsers() {
                             size="icon" 
                             onClick={() => handleDownloadCard(u)} 
                             title="Tải ảnh thẻ Wi-Fi"
-                            className="h-8 w-8 text-slate-400 hover:text-accent shrink-0"
+                            className="h-8 w-8 text-slate-400 hover:text-accent shrink-0 hover:bg-accent/5"
                           >
                             <Ticket className="w-4 h-4" />
                           </Button>
@@ -393,7 +393,7 @@ export default function MikroTikUsers() {
                             variant="ghost" 
                             size="icon" 
                             onClick={() => handleOpenDialog(u)} 
-                            className="h-8 w-8 text-slate-400 hover:text-primary shrink-0"
+                            className="h-8 w-8 text-slate-400 hover:text-primary shrink-0 hover:bg-primary/5"
                           >
                             <Edit3 className="w-4 h-4" />
                           </Button>
@@ -401,7 +401,7 @@ export default function MikroTikUsers() {
                             variant="ghost" 
                             size="icon" 
                             onClick={() => handleDelete(u)} 
-                            className="h-8 w-8 text-slate-400 hover:text-red-500 shrink-0"
+                            className="h-8 w-8 text-slate-400 hover:text-red-500 shrink-0 hover:bg-red-50"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -418,29 +418,29 @@ export default function MikroTikUsers() {
 
       {/* User Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="w-[95%] sm:max-w-[425px] rounded-2xl">
+        <DialogContent className="w-[95%] sm:max-w-[425px] rounded-2xl p-6">
           <DialogHeader>
-            <DialogTitle>{editingUser ? 'Chỉnh sửa Tài khoản' : 'Tạo Tài khoản mới'}</DialogTitle>
+            <DialogTitle className="text-xl font-bold">{editingUser ? 'Chỉnh sửa Tài khoản' : 'Tạo Tài khoản mới'}</DialogTitle>
             <DialogDescription className="text-xs">
-              Thông tin sẽ được đồng bộ trực tiếp lên Router MikroTik.
+              Thông tin sẽ được ghi trực tiếp vào RouterOS MikroTik.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="u-name" className="text-xs font-bold uppercase text-slate-500">Tên đăng nhập</Label>
-              <Input id="u-name" className="h-11 rounded-xl" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="Username" />
+              <Input id="u-name" className="h-11 rounded-xl border-slate-200" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="Username" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="u-pass" className="text-xs font-bold uppercase text-slate-500">Mật khẩu</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
-                <Input id="u-pass" type="text" className="pl-10 h-11 rounded-xl" value={form.password} onChange={(e) => setForm({...form, password: e.target.value})} placeholder="Password" />
+                <Input id="u-pass" type="text" className="pl-10 h-11 rounded-xl border-slate-200" value={form.password} onChange={(e) => setForm({...form, password: e.target.value})} placeholder="Password" />
               </div>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="u-profile" className="text-xs font-bold uppercase text-slate-500">User Profile</Label>
               <Select value={form.profile} onValueChange={(val) => setForm({...form, profile: val})}>
-                <SelectTrigger id="u-profile" className="h-11 rounded-xl">
+                <SelectTrigger id="u-profile" className="h-11 rounded-xl border-slate-200">
                   <SelectValue placeholder="Chọn Profile" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
@@ -451,23 +451,24 @@ export default function MikroTikUsers() {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="u-comment" className="text-xs font-bold uppercase text-slate-500">Ghi chú (Ngày hết hạn)</Label>
-              <Input id="u-comment" className="h-11 rounded-xl" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD" />
+              <Label htmlFor="u-comment" className="text-xs font-bold uppercase text-slate-500">Ngày hết hạn (Comment)</Label>
+              <Input id="u-comment" className="h-11 rounded-xl border-slate-200" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD" />
+              <p className="text-[10px] text-muted-foreground italic px-1">Dùng định dạng YYYY-MM-DD để script tự động quét được.</p>
             </div>
-            <div className="flex items-center gap-2 pt-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <div className="flex items-center gap-2 pt-2 bg-slate-50 p-4 rounded-xl border border-slate-100 mt-2">
               <input 
                 type="checkbox" 
                 id="u-disabled" 
                 checked={form.disabled === 'true'} 
                 onChange={(e) => setForm({...form, disabled: e.target.checked ? 'true' : 'false'})}
-                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"
+                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
               />
-              <Label htmlFor="u-disabled" className="cursor-pointer text-sm font-semibold">Khóa tài khoản này</Label>
+              <Label htmlFor="u-disabled" className="cursor-pointer text-sm font-bold text-slate-700">Khóa tài khoản (Disabled)</Label>
             </div>
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="h-11 rounded-xl">Hủy</Button>
-            <Button onClick={handleSave} disabled={isProcessing} className="h-11 rounded-xl font-bold shadow-lg">
+          <DialogFooter className="gap-2 sm:gap-0 mt-2">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="h-11 rounded-xl font-bold flex-1">Hủy</Button>
+            <Button onClick={handleSave} disabled={isProcessing} className="h-11 rounded-xl font-bold shadow-lg flex-1">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Lưu & Đồng bộ
             </Button>
@@ -477,3 +478,4 @@ export default function MikroTikUsers() {
     </div>
   );
 }
+
