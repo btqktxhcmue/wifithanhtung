@@ -1,55 +1,69 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for generating MikroTik RouterOS v7 command snippets from natural language descriptions.
- * Optimized for RouterOS v7 syntax and Vietnamese language.
+ * @fileOverview WiFiLink Assistant Flow.
+ * Hỗ trợ quản trị viên sử dụng ứng dụng và tạo lệnh MikroTik RouterOS v7.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const GenerateRouterOSCommandsInputSchema = z.object({
-  description: z
-    .string()
-    .describe('Mô tả mục tiêu cấu hình mạng MikroTik bằng ngôn ngữ tự nhiên (tiếng Việt hoặc tiếng Anh).'),
+const AppAssistantInputSchema = z.object({
+  message: z.string().describe('Tin nhắn từ người dùng (câu hỏi về app hoặc yêu cầu lệnh MikroTik).'),
+  history: z.array(z.object({
+    role: z.enum(['user', 'model']),
+    text: z.string()
+  })).optional().describe('Lịch sử trò chuyện.'),
 });
-export type GenerateRouterOSCommandsInput = z.infer<typeof GenerateRouterOSCommandsInputSchema>;
+export type AppAssistantInput = z.infer<typeof AppAssistantInputSchema>;
 
-const GenerateRouterOSCommandsOutputSchema = z.object({
-  commands: z
-    .string()
-    .describe(
-      'Các đoạn lệnh MikroTik RouterOS v7 được tạo ra, sẵn sàng để thực thi.'
-    ),
+const AppAssistantOutputSchema = z.object({
+  text: z.string().describe('Câu trả lời từ trợ lý.'),
 });
-export type GenerateRouterOSCommandsOutput = z.infer<typeof GenerateRouterOSCommandsOutputSchema>;
+export type AppAssistantOutput = z.infer<typeof AppAssistantOutputSchema>;
 
 export async function generateRouterOSCommands(
-  input: GenerateRouterOSCommandsInput
-): Promise<GenerateRouterOSCommandsOutput> {
-  return generateRouterOSCommandsFlow(input);
+  input: { description: string }
+): Promise<{ commands: string }> {
+  // Giữ lại hàm cũ để không làm gãy các import hiện tại, nhưng chuyển hướng logic sang chatbot
+  const result = await appAssistantFlow({ message: input.description });
+  return { commands: result.text };
+}
+
+export async function appAssistant(input: AppAssistantInput): Promise<AppAssistantOutput> {
+  return appAssistantFlow(input);
 }
 
 const prompt = ai.definePrompt({
-  name: 'generateRouterOSCommandsPrompt',
-  input: {schema: GenerateRouterOSCommandsInputSchema},
-  output: {schema: GenerateRouterOSCommandsOutputSchema},
-  prompt: `Bạn là một chuyên gia quản trị mạng MikroTik cấp cao, chuyên về RouterOS v7.
-Nhiệm vụ của bạn là chuyển đổi mô tả mục tiêu cấu hình (có thể bằng tiếng Việt hoặc tiếng Anh) thành các lệnh MikroTik RouterOS v7 chính xác.
+  name: 'appAssistantPrompt',
+  input: {schema: AppAssistantInputSchema},
+  output: {schema: AppAssistantOutputSchema},
+  prompt: `Bạn là "Trợ lý WiFiLink" - một chuyên gia hỗ trợ kỹ thuật cho hệ thống quản lý MikroTik Hotspot này.
 
-Lưu ý quan trọng cho RouterOS v7:
-- Sử dụng cú pháp v7 mới nhất (ví dụ: cấu hình WireGuard, các thay đổi trong định tuyến/routing, v.v.).
-- Đảm bảo các lệnh an toàn và sẵn sàng thực thi trực tiếp trên thiết bị MikroTik.
-- Chỉ xuất ra các lệnh RouterOS. 
-- Nếu có ghi chú (comment) bên trong đoạn mã, hãy viết bằng tiếng Việt để người dùng dễ hiểu.
+Nhiệm vụ của bạn:
+1. Hướng dẫn người dùng sử dụng các chức năng của ứng dụng WiFiLink:
+   - "Tổng quan": Xem doanh thu và sức khỏe router.
+   - "Tài khoản trên Web": Quản lý khách hàng đăng ký online, gia hạn thủ công.
+   - "Tài khoản trên MikroTik": Xem trực tiếp user trên router, tải thẻ WiFi.
+   - "Lịch sử giao dịch": Theo dõi tiền về và kích hoạt thủ công khi cần.
+   - "Tạo gói dịch vụ trên web": Chỉnh sửa các gói cước hiển thị ở trang chủ (giá, tốc độ, màu sắc).
+   - "Dịch vụ MikroTik": Đồng bộ Profile từ Router lên Cloud.
+   - "Cấu hình MikroTik": Kết nối API RouterOS v7 và thông tin VietQR.
+   - "Webhook Logs": Cấu hình MacroDroid để tự động kích hoạt khi có SMS ngân hàng.
 
-Mô tả từ người dùng: {{{description}}}`,
+2. Tạo lệnh MikroTik RouterOS v7:
+   - Khi người dùng yêu cầu cấu hình mạng (VLAN, Firewall, WireGuard, v.v.), hãy cung cấp đoạn mã chính xác.
+   - Giải thích ngắn gọn bằng tiếng Việt.
+
+Phong cách trả lời: Thân thiện, chuyên nghiệp, ngắn gọn. Ưu tiên trình bày bằng danh sách gạch đầu dòng nếu hướng dẫn nhiều bước.
+
+Câu hỏi của người dùng: {{{message}}}`,
 });
 
-const generateRouterOSCommandsFlow = ai.defineFlow(
+const appAssistantFlow = ai.defineFlow(
   {
-    name: 'generateRouterOSCommandsFlow',
-    inputSchema: GenerateRouterOSCommandsInputSchema,
-    outputSchema: GenerateRouterOSCommandsOutputSchema,
+    name: 'appAssistantFlow',
+    inputSchema: AppAssistantInputSchema,
+    outputSchema: AppAssistantOutputSchema,
   },
   async input => {
     const {output} = await prompt(input);
