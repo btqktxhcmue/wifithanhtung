@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, limit, doc, deleteDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -25,6 +25,7 @@ export default function WebhookLogs() {
   const [searchTerm, setSearchTerm] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [isSimulating, setIsSimulating] = useState(false);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPayOSDialogOpen, setIsPayOSDialogOpen] = useState(false);
 
@@ -138,6 +139,33 @@ export default function WebhookLogs() {
     }
   };
 
+  const handleDelete = async (id: string) => {
+    if (!db || !confirm('Xóa bản tin nhật ký này?')) return;
+    const logRef = doc(db, 'webhook_logs', id);
+    deleteDoc(logRef).catch(e => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: logRef.path,
+        operation: 'delete',
+      }));
+    });
+  };
+
+  const handleDeleteAll = async () => {
+    if (!db || logs.length === 0) return;
+    if (!confirm(`CẢNH BÁO: Bạn có muốn xóa sạch ${logs.length} bản tin nhật ký hiện tại?`)) return;
+
+    setIsDeletingAll(true);
+    try {
+      const deletePromises = logs.map(log => deleteDoc(doc(db, 'webhook_logs', log.id)));
+      await Promise.all(deletePromises);
+      toast({ title: "Thành công", description: "Đã xóa toàn bộ nhật ký đang hiển thị." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể xóa sạch dữ liệu." });
+    } finally {
+      setIsDeletingAll(false);
+    }
+  };
+
   const webhookUrl = `${baseUrl}/api/webhook/paymacrodroid`;
   const payosWebhookUrl = `${baseUrl}/api/webhook/payos`;
 
@@ -155,6 +183,16 @@ export default function WebhookLogs() {
         </div>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <Button 
+            variant="destructive" 
+            className="h-11 rounded-xl font-bold gap-2 px-4 shadow-lg shadow-red-500/10 order-last sm:order-none w-full sm:w-auto"
+            onClick={handleDeleteAll}
+            disabled={isDeletingAll || logs.length === 0}
+          >
+            {isDeletingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+            Xóa Tất Cả
+          </Button>
+
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" className="bg-primary/5 text-primary border-primary/20 hover:bg-primary/10 gap-2 h-11 rounded-xl flex-1 font-bold">
@@ -265,7 +303,7 @@ export default function WebhookLogs() {
           <div className="text-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-100"><Info className="w-12 h-12 text-slate-200 mx-auto mb-4" /><p className="font-bold text-slate-400">Chưa có bản tin nào</p></div>
         ) : (
           filteredLogs.map((log) => (
-            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/20 transition-all shadow-sm rounded-2xl">
+            <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/20 transition-all shadow-sm rounded-2xl relative group">
               <div className="flex flex-col md:flex-row">
                 <div className={`md:w-1.5 w-full h-1.5 md:h-auto ${log.status === 'success' ? 'bg-emerald-500' : log.status === 'error' ? 'bg-red-500' : 'bg-blue-500'}`} />
                 <div className="flex-1 p-5">
@@ -279,6 +317,14 @@ export default function WebhookLogs() {
                         <p className="text-[10px] text-muted-foreground font-medium">{log.createdAt?.toDate ? format(log.createdAt.toDate(), 'HH:mm:ss - dd/MM/yyyy', { locale: vi }) : 'Vừa xong'}</p>
                       </div>
                     </div>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={() => handleDelete(log.id)}
+                      className="h-8 w-8 text-slate-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                   <div className="bg-slate-950 rounded-xl p-4 font-mono text-[10px] text-emerald-400 border border-slate-800 shadow-inner overflow-x-auto custom-scrollbar">
                     <pre className="leading-relaxed whitespace-pre">{log.rawBody || 'Nội dung trống.'}</pre>
