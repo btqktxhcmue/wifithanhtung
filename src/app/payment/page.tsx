@@ -60,7 +60,7 @@ function PaymentContent() {
     return str.normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/Đ/g, 'D')
-      .replace(/[^a-zA-Z0-9_]/g, '_') // Thay tất cả ký tự lạ và khoảng trắng bằng gạch dưới
+      .replace(/[^a-zA-Z0-9_]/g, '_')
       .toUpperCase();
   };
 
@@ -112,19 +112,18 @@ function PaymentContent() {
     const bankBin = String(bin).trim();
     const accountNo = String(acc).trim();
 
-    // Field 38: Merchant Account Information (NAPAS)
     const beneficiary = f('00', bankBin) + f('01', accountNo);
     const merchantAccountInfo = f('00', 'A000000727') + f('01', beneficiary) + f('02', 'QRIBFTTA');
     
-    let payload = '000201' + '010212'; // Payload ID + Dynamic QR
+    let payload = '000201' + '010212';
     payload += f('38', merchantAccountInfo);
-    payload += '5303704'; // Currency VND
+    payload += '5303704';
     payload += f('54', cleanAmount);
-    payload += '5802VN'; // Country
-    payload += f('59', 'WIFILINK'); // Merchant Name
-    payload += f('60', 'VIETNAM');  // City
-    payload += f('62', f('08', cleanMemo)); // Field 62 sub 08 is content/memo
-    payload += '6304'; // CRC Tag
+    payload += '5802VN';
+    payload += f('59', 'WIFILINK');
+    payload += f('60', 'VIETNAM');
+    payload += f('62', f('08', cleanMemo));
+    payload += '6304';
     
     return payload + crc16(payload);
   };
@@ -212,14 +211,12 @@ function PaymentContent() {
     try {
       const txRef = doc(db, 'admins', adminId, 'transactions', txId);
       
-      // Bước 1: Kiểm tra tức thì từ Server
       const docSnap1 = await getDoc(txRef);
       if (docSnap1.exists() && docSnap1.data().status === 'success') {
         setStatus('success');
         return;
       }
 
-      // Bước 2: Chờ 3 giây để Webhook kịp xử lý và kiểm tra lại lần cuối
       await new Promise(resolve => setTimeout(resolve, 3000));
       
       const docSnap2 = await getDoc(txRef);
@@ -250,7 +247,6 @@ function PaymentContent() {
       return;
     }
 
-    // Tạo nội dung: SITE_USERNAME (Ví dụ: WIFI_NGUYENA)
     const sitePrefix = cleanStringForQR(systemConfig?.siteName || 'WIFI');
     const userClean = cleanStringForQR(username);
     const memo = `${sitePrefix}_${userClean}`;
@@ -409,16 +405,17 @@ function PaymentContent() {
             <div className="flex gap-3"><div className="w-5 h-5 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">3</div><p>Hotline hỗ trợ: <span className="text-primary font-bold">{paymentConfig?.phone || 'Liên hệ Admin'}</span></p></div>
           </CardContent></Card>
           
-          <Button 
-            className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black text-lg rounded-2xl shadow-xl shadow-primary/20 gap-3 transition-all active:scale-95"
-            onClick={moTrangTrungGianVietQR}
-            disabled={status === 'verifying'}
-          >
-            <div className="bg-white p-1.5 rounded-lg shadow-sm">
-              <Image src="https://img.vietqr.io/image/vietqr.png" alt="VietQR" width={28} height={14} unoptimized />
-            </div>
-            Mở App Ngân hàng
-          </Button>
+          {/* Chỉ hiển thị nút mở app nếu admin đã điền Client ID (Config PayOS) */}
+          {paymentConfig?.payosClientId && (
+            <Button 
+              className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black text-lg rounded-2xl shadow-xl shadow-primary/20 gap-3 transition-all active:scale-95"
+              onClick={moTrangTrungGianVietQR}
+              disabled={status === 'verifying'}
+            >
+              <Smartphone className="w-6 h-6" />
+              Mở App Ngân hàng
+            </Button>
+          )}
 
           <Button className="w-full h-16 font-black text-lg rounded-2xl border-2 hover:bg-slate-50 transition-all active:scale-95" variant="outline" onClick={handleManualVerification} disabled={status === 'verifying'}>{status === 'verifying' ? "Đang kiểm tra..." : "Tôi Đã Thanh Toán"}</Button>
           
