@@ -79,7 +79,7 @@ export async function getMikroTikSystemStats(config: any) {
     });
     const interfaces = intResponse.ok ? await intResponse.json() : [];
 
-    // 4. Get Profiles (for On-login Check)
+    // 4. Get Profiles
     const profResponse = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
@@ -114,6 +114,13 @@ export async function getMikroTikSystemStats(config: any) {
     });
     const activePPP = activePPPRes.ok ? await activePPPRes.json() : [];
 
+    // 9. Get TOTAL Hotspot Users
+    const totalUsersRes = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user`, {
+      headers: { 'Authorization': authHeader },
+      cache: 'no-store',
+    });
+    const totalUsers = totalUsersRes.ok ? await totalUsersRes.json() : [];
+
     return {
       success: true,
       identity: identity,
@@ -122,7 +129,8 @@ export async function getMikroTikSystemStats(config: any) {
       profiles: profiles,
       scripts: scripts,
       schedulers: schedulers,
-      activeOnlineCount: (Array.isArray(activeHotspot) ? activeHotspot.length : 0) + (Array.isArray(activePPP) ? activePPP.length : 0)
+      activeOnlineCount: (Array.isArray(activeHotspot) ? activeHotspot.length : 0) + (Array.isArray(activePPP) ? activePPP.length : 0),
+      totalUserCount: Array.isArray(totalUsers) ? totalUsers.length : 0
     };
   } catch (error: any) {
     return { success: false, message: error.message };

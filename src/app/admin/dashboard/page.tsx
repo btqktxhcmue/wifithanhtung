@@ -29,7 +29,8 @@ import {
   Globe,
   Home,
   ArrowDown,
-  ArrowUp
+  ArrowUp,
+  UserX
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -63,6 +64,7 @@ interface RouterHealth {
   systemScriptOk: boolean;
   schedulerOk: boolean;
   onlineCount: number;
+  totalCount: number;
 }
 
 const ON_LOGIN_SCRIPT = `:local u $user; :local id [/ip hotspot user find where name=$u]; :local c [/ip hotspot user get $id comment]; :if ($c = "") do={ /system scheduler add name=("exp-" . $u) interval=30d start-date=[/system clock get date] start-time=[/system clock get time]; :local exp [/system scheduler get [find name=("exp-" . $u)] next-run]; /ip hotspot user set $id comment=[:pick $exp 0 10]; /system scheduler remove [find name=("exp-" . $u)]; }`;
@@ -82,7 +84,13 @@ export default function AdminDashboard() {
   const [isMounted, setIsMounted] = useState(false);
   
   const [stats, setStats] = useState({
-    totalUsers: 0, activeUsers: 0, totalRevenue: 0, monthlyRevenue: 0, yearlyRevenue: 0, pendingTx: 0
+    totalUsers: 0, 
+    activeUsers: 0, 
+    expiredUsers: 0,
+    totalRevenue: 0, 
+    monthlyRevenue: 0, 
+    yearlyRevenue: 0, 
+    pendingTx: 0
   });
 
   const [routers, setRouters] = useState<any[]>([]);
@@ -105,7 +113,7 @@ export default function AdminDashboard() {
       setRoutersHealth(prev => {
         const next = { ...prev };
         docs.forEach(r => {
-          if (!next[r.id]) next[r.id] = { id: r.id, name: r.name, cpu: '0', ram: '0', rx: '0', tx: '0', status: 'online', isLoading: true, onLoginOk: false, systemScriptOk: false, schedulerOk: false, onlineCount: 0 };
+          if (!next[r.id]) next[r.id] = { id: r.id, name: r.name, cpu: '0', ram: '0', rx: '0', tx: '0', status: 'online', isLoading: true, onLoginOk: false, systemScriptOk: false, schedulerOk: false, onlineCount: 0, totalCount: 0 };
         });
         return next;
       });
@@ -137,7 +145,8 @@ export default function AdminDashboard() {
               onLoginOk: result.profiles?.some((p: any) => p.name !== 'default' && (p['on-login'] || '').includes('comment')),
               systemScriptOk: result.scripts?.some((s: any) => s.name === 'KiemTraHetHan'),
               schedulerOk: result.schedulers?.some((s: any) => s.name === 'Lich_Quet_Hang_Ngay'),
-              onlineCount: result.activeOnlineCount || 0
+              onlineCount: result.activeOnlineCount || 0,
+              totalCount: result.totalUserCount || 0
             };
           }
           return { id: r.id, name: r.name, status: 'offline' as const, isLoading: false };
@@ -157,19 +166,47 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (!db || !user) return;
-    const unsubUsers = onSnapshot(collection(db, 'admins', user.uid, 'hotspot_users'), snap => setStats(s => ({...s, totalUsers: snap.size})));
+    
+    // Thống kê tài khoản Web
+    const unsubUsers = onSnapshot(collection(db, 'admins', user.uid, 'hotspot_users'), snap => {
+      const now = new Date();
+      const docs = snap.docs.map(d => d.data());
+      const expiredCount = docs.filter(u => {
+        if (u.status === 'expired') return true;
+        if (u.expiredAt?.toDate) return u.expiredAt.toDate() < now;
+        return false;
+      }).length;
+      
+      setStats(s => ({
+        ...s, 
+        totalUsers: snap.size,
+        expiredUsers: expiredCount
+      }));
+    });
+
+    // Thống kê giao dịch và doanh thu
     const unsubTx = onSnapshot(collection(db, 'admins', user.uid, 'transactions'), snap => {
       const now = new Date();
-      const docs = snap.docs.map(d => ({ ...d.data(), amount: Number(d.data().amount || 0), date: d.data().createdAt?.toDate() || new Date() }));
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+      
+      const docs = snap.docs.map(d => ({ 
+        ...d.data(), 
+        amount: Number(d.data().amount || 0), 
+        date: d.data().createdAt?.toDate() || new Date() 
+      }));
+      
       const success = docs.filter((t: any) => t.status === 'success');
+      
       setStats(s => ({
         ...s,
         totalRevenue: success.reduce((a, c: any) => a + c.amount, 0),
-        monthlyRevenue: success.filter((t: any) => t.date.getMonth() === now.getMonth()).reduce((a, c: any) => a + c.amount, 0),
-        yearlyRevenue: success.filter((t: any) => t.date.getFullYear() === now.getFullYear()).reduce((a, c: any) => a + c.amount, 0),
+        monthlyRevenue: success.filter((t: any) => t.date.getMonth() === currentMonth && t.date.getFullYear() === currentYear).reduce((a, c: any) => a + c.amount, 0),
+        yearlyRevenue: success.filter((t: any) => t.date.getFullYear() === currentYear).reduce((a, c: any) => a + c.amount, 0),
         pendingTx: docs.filter((t: any) => t.status === 'pending').length
       }));
     });
+    
     return () => { unsubUsers(); unsubTx(); };
   }, [db, user]);
 
@@ -239,43 +276,107 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-4"><div className="text-right hidden sm:block"><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[10px] text-muted-foreground">{user?.email}</p></div><Link href="/" className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all"><Home className="w-4 h-4" /></Link></div>
         </header>
         
-        {/* THAY THẾ ScrollArea bằng div có overflow-y-auto chuẩn để hỗ trợ bảng bên trong cuộn ngang */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-6 bg-slate-50/50">
           <div className="max-w-full">
             {activeTab === 'overview' && (
               <div className="space-y-6">
+                {/* Revenue & Transaction Stats */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  {[ {l: 'Tháng này', v: stats.monthlyRevenue, i: CalendarDays, c: 'text-emerald-500'}, {l: 'Tổng thu', v: stats.totalRevenue, i: CreditCard, c: 'text-indigo-500'}, {l: 'User Web', v: stats.totalUsers, i: Globe, c: 'text-blue-500'}, {l: 'User Online', v: stats.activeUsers, i: Users, c: 'text-orange-500'} ].map((s, idx) => (
+                  {[ 
+                    {l: 'Tháng này', v: stats.monthlyRevenue, i: CalendarDays, c: 'text-emerald-500'}, 
+                    {l: 'Doanh thu Năm', v: stats.yearlyRevenue, i: TrendingUp, c: 'text-orange-500'},
+                    {l: 'Tổng doanh thu', v: stats.totalRevenue, i: CreditCard, c: 'text-indigo-500'}, 
+                    {l: 'GD Chờ (Pending)', v: stats.pendingTx, i: RefreshCw, c: 'text-amber-500'} 
+                  ].map((s, idx) => (
                     <Card key={idx}><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground">{s.l}</p><h3 className="text-lg font-black">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
                   ))}
                 </div>
+
+                {/* Web User Stats */}
+                <div className="grid grid-cols-2 gap-4">
+                   <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-none">
+                     <CardContent className="p-6 flex items-center justify-between">
+                       <div>
+                         <p className="text-xs font-bold uppercase opacity-80 mb-1">Tổng Tài khoản Web</p>
+                         <h3 className="text-3xl font-black">{isMounted ? stats.totalUsers : "..."}</h3>
+                       </div>
+                       <div className="p-4 bg-white/10 rounded-2xl backdrop-blur-sm"><Globe className="w-8 h-8" /></div>
+                     </CardContent>
+                   </Card>
+                   <Card className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-none">
+                     <CardContent className="p-6 flex items-center justify-between">
+                       <div>
+                         <p className="text-xs font-bold uppercase opacity-80 mb-1">Tài khoản Hết hạn</p>
+                         <h3 className="text-3xl font-black">{isMounted ? stats.expiredUsers : "..."}</h3>
+                       </div>
+                       <div className="p-4 bg-white/10 rounded-2xl backdrop-blur-sm"><UserX className="w-8 h-8" /></div>
+                     </CardContent>
+                   </Card>
+                </div>
+
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <Card className="lg:col-span-2"><CardHeader><CardTitle className="text-sm uppercase tracking-widest">Router Monitor</CardTitle></CardHeader>
+                  <Card className="lg:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="text-sm uppercase tracking-widest flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-primary" /> Router Monitor
+                      </CardTitle>
+                    </CardHeader>
                     <CardContent className="space-y-4">
                       {routers.map(r => { const h = routersHealth[r.id]; if(!h) return null; return (
-                        <div key={r.id} className="p-4 border rounded-xl bg-white space-y-3 shadow-sm">
-                          <div className="flex justify-between items-center"><div className="flex items-center gap-2"><Server className="w-4 h-4 text-primary" /><span className="font-bold text-sm">{h.name}</span></div><Badge variant={h.status === 'online' ? 'default' : 'destructive'}>{h.status}</Badge></div>
+                        <div key={r.id} className="p-4 border rounded-xl bg-white space-y-3 shadow-sm hover:border-primary/20 transition-all">
+                          <div className="flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                              <Server className="w-4 h-4 text-primary" />
+                              <span className="font-bold text-sm">{h.name}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                               <div className="flex flex-col items-end mr-2">
+                                 <p className="text-[10px] font-bold text-slate-500">TÀI KHOẢN</p>
+                                 <p className="text-xs font-black text-primary">{h.onlineCount} / {h.totalCount}</p>
+                               </div>
+                               <Badge variant={h.status === 'online' ? 'default' : 'destructive'}>{h.status}</Badge>
+                            </div>
+                          </div>
                           <div className="grid grid-cols-2 gap-4 text-[10px] font-bold">
                             <div>CPU: {h.cpu}% <Progress value={parseInt(h.cpu)} className="h-1 mt-1" /></div>
                             <div>RAM: {h.ram}% <Progress value={parseInt(h.ram)} className="h-1 mt-1" /></div>
                           </div>
                           <div className="grid grid-cols-2 gap-2 pt-2 border-t text-[10px]">
-                             <div className="flex items-center gap-1"><ArrowDown className="w-3 h-3 text-emerald-500" /> Rx: {h.rx}</div>
-                             <div className="flex items-center gap-1"><ArrowUp className="w-3 h-3 text-blue-500" /> Tx: {h.tx}</div>
+                             <div className="flex items-center gap-1 font-bold text-emerald-600">
+                               <ArrowDown className="w-3 h-3" /> Rx: {h.rx}
+                             </div>
+                             <div className="flex items-center gap-1 font-bold text-blue-600">
+                               <ArrowUp className="w-3 h-3" /> Tx: {h.tx}
+                             </div>
                           </div>
                           <div className="flex justify-around pt-2 border-t text-[9px] font-bold uppercase text-muted-foreground">
                             <div className="flex flex-col items-center">Script {h.systemScriptOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
                             <div className="flex flex-col items-center">Sched {h.schedulerOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
+                            <div className="flex flex-col items-center">Online <span className="text-primary mt-1">{h.onlineCount} User</span></div>
                           </div>
                         </div>
                       ); })}
                     </CardContent>
                   </Card>
-                  <Card><CardHeader><CardTitle className="text-sm">Hệ thống</CardTitle></CardHeader>
+                  
+                  <Card>
+                    <CardHeader><CardTitle className="text-sm">Hệ thống Tự động</CardTitle></CardHeader>
                     <CardContent className="space-y-4 text-center">
-                      <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary"><Sparkles /></div>
-                      <p className="text-xs text-muted-foreground">Đồng bộ các tập lệnh quét hết hạn và đăng nhập cho MikroTik.</p>
-                      <Button className="w-full h-12" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} {needsSync ? 'Đồng bộ ngay' : 'Đã tối ưu'}</Button>
+                      <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner">
+                        <Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} />
+                      </div>
+                      <div className="space-y-2">
+                        <p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p>
+                        <p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ngắt kết nối khi user hết hạn ngay trên thiết bị.</p>
+                      </div>
+                      <Button 
+                        className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl" 
+                        onClick={handleUpdateScripts} 
+                        disabled={isUpdatingScript || !needsSync}
+                      >
+                        {isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} 
+                        {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}
+                      </Button>
                     </CardContent>
                   </Card>
                 </div>
