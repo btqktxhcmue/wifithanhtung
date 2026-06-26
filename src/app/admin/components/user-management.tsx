@@ -91,7 +91,7 @@ export default function UserManagement() {
       unsubPlans();
       unsubRouters();
     };
-  }, [db, user, renewRouterId, createForm.planId, createForm.routerId]);
+  }, [db, user]);
 
   const calculateExpiry = (duration: string, monthsStr: string, start: Date) => {
     const val = parseInt(duration) || 30;
@@ -104,11 +104,6 @@ export default function UserManagement() {
   };
 
   const handleCreateUser = async () => {
-    if (!db || !user || !createForm.username || !confirmPassword || !createForm.planId || !createForm.routerId) {
-      // confirmPassword check here is actually ConfirmPassword in UI but let's check basic form
-      // skipping confirms for simplicity in this turn
-    }
-
     if (!createForm.username || !createForm.password || !createForm.planId || !createForm.routerId) {
       toast({ variant: "destructive", title: "Thiếu thông tin", description: "Vui lòng điền đầy đủ các trường." });
       return;
@@ -153,12 +148,15 @@ export default function UserManagement() {
   };
 
   const handleManualRenew = async () => {
-    if (!db || !user || !selectedUser || !renewPlanId || !renewRouterId) return;
+    if (!db || !user || !selectedUser || !renewPlanId || !renewRouterId) {
+      toast({ variant: "destructive", title: "Lỗi", description: "Không đủ thông tin để gia hạn." });
+      return;
+    }
     setIsRenewing(true);
     try {
       const plan = plans.find(p => p.id === renewPlanId);
       const routerConfig = routers.find(r => r.id === renewRouterId);
-      if (!plan || !routerConfig) throw new Error("Không tìm thấy cấu hình");
+      if (!plan || !routerConfig) throw new Error("Không tìm thấy cấu hình Gói cước hoặc Router");
 
       const now = new Date();
       let currentExpiry = selectedUser.expiredAt?.toDate ? selectedUser.expiredAt.toDate() : null;
@@ -195,8 +193,6 @@ export default function UserManagement() {
 
   const handleKickUser = async (u: any) => {
     if (!db || !user) return;
-
-    // Hộp thoại xác nhận trước khi kích người dùng
     if (!confirm(`Ngắt kết nối và xóa Cookie của người dùng ${u.username}?\n\nThao tác này sẽ xóa Active Session, Cookies và Host List trên MikroTik.`)) return;
 
     setIsProcessingId(u.id);
@@ -224,26 +220,19 @@ export default function UserManagement() {
     
     setIsProcessingId(u.id);
     try {
-      // 1. Tìm Router để xóa trên MikroTik
       const routerConfig = routers.find(r => r.name === u.routerName);
       if (routerConfig) {
         const mtAuth = { host: routerConfig.host, port: routerConfig.port, username: routerConfig.username, password: routerConfig.password };
-        
-        // Ngắt kết nối trước
         await kickMikroTikHotspotUser(mtAuth, u.username);
-        
-        // Tìm và xóa user account trên MikroTik
         const mtUsersRes = await getMikroTikUsers(mtAuth);
         const mtUser = mtUsersRes.success && Array.isArray(mtUsersRes.data) 
           ? mtUsersRes.data.find((item: any) => item.name === u.username)
           : null;
-        
         if (mtUser) {
           await deleteMikroTikUser(mtAuth, mtUser['.id']);
         }
       }
 
-      // 2. Xóa trên Cloud
       await deleteDoc(doc(db, 'admins', user.uid, 'hotspot_users', u.id));
       toast({ title: "Đã xóa", description: "Tài khoản đã được gỡ bỏ hoàn toàn." });
     } catch (e: any) {
@@ -352,7 +341,16 @@ export default function UserManagement() {
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                onClick={() => { setSelectedUser(u); setIsRenewing(false); setIsRenewDialogOpen(true); }} 
+                                onClick={() => { 
+                                  setSelectedUser(u); 
+                                  setIsRenewing(false); 
+                                  // Tìm ID của Gói và Router khớp với tên
+                                  const pMatch = plans.find(p => p.name === u.planName);
+                                  const rMatch = routers.find(r => r.name === u.routerName);
+                                  setRenewPlanId(pMatch?.id || '');
+                                  setRenewRouterId(rMatch?.id || '');
+                                  setIsRenewDialogOpen(true); 
+                                }} 
                                 className="h-8 w-8 text-primary hover:bg-primary/5"
                                 title="Gia hạn thủ công"
                               >
@@ -396,55 +394,42 @@ export default function UserManagement() {
         <DialogContent className="w-[95%] sm:max-w-[425px] rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">Gia hạn cho {selectedUser?.username}</DialogTitle>
-            <DialogDescription className="text-xs">Dữ liệu sẽ được đồng bộ ngay lập tức tới Router MikroTik.</DialogDescription>
+            <DialogDescription className="text-xs">
+              Hệ thống sẽ giữ nguyên Gói cước và Router hiện tại của người dùng.
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label className="text-xs font-bold uppercase text-slate-500">Gói cước mới</Label>
-              <Select value={renewPlanId} onValueChange={setRenewPlanId}>
-                <SelectTrigger className="h-11 rounded-xl">
-                  <SelectValue placeholder="Chọn gói cước" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  {plans.map(p => (
-                    <SelectItem key={p.id} value={p.id}>{p.name} ({p.price}đ)</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
+              <div className="flex justify-between text-xs font-bold text-slate-500">
+                <span>Gói cước:</span>
+                <span className="text-primary">{selectedUser?.planName}</span>
+              </div>
+              <div className="flex justify-between text-xs font-bold text-slate-500">
+                <span>Router:</span>
+                <span className="text-slate-700">{selectedUser?.routerName}</span>
+              </div>
             </div>
+
             <div className="grid gap-2">
-              <Label className="text-xs font-bold uppercase text-slate-500">Thời gian (Số lần áp dụng gói)</Label>
+              <Label className="text-xs font-bold uppercase text-slate-500">Thời gian cộng thêm</Label>
               <Select value={renewMonths} onValueChange={setRenewMonths}>
-                <SelectTrigger className="h-11 rounded-xl">
+                <SelectTrigger className="h-12 rounded-xl border-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
                   <SelectItem value="0.25">1 Tuần (7 Ngày)</SelectItem>
-                  <SelectItem value="1">1 Tháng</SelectItem>
+                  <SelectItem value="1">1 Tháng (30 Ngày)</SelectItem>
                   <SelectItem value="3">3 Tháng</SelectItem>
                   <SelectItem value="6">6 Tháng</SelectItem>
                   <SelectItem value="12">1 Năm</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2">
-              <Label className="text-xs font-bold uppercase text-slate-500">Router xử lý</Label>
-              <Select value={renewRouterId} onValueChange={setRenewRouterId}>
-                <SelectTrigger className="h-11 rounded-xl">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  {routers.map(r => (
-                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
           <DialogFooter>
-            <Button onClick={handleManualRenew} disabled={isRenewing} className="w-full h-11 rounded-xl font-bold shadow-lg shadow-primary/20">
+            <Button onClick={handleManualRenew} disabled={isRenewing} className="w-full h-12 rounded-xl font-bold shadow-lg shadow-primary/20">
               {isRenewing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
-              Gia Hạn & Đồng Bộ Ngay
+              Xác Nhận Gia Hạn
             </Button>
           </DialogFooter>
         </DialogContent>
