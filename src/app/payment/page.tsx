@@ -55,6 +55,55 @@ function PaymentContent() {
   
   const isCreatedRef = useRef(false);
 
+  // Helper mapping common banks to BINs for EMVCo generation
+  const getBankBin = (bankName: string) => {
+    const name = bankName.toLowerCase().replace(/\s/g, '');
+    if (name.includes('vcb') || name.includes('vietcom')) return '970436';
+    if (name.includes('bidv')) return '970418';
+    if (name.includes('tcb') || name.includes('techcom')) return '970407';
+    if (name.includes('vtb') || name.includes('vietin')) return '970415';
+    if (name.includes('mb')) return '970422';
+    if (name.includes('acb')) return '970416';
+    if (name.includes('vp')) return '970432';
+    if (name.includes('vib')) return '970441';
+    if (name.includes('stb') || name.includes('sacom')) return '970403';
+    if (name.includes('hdb')) return '970437';
+    if (name.includes('shb')) return '970443';
+    if (name.includes('tpb') || name.includes('tienphong')) return '970423';
+    if (name.includes('msb')) return '970426';
+    if (name.includes('ocb')) return '970448';
+    if (name.includes('agri')) return '970405';
+    return '970436'; // Default to VCB
+  };
+
+  function crc16(data: string) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < data.length; i++) {
+      crc ^= data.charCodeAt(i) << 8;
+      for (let j = 0; j < 8; j++) {
+        if ((crc & 0x8000) !== 0) {
+          crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+        } else {
+          crc = (crc << 1) & 0xFFFF;
+        }
+      }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+  }
+
+  const generateEMVCo = (bin: string, acc: string, amount: string, memo: string) => {
+    const f = (id: string, val: string) => id + val.length.toString().padStart(2, '0') + val;
+    const merchantAccountInfo = f('00', 'A000000727') + f('01', f('00', bin) + f('01', acc)) + f('02', '08QRIBFTTA');
+    let payload = '000201' + '010212';
+    payload += f('38', merchantAccountInfo);
+    payload += '5303704';
+    payload += f('54', amount);
+    payload += '5802VN';
+    payload += f('62', f('08', memo));
+    payload += '6304';
+    return payload + crc16(payload);
+  };
+
   useEffect(() => {
     async function createTransaction() {
       if (!db || !adminId || !planId || !routerId || isCreatedRef.current) return;
@@ -138,26 +187,56 @@ function PaymentContent() {
     setStatus('verifying');
     try {
       const txRef = doc(db, 'admins', adminId, 'transactions', txId);
-      const docSnap = await getDoc(txRef);
+      
+      // Kiểm tra lần 1
+      let docSnap = await getDoc(txRef);
+      if (docSnap.exists() && docSnap.data().status === 'success') {
+        setStatus('success');
+        return;
+      }
+
+      // Đợi 3 giây để Webhook kịp xử lý nếu có độ trễ
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      
+      // Kiểm tra lần 2 trực tiếp từ server
+      docSnap = await getDoc(txRef);
       if (docSnap.exists() && docSnap.data().status === 'success') {
         setStatus('success');
       } else {
-        setTimeout(() => {
-          if (status !== 'success') {
-            setStatus('pending');
-            toast({ title: "Đang chờ ngân hàng", description: "Hệ thống vẫn chưa nhận được thông tin. Đảm bảo đúng nội dung CK." });
-          }
-        }, 3000);
+        setStatus('pending');
+        toast({ 
+          variant: "destructive",
+          title: "Đang chờ ngân hàng", 
+          description: "Hệ thống vẫn chưa nhận được thông tin. Hãy đảm bảo bạn đã chuyển đúng số tiền và nội dung." 
+        });
       }
     } catch (error) {
       setStatus('pending');
     }
   };
 
+  const moTrangTrungGianVietQR = () => {
+    if (!paymentConfig) return;
+    
+    const bin = getBankBin(paymentConfig.bankName || '');
+    const acc = paymentConfig.accountNo || '';
+    const memo = (systemConfig?.siteName || 'Hotspot') + '_' + username;
+    const qrString = generateEMVCo(bin, acc, amount, memo);
+    
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    
+    if (!isMobile) {
+      alert("Tính năng mở App trực tiếp chỉ hoạt động trên ĐIỆN THOẠI.\n\nBạn vui lòng dùng điện thoại mở App ngân hàng để QUÉT MÃ QR đang hiển thị trên màn hình nhé!");
+      return;
+    }
+
+    const encodedQr = encodeURIComponent(qrString);
+    window.location.href = `https://dl.vietqr.io/pay?qr=${encodedQr}`;
+  };
+
   const handleCancelPayment = () => {
     if (db && adminId && txId) {
       const txRef = doc(db, 'admins', adminId, 'transactions', txId);
-      // Xóa giao dịch không chặn luồng điều hướng
       deleteDoc(txRef).catch(async (serverError) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: txRef.path,
@@ -177,27 +256,18 @@ function PaymentContent() {
     if (!ctx) return;
     const brand = (systemConfig?.siteName || 'HOTSPOT').toUpperCase();
     
-    // Background
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Border
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
-
-    // Title
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
     ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
-
-    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(100, 110); ctx.lineTo(500, 110); ctx.stroke();
-
-    // Labels
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '24px Arial';
     ctx.textAlign = 'left';
@@ -206,15 +276,12 @@ function PaymentContent() {
     ctx.fillText('Mật khẩu:', 100, 260);
     ctx.fillText('Gói cước:', 100, 310);
     ctx.fillText('Hết hạn:', 100, 360);
-
-    // Values
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px Arial';
     ctx.fillText(userData?.fullName || fullName || 'Khách hàng', 300, 160);
     ctx.fillText(username || 'N/A', 300, 210);
     ctx.fillText(password || '---', 300, 260);
     ctx.fillText(planName, 300, 310);
-    
     ctx.fillStyle = '#38bdf8';
     let expiryStr = 'Theo gói cước';
     if (userData?.expiredAt?.toDate) {
@@ -222,7 +289,6 @@ function PaymentContent() {
     }
     ctx.fillText(expiryStr, 300, 360);
 
-    // Footer - Hotline
     if (paymentConfig?.phone) {
       ctx.fillStyle = '#ffffff44';
       ctx.font = 'bold 18px Arial';
@@ -248,16 +314,14 @@ function PaymentContent() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const getBankId = (bankName: string) => {
+  const getBankIdShort = (bankName: string) => {
     if (!bankName) return 'vcb';
     const match = bankName.match(/\(([^)]+)\)/);
-    if (match && match[1]) {
-      return match[1].toLowerCase().trim();
-    }
+    if (match && match[1]) return match[1].toLowerCase().trim();
     return bankName.toLowerCase().trim().split(' ')[0];
   };
 
-  const bankId = getBankId(paymentConfig?.bankName || '');
+  const bankId = getBankIdShort(paymentConfig?.bankName || '');
   const qrUrl = paymentConfig ? `https://img.vietqr.io/image/${bankId}-${paymentConfig.accountNo}-print.png?amount=${amount}&addInfo=${encodeURIComponent((systemConfig?.siteName || 'Hotspot') + '_' + username)}&accountName=${encodeURIComponent(paymentConfig.accountName)}` : '';
 
   if (status === 'success') {
@@ -303,9 +367,21 @@ function PaymentContent() {
             <div className="w-full flex justify-between"><span>Nội dung:</span><span className="font-bold text-accent bg-accent/10 px-2 rounded">{(systemConfig?.siteName || 'Hotspot')}_{username}</span></div>
           </CardFooter>
         </Card>
-        <div className="flex flex-col gap-6">
-          <Card className="bg-card/40 border-white/5 rounded-[2rem]"><CardContent className="pt-6 space-y-4 text-xs text-muted-foreground leading-relaxed"><p>• Không thay đổi nội dung chuyển khoản.</p><p>• Kích hoạt tự động trong vòng 30-60 giây.</p><p>• Hỗ trợ: {paymentConfig?.phone || 'Liên hệ Admin'}</p></CardContent></Card>
-          <Button className="w-full h-14 font-bold text-lg rounded-2xl" onClick={handleManualVerification} disabled={status === 'verifying'}>{status === 'verifying' ? "Đang kiểm tra..." : "Tôi Đã Thanh Toán"}</Button>
+        <div className="flex flex-col gap-4">
+          <Card className="bg-card/40 border-white/5 rounded-[2rem]"><CardContent className="pt-6 space-y-4 text-[10px] text-muted-foreground leading-relaxed"><p>• Không thay đổi nội dung chuyển khoản.</p><p>• Kích hoạt tự động trong vòng 30-60 giây.</p><p>• Hỗ trợ: {paymentConfig?.phone || 'Liên hệ Admin'}</p></CardContent></Card>
+          
+          <Button 
+            className="w-full h-14 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 font-bold text-lg rounded-2xl shadow-xl shadow-blue-500/20 gap-3"
+            onClick={moTrangTrungGianVietQR}
+            disabled={status === 'verifying'}
+          >
+            <div className="bg-white p-1 rounded">
+              <Image src="https://img.vietqr.io/image/vietqr.png" alt="VietQR" width={24} height={12} unoptimized />
+            </div>
+            Mở App Ngân hàng
+          </Button>
+
+          <Button className="w-full h-14 font-bold text-lg rounded-2xl" variant="outline" onClick={handleManualVerification} disabled={status === 'verifying'}>{status === 'verifying' ? "Đang kiểm tra..." : "Tôi Đã Thanh Toán"}</Button>
           
           <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
             <AlertDialogTrigger asChild>
