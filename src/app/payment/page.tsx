@@ -55,6 +55,14 @@ function PaymentContent() {
   
   const isCreatedRef = useRef(false);
 
+  // Helper removing accents for QR compatibility
+  const removeAccents = (str: string) => {
+    return str.normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .replace(/[^a-zA-Z0-9_ ]/g, '');
+  };
+
   // Helper mapping common banks to BINs for EMVCo generation
   const getBankBin = (bankName: string) => {
     const name = bankName.toLowerCase().replace(/\s/g, '');
@@ -73,7 +81,7 @@ function PaymentContent() {
     if (name.includes('msb')) return '970426';
     if (name.includes('ocb')) return '970448';
     if (name.includes('agri')) return '970405';
-    return '970436'; // Default to VCB
+    return '970436'; 
   };
 
   function crc16(data: string) {
@@ -91,15 +99,24 @@ function PaymentContent() {
     return crc.toString(16).toUpperCase().padStart(4, '0');
   }
 
-  const generateEMVCo = (bin: string, acc: string, amount: string, memo: string) => {
-    const f = (id: string, val: string) => id + val.length.toString().padStart(2, '0') + val;
+  const generateEMVCo = (bin: string, acc: string, amountStr: string, memo: string) => {
+    const f = (id: string, val: string) => {
+      const v = val || "";
+      return id + v.length.toString().padStart(2, '0') + v;
+    };
+    
+    // Clean data
+    const cleanAmount = amountStr.replace(/\D/g, '') || "0";
+    const cleanMemo = removeAccents(memo).substring(0, 25);
+
     const merchantAccountInfo = f('00', 'A000000727') + f('01', f('00', bin) + f('01', acc)) + f('02', '08QRIBFTTA');
+    
     let payload = '000201' + '010212';
     payload += f('38', merchantAccountInfo);
     payload += '5303704';
-    payload += f('54', amount);
+    payload += f('54', cleanAmount);
     payload += '5802VN';
-    payload += f('62', f('08', memo));
+    payload += f('62', f('08', cleanMemo));
     payload += '6304';
     return payload + crc16(payload);
   };
@@ -151,12 +168,11 @@ function PaymentContent() {
           if (userSnap.exists()) {
             setUserData(userSnap.data());
           }
-          toast({ title: "Thanh toán thành công!", description: "Hệ thống đã xác nhận và kích hoạt tài khoản của bạn." });
         }
       }
     });
     return () => unsubscribe();
-  }, [db, adminId, txId, toast, username]);
+  }, [db, adminId, txId, username]);
 
   useEffect(() => {
     async function fetchConfigs() {
@@ -188,17 +204,17 @@ function PaymentContent() {
     try {
       const txRef = doc(db, 'admins', adminId, 'transactions', txId);
       
-      // Kiểm tra lần 1
+      // Kiểm tra lần 1 trực tiếp từ máy chủ (bỏ qua cache)
       let docSnap = await getDoc(txRef);
       if (docSnap.exists() && docSnap.data().status === 'success') {
         setStatus('success');
         return;
       }
 
-      // Đợi 3 giây để Webhook kịp xử lý nếu có độ trễ
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      // Đợi 2 giây để Webhook kịp xử lý nếu có độ trễ
+      await new Promise(resolve => setTimeout(resolve, 2000));
       
-      // Kiểm tra lần 2 trực tiếp từ server
+      // Kiểm tra lần 2
       docSnap = await getDoc(txRef);
       if (docSnap.exists() && docSnap.data().status === 'success') {
         setStatus('success');
@@ -206,27 +222,38 @@ function PaymentContent() {
         setStatus('pending');
         toast({ 
           variant: "destructive",
-          title: "Đang chờ ngân hàng", 
-          description: "Hệ thống vẫn chưa nhận được thông tin. Hãy đảm bảo bạn đã chuyển đúng số tiền và nội dung." 
+          title: "Chưa nhận được thanh toán", 
+          description: "Ngân hàng chưa xác nhận giao dịch của bạn. Vui lòng đảm bảo bạn đã chuyển đúng số tiền và nội dung." 
         });
       }
     } catch (error) {
       setStatus('pending');
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể kết nối máy chủ để kiểm tra." });
     }
   };
 
   const moTrangTrungGianVietQR = () => {
-    if (!paymentConfig) return;
+    if (!paymentConfig || !amount || !username) return;
     
     const bin = getBankBin(paymentConfig.bankName || '');
-    const acc = paymentConfig.accountNo || '';
-    const memo = (systemConfig?.siteName || 'Hotspot') + '_' + username;
+    const acc = (paymentConfig.accountNo || '').toString().trim();
+    
+    if (!bin || !acc) {
+      toast({ variant: "destructive", title: "Lỗi cấu hình", description: "Thông tin ngân hàng không hợp lệ." });
+      return;
+    }
+
+    const memo = (systemConfig?.siteName || 'WIFILINK') + '_' + username;
     const qrString = generateEMVCo(bin, acc, amount, memo);
     
+    if (!qrString || qrString.length < 20) {
+      toast({ variant: "destructive", title: "Lỗi kỹ thuật", description: "Không thể tạo chuỗi thanh toán." });
+      return;
+    }
+
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    
     if (!isMobile) {
-      alert("Tính năng mở App trực tiếp chỉ hoạt động trên ĐIỆN THOẠI.\n\nBạn vui lòng dùng điện thoại mở App ngân hàng để QUÉT MÃ QR đang hiển thị trên màn hình nhé!");
+      alert("Tính năng mở App trực tiếp chỉ hoạt động trên ĐIỆN THOẠI.\n\nBạn vui lòng dùng điện thoại mở App ngân hàng để QUÉT MÃ QR nhé!");
       return;
     }
 
