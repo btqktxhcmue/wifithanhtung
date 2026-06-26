@@ -216,6 +216,7 @@ export default function MikroTikUsers() {
       status: userData.disabled === 'true' ? 'expired' : 'active',
       createdAt: serverTimestamp(),
       expiredAt: expiredAt,
+      updatedAt: serverTimestamp(),
     };
 
     setDoc(userRef, data, { merge: true })
@@ -298,7 +299,7 @@ export default function MikroTikUsers() {
       <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
         <div className="w-full sm:w-auto">
           <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Tài khoản trên MikroTik</h2>
-          <p className="text-muted-foreground text-sm">Quản lý tài khoản và ngày hết hạn trực tiếp trên thiết bị</p>
+          <p className="text-muted-foreground text-sm">Quản lý tài khoản trực tiếp trên thiết bị</p>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
@@ -480,3 +481,4 @@ export default function MikroTikUsers() {
     </div>
   );
 }
+
