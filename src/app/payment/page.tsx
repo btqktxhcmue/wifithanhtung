@@ -219,7 +219,19 @@ function PaymentContent() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const bankId = paymentConfig?.bankName?.match(/\(([^)]+)\)/)?.[1]?.toLowerCase() || 'vcb';
+  // Logic trích xuất bankId chuẩn Napas
+  const getBankId = (bankName: string) => {
+    if (!bankName) return 'vcb';
+    // Tìm mã trong ngoặc (ví dụ: Vietcombank (VCB))
+    const match = bankName.match(/\(([^)]+)\)/);
+    if (match && match[1]) {
+      return match[1].toLowerCase().trim();
+    }
+    // Nếu không có ngoặc, lấy chính tên đó (ví dụ: bidv, bidv bank)
+    return bankName.toLowerCase().trim().split(' ')[0];
+  };
+
+  const bankId = getBankId(paymentConfig?.bankName || '');
   const qrUrl = paymentConfig ? `https://img.vietqr.io/image/${bankId}-${paymentConfig.accountNo}-print.png?amount=${amount}&addInfo=${encodeURIComponent((systemConfig?.siteName || 'Hotspot') + '_' + username)}&accountName=${encodeURIComponent(paymentConfig.accountName)}` : '';
 
   if (status === 'success') {
