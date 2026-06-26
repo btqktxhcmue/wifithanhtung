@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info, ShieldAlert, Key } from 'lucide-react';
+import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info, ShieldAlert, Key, QrCode, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,7 @@ import { testMikroTikConnection } from '@/actions/mikrotik';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, getDoc } from 'firebase/firestore';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import Image from 'next/image';
 
 export default function MikroTikConfig() {
   const { toast } = useToast();
@@ -23,6 +24,7 @@ export default function MikroTikConfig() {
   const [routers, setRouters] = useState<any[]>([]);
   const [isLoadingRouters, setIsLoadingRouters] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [siteName, setSiteName] = useState('Hotspot');
 
   const [routerForm, setRouterForm] = useState({
     id: '',
@@ -68,6 +70,12 @@ export default function MikroTikConfig() {
 
   useEffect(() => {
     if (!db || !user) return;
+
+    // Load Site Name
+    const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
+    getDoc(systemRef).then(snap => {
+      if (snap.exists()) setSiteName(snap.data().siteName || 'Hotspot');
+    });
 
     const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
     getDoc(paymentRef)
@@ -207,6 +215,19 @@ export default function MikroTikConfig() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Logic trích xuất bankId chuẩn Napas để hiển thị Preview
+  const getBankId = (bankName: string) => {
+    if (!bankName) return 'vcb';
+    const match = bankName.match(/\(([^)]+)\)/);
+    if (match && match[1]) {
+      return match[1].toLowerCase().trim();
+    }
+    return bankName.toLowerCase().trim().split(' ')[0];
+  };
+
+  const bankId = getBankId(paymentForm.bankName);
+  const qrPreviewUrl = `https://img.vietqr.io/image/${bankId}-${paymentForm.accountNo}-print.png?amount=10000&addInfo=${encodeURIComponent(siteName + '_TEST')}&accountName=${encodeURIComponent(paymentForm.accountName)}`;
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
@@ -312,7 +333,7 @@ export default function MikroTikConfig() {
         </CardContent>
       </Card>
 
-      <Card className="bg-white border-slate-100 shadow-sm max-w-2xl mx-auto">
+      <Card className="bg-white border-slate-100 shadow-sm max-w-4xl mx-auto">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div className="space-y-1 w-full">
             <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2 text-emerald-600">
@@ -321,75 +342,116 @@ export default function MikroTikConfig() {
             <CardDescription className="text-center sm:text-left">Thông tin nhận tiền và xác thực thanh toán</CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4 pt-4">
-          <Alert className="bg-blue-50 border-blue-100">
-            <Info className="h-4 w-4 text-blue-600" />
-            <AlertDescription className="text-xs text-blue-700">
-              Nhập mã ngân hàng chuẩn Napas. Ví dụ: <strong>BIDV</strong>, <strong>VCB</strong>, <strong>TCB</strong>.
-            </AlertDescription>
-          </Alert>
-          <div className="space-y-2">
-            <Label htmlFor="bankName">Tên ngân hàng (Mã viết tắt)</Label>
-            <Input id="bankName" value={paymentForm.bankName} onChange={handlePaymentInputChange} placeholder="Ví dụ: BIDV" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="accountNo">Số tài khoản</Label>
-            <Input id="accountNo" value={paymentForm.accountNo} onChange={handlePaymentInputChange} placeholder="Số tài khoản thụ hưởng" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="accountName">Tên chủ tài khoản (Không dấu)</Label>
-            <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="NGUYEN VAN A" />
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="phone">Số điện thoại hỗ trợ khách hàng</Label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-              <Input id="phone" value={paymentForm.phone} onChange={handlePaymentInputChange} className="pl-10" placeholder="Số điện thoại liên hệ khi gặp lỗi" />
+        <CardContent className="pt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <Alert className="bg-blue-50 border-blue-100">
+                <Info className="h-4 w-4 text-blue-600" />
+                <AlertDescription className="text-xs text-blue-700">
+                  Nhập mã ngân hàng chuẩn Napas. Ví dụ: <strong>BIDV</strong>, <strong>VCB</strong>, <strong>TCB</strong>.
+                </AlertDescription>
+              </Alert>
+              <div className="space-y-2">
+                <Label htmlFor="bankName">Tên ngân hàng (Mã viết tắt)</Label>
+                <Input id="bankName" value={paymentForm.bankName} onChange={handlePaymentInputChange} placeholder="Ví dụ: BIDV" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accountNo">Số tài khoản</Label>
+                <Input id="accountNo" value={paymentForm.accountNo} onChange={handlePaymentInputChange} placeholder="Số tài khoản thụ hưởng" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accountName">Tên chủ tài khoản (Không dấu)</Label>
+                <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="NGUYEN VAN A" />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="phone">Số điện thoại hỗ trợ khách hàng</Label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input id="phone" value={paymentForm.phone} onChange={handlePaymentInputChange} className="pl-10" placeholder="Số điện thoại liên hệ khi gặp lỗi" />
+                </div>
+              </div>
+            </div>
+
+            {/* QR PREVIEW AREA */}
+            <div className="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
+              <div className="text-center space-y-2 mb-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-white rounded-full text-[10px] font-bold text-slate-500 shadow-sm border">
+                  <Eye className="w-3 h-3" /> XEM TRƯỚC MÃ QR
+                </div>
+                <p className="text-[10px] text-muted-foreground italic">Mã này dùng để kiểm tra thông tin ngân hàng của bạn.</p>
+              </div>
+              
+              <div className="bg-white p-4 rounded-2xl shadow-xl border-4 border-white ring-1 ring-slate-100 relative group">
+                <Image 
+                  src={qrPreviewUrl} 
+                  alt="QR Preview" 
+                  width={240} 
+                  height={240} 
+                  className="rounded-lg transition-all"
+                  unoptimized
+                />
+                <div className="absolute -bottom-2 -right-2 bg-emerald-500 text-white p-2 rounded-full shadow-lg">
+                  <QrCode className="w-4 h-4" />
+                </div>
+              </div>
+
+              <div className="mt-6 w-full space-y-2">
+                <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2">
+                  <span>Số tiền mẫu</span>
+                  <span className="text-emerald-600">10,000 VNĐ</span>
+                </div>
+                <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2">
+                  <span>Nội dung</span>
+                  <span className="text-primary">{siteName}_TEST</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 space-y-6">
+          <div className="pt-8 mt-8 border-t border-slate-100 space-y-6">
             <div className="flex items-center gap-2 text-primary font-bold">
               <ShieldAlert className="w-4 h-4" /> Bảo mật Webhook & API Keys
             </div>
             
-            <div className="space-y-2">
-              <Label htmlFor="checksumKey" className="text-xs font-bold uppercase text-slate-500">PayOS Checksum Key</Label>
-              <div className="relative">
-                <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
-                  id="checksumKey" 
-                  value={paymentForm.checksumKey} 
-                  onChange={handlePaymentInputChange} 
-                  placeholder="Dán mã Checksum Key từ PayOS Dashboard"
-                  type="password"
-                  className="pl-10"
-                />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="checksumKey" className="text-xs font-bold uppercase text-slate-500">PayOS Checksum Key</Label>
+                <div className="relative">
+                  <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    id="checksumKey" 
+                    value={paymentForm.checksumKey} 
+                    onChange={handlePaymentInputChange} 
+                    placeholder="Dán mã Checksum Key từ PayOS"
+                    type="password"
+                    className="pl-10"
+                  />
+                </div>
+                <p className="text-[10px] text-muted-foreground italic">Dùng để xác thực dữ liệu gửi từ PayOS Dashboard.</p>
               </div>
-              <p className="text-[10px] text-muted-foreground italic">Dùng để xác thực dữ liệu gửi từ PayOS.</p>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="webhookKey" className="text-xs font-bold uppercase text-slate-500">MacroDroid Webhook Key (x-api-key)</Label>
-              <div className="relative">
-                <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
-                  id="webhookKey" 
-                  value={paymentForm.webhookKey} 
-                  onChange={handlePaymentInputChange} 
-                  placeholder="Mã bí mật cho MacroDroid"
-                  type="password"
-                  className="pl-10"
-                />
+              <div className="space-y-2">
+                <Label htmlFor="webhookKey" className="text-xs font-bold uppercase text-slate-500">MacroDroid Webhook Key</Label>
+                <div className="relative">
+                  <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    id="webhookKey" 
+                    value={paymentForm.webhookKey} 
+                    onChange={handlePaymentInputChange} 
+                    placeholder="Mã bí mật cho MacroDroid"
+                    type="password"
+                    className="pl-10"
+                  />
+                </div>
+                <p className="text-[10px] text-muted-foreground italic">Mã này phải khớp với cấu hình trong MacroDroid của bạn.</p>
               </div>
-              <p className="text-[10px] text-muted-foreground italic">Mã này phải khớp với cấu hình trong MacroDroid của bạn.</p>
             </div>
           </div>
         </CardContent>
         <CardFooter className="pt-2">
-          <Button className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSavePayment} disabled={isSaving}>
-            <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Thông Tin Cấu Hình"}
+          <Button className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white h-12 rounded-xl font-bold shadow-lg shadow-emerald-500/20" onClick={handleSavePayment} disabled={isSaving}>
+            <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Toàn Bộ Thông Tin Cấu Hình"}
           </Button>
         </CardFooter>
       </Card>
