@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from 'next/server';
 import { initializeFirebase } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, collection, query, getDocs, getDoc, updateDoc, Timestamp, collectionGroup } from 'firebase/firestore';
@@ -37,25 +38,19 @@ export async function POST(req: NextRequest) {
     const smsContent = body.text || body.message || rawContent || "";
     
     // 1. TRÍCH XUẤT DỮ LIỆU TỪ SMS
-    // Tìm số tiền (hỗ trợ nhiều định dạng ngân hàng Việt Nam)
     const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|Amount|GD):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
 
-    // Tìm nội dung chuyển khoản để lấy username
     const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
-    const fullContent = contentMatch ? contentMatch[1].trim() : "";
+    const fullContent = (contentMatch ? contentMatch[1].trim() : "").toString();
     
-    let usernamePart = "";
-    if (fullContent.includes('_')) {
-      usernamePart = fullContent.split('_').pop()?.trim().split(' ')[0] || "";
-    } else {
-      usernamePart = fullContent.split(' ').pop()?.trim() || "";
-    }
+    // Hỗ trợ cả dấu cách và dấu gạch dưới để linh hoạt nhất
+    let usernamePart = fullContent.split(/[ _]/).pop()?.trim() || "";
 
     // Fallback nếu không lấy được username từ nội dung chuẩn
     if (usernamePart.toUpperCase() === 'VND' || !usernamePart) {
-       const retryMatch = smsContent.match(/(?:WIFI|WIFILINK)_([a-zA-Z0-9]+)/i);
+       const retryMatch = smsContent.match(/(?:WIFI|WIFILINK)[ _]([a-zA-Z0-9]+)/i);
        if (retryMatch) usernamePart = retryMatch[1];
     }
 
@@ -85,7 +80,7 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 3. KIỂM TRA WEBHOOK KEY CỦA ADMIN ĐÓ (Lấy từ Firestore)
+    // 3. KIỂM TRA WEBHOOK KEY CỦA ADMIN ĐÓ
     const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
     const paymentSnap = await getDoc(paymentRef);
     const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "16021986") : "16021986";
@@ -110,7 +105,6 @@ export async function POST(req: NextRequest) {
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // TÍNH TOÁN NGÀY HẾT HẠN (CỘNG DỒN)
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
     const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     const existingUserSnap = await getDoc(userRef);

@@ -81,8 +81,9 @@ function SignupContent() {
       const basePrice = parseInt(selPlan.price.toString().replace(/\D/g, '')) || 0;
       const totalPrice = basePrice * parseInt(selectedMonths);
       
+      // Dùng khoảng trắng để ngân hàng nào cũng chấp nhận
       const sitePrefix = siteName.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const description = `${sitePrefix}_${username.trim()}`;
+      const description = `${sitePrefix} ${username.trim()}`;
 
       // 1. Gửi yêu cầu tạo Checkout URL từ Server Action
       const payosResult = await createPayOSPaymentLink({

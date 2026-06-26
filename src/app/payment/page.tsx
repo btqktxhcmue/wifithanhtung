@@ -55,12 +55,12 @@ function PaymentContent() {
   
   const isCreatedRef = useRef(false);
 
-  // Helper removing accents and spaces for QR compatibility
+  // Helper removing accents but KEEPING spaces for bank compatibility
   const cleanStringForQR = (str: string) => {
     return str.normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/Đ/g, 'D')
-      .replace(/[^a-zA-Z0-9_]/g, '_')
+      .replace(/[^a-zA-Z0-9 ]/g, '') // Cho phép khoảng trắng
       .toUpperCase();
   };
 
@@ -249,7 +249,8 @@ function PaymentContent() {
 
     const sitePrefix = cleanStringForQR(systemConfig?.siteName || 'WIFI');
     const userClean = cleanStringForQR(username);
-    const memo = `${sitePrefix}_${userClean}`;
+    // Dùng khoảng trắng để đảm bảo mở app ngân hàng nào cũng được
+    const memo = `${sitePrefix} ${userClean}`;
     
     const qrString = generateEMVCo(bin, acc, amount, memo);
     
@@ -350,7 +351,8 @@ function PaymentContent() {
   };
 
   const bankId = getBankIdShort(paymentConfig?.bankName || '');
-  const qrUrl = paymentConfig ? `https://img.vietqr.io/image/${bankId}-${paymentConfig.accountNo}-print.png?amount=${amount}&addInfo=${encodeURIComponent((systemConfig?.siteName || 'Hotspot') + '_' + username)}&accountName=${encodeURIComponent(paymentConfig.accountName)}` : '';
+  // Dùng dấu cách cho đồng bộ với mã QR chuẩn
+  const qrUrl = paymentConfig ? `https://img.vietqr.io/image/${bankId}-${paymentConfig.accountNo}-print.png?amount=${amount}&addInfo=${encodeURIComponent((systemConfig?.siteName || 'Hotspot') + ' ' + username)}&accountName=${encodeURIComponent(paymentConfig.accountName)}` : '';
 
   if (status === 'success') {
     return (
@@ -395,7 +397,7 @@ function PaymentContent() {
           </CardContent>
           <CardFooter className="bg-slate-50/50 flex flex-col gap-3 p-8 text-sm border-t border-slate-100">
             <div className="w-full flex justify-between items-center"><span className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Số tiền</span><span className="font-black text-primary text-2xl tabular-nums">{Number(amount).toLocaleString()}đ</span></div>
-            <div className="w-full flex justify-between items-center"><span className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Nội dung</span><span className="font-black text-accent-foreground bg-accent/10 px-3 py-1 rounded-lg">{(systemConfig?.siteName || 'Hotspot')}_{username}</span></div>
+            <div className="w-full flex justify-between items-center"><span className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Nội dung</span><span className="font-black text-accent-foreground bg-accent/10 px-3 py-1 rounded-lg">{(systemConfig?.siteName || 'Hotspot')} {username}</span></div>
           </CardFooter>
         </Card>
         <div className="flex flex-col gap-4">

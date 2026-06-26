@@ -80,7 +80,7 @@ function RenewContent() {
       const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
       
       const sitePrefix = siteName.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const description = `${sitePrefix}_${user.username}`;
+      const description = `${sitePrefix} ${user.username}`;
 
       // 1. Tạo Link PayOS
       const payosResult = await createPayOSPaymentLink({

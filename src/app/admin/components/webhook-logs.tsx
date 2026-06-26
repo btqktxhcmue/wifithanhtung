@@ -30,12 +30,12 @@ export default function WebhookLogs() {
 
   // States for PayOS Simulation
   const [payosSimAmount, setPayosSimAmount] = useState('10000');
-  const [payosSimDescription, setPayosSimDescription] = useState('WIFILINK_username');
+  const [payosSimDescription, setPayosSimDescription] = useState('WIFILINK username');
 
   const bankSamples = {
-    bidv: `BIDV xin thông báo tới Quý khách\nThời gian giao dịch: 22:19 29/01/2026\nTài khoản thanh toán: 5111013476\nSố tiên GD: +10,000 VND\nSố dư cuối: 225,185,848 VND\nNội dung giao dịch: WIFI_username \nMa giao dich: 0393BzIW-86WYjwgQF`,
-    vcb: `VCB: +10,000VND vao TK 0011000123456; Luc 29-01-2026 22:19. SD: 100,225,185VND. ND: WIFI_username Ma GD: 123456789`,
-    tcb: `TCB: TK 1902... thanh toan +10,000VND; luc 29/01/2026 22:19. ND: WIFI_username`
+    bidv: `BIDV xin thông báo tới Quý khách\nThời gian giao dịch: 22:19 29/01/2026\nTài khoản thanh toán: 5111013476\nSố tiên GD: +10,000 VND\nSố dư cuối: 225,185,848 VND\nNội dung giao dịch: WIFI username \nMa giao dich: 0393BzIW-86WYjwgQF`,
+    vcb: `VCB: +10,000VND vao TK 0011000123456; Luc 29-01-2026 22:19. SD: 100,225,185VND. ND: WIFI username Ma GD: 123456789`,
+    tcb: `TCB: TK 1902... thanh toan +10,000VND; luc 29/01/2026 22:19. ND: WIFI username`
   };
 
   const [testMessage, setTestMessage] = useState(bankSamples.bidv);
@@ -104,7 +104,6 @@ export default function WebhookLogs() {
     if (!user) return;
     setIsSimulating(true);
     try {
-      // Giả lập cấu hình JSON chuẩn của PayOS
       const payload = {
         code: "00",
         desc: "success",
@@ -209,10 +208,10 @@ export default function WebhookLogs() {
                     id="payos-desc" 
                     value={payosSimDescription} 
                     onChange={(e) => setPayosSimDescription(e.target.value)} 
-                    placeholder="WIFILINK_username" 
+                    placeholder="WIFILINK username" 
                     className="h-11 rounded-xl"
                   />
-                  <p className="text-[10px] text-muted-foreground italic">Nhập đúng nội dung (ví dụ: WIFILINK_user1) để khớp với giao dịch đang chờ.</p>
+                  <p className="text-[10px] text-muted-foreground italic">Dùng dấu cách giữa tên site và username (ví dụ: WIFILINK user1).</p>
                 </div>
               </div>
               <DialogFooter>

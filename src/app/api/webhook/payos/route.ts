@@ -61,7 +61,6 @@ export async function POST(req: NextRequest) {
     };
 
     // KIỂM TRA TRẠNG THÁI GIAO DỊCH TỪ PAYOS
-    // PayOS gửi về: { code: "00", desc: "success", data: {...}, signature: "..." }
     if (body.code !== "00" || !body.data) {
       await logEvent(`Nhận dữ liệu nhưng trạng thái chưa thành công (Code: ${body.code}).`, 'info');
       return NextResponse.json({ success: true });
@@ -69,15 +68,11 @@ export async function POST(req: NextRequest) {
 
     const paymentData = body.data;
     const amountNum = paymentData.amount;
-    const description = paymentData.description || "";
+    const description = (paymentData.description || "").toString().trim();
     
     // 1. TRÍCH XUẤT USERNAME TỪ NỘI DUNG CHUYỂN KHOẢN
-    let usernamePart = "";
-    if (description.includes('_')) {
-      usernamePart = description.split('_').pop()?.trim().split(' ')[0] || "";
-    } else {
-      usernamePart = description.split(' ').pop()?.trim() || "";
-    }
+    // Lấy từ cuối cùng làm username (Ngân hàng nào cũng hỗ trợ dấu cách)
+    let usernamePart = description.split(/[ _]/).pop()?.trim() || "";
 
     if (amountNum <= 0 || !usernamePart) {
       await logEvent(`Lỗi: Không tìm thấy thông tin hợp lệ trong nội dung: ${description}`, 'error');
@@ -92,7 +87,6 @@ export async function POST(req: NextRequest) {
       const data = d.data();
       if (data.status !== 'pending') return false;
       
-      // So khớp số tiền (bỏ qua định dạng dấu phẩy nếu có)
       const dbAmount = parseInt((data.amount || "0").toString().replace(/[,.]/g, ''));
       const dbUser = (data.username || "").toString().toLowerCase().trim();
       
@@ -106,7 +100,6 @@ export async function POST(req: NextRequest) {
 
     const targetTxRef = targetTxDoc.ref;
     const txData = targetTxDoc.data();
-    // TRÍCH XUẤT ADMIN ID TỪ ĐƯỜNG DẪN DOCUMENT (/admins/{adminId}/transactions/{txId})
     const actualAdminId = targetTxRef.path.split('/')[1];
 
     // 3. LẤY CHECKSUM KEY CỦA ADMIN ĐỂ XÁC THỰC CHỮ KÝ
