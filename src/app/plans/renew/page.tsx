@@ -4,7 +4,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, Wifi, Calendar, User, Zap, ShieldCheck, Loader2, ArrowRight, Clock, MapPin } from 'lucide-react';
+import { ChevronLeft, Wifi, Calendar, User, Zap, ShieldCheck, Loader2, ArrowRight, Clock, MapPin, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -109,6 +109,14 @@ function RenewContent() {
               </div>
             </Card>
           </div>
+        </div>
+
+        <div className="mt-12 flex justify-center">
+          <Button variant="ghost" asChild className="text-slate-500 hover:text-primary gap-2">
+            <Link href="/">
+              <Home className="w-4 h-4" /> Quay về trang chủ
+            </Link>
+          </Button>
         </div>
       </main>
     </div>
