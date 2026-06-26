@@ -36,7 +36,6 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import MikroTikConfig from '@/app/admin/components/mikrotik-config';
 import PlanManagement from '@/app/admin/components/plan-management';
 import UserManagement from '@/app/admin/components/user-management';
@@ -215,7 +214,7 @@ export default function AdminDashboard() {
         <div className="p-6 border-t"><Button variant="ghost" className="w-full justify-start text-red-500" onClick={() => signOut(auth!)}><LogOut className="w-4 h-4 mr-2" /> Thoát</Button></div>
       </aside>
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b flex items-center justify-between px-6 bg-white">
+        <header className="h-16 border-b flex items-center justify-between px-6 bg-white shrink-0">
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild><Button variant="ghost" size="icon" className="lg:hidden"><Menu /></Button></SheetTrigger>
             <SheetContent side="left" className="p-0 w-64">
@@ -239,8 +238,10 @@ export default function AdminDashboard() {
           </Sheet>
           <div className="flex items-center gap-4"><div className="text-right hidden sm:block"><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[10px] text-muted-foreground">{user?.email}</p></div><Link href="/" className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all"><Home className="w-4 h-4" /></Link></div>
         </header>
-        <ScrollArea className="flex-1 p-2 sm:p-6">
-          <div className="px-1 sm:px-0">
+        
+        {/* THAY THẾ ScrollArea bằng div có overflow-y-auto chuẩn để hỗ trợ bảng bên trong cuộn ngang */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-6 bg-slate-50/50">
+          <div className="max-w-full">
             {activeTab === 'overview' && (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -252,7 +253,7 @@ export default function AdminDashboard() {
                   <Card className="lg:col-span-2"><CardHeader><CardTitle className="text-sm uppercase tracking-widest">Router Monitor</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                       {routers.map(r => { const h = routersHealth[r.id]; if(!h) return null; return (
-                        <div key={r.id} className="p-4 border rounded-xl bg-slate-50/50 space-y-3">
+                        <div key={r.id} className="p-4 border rounded-xl bg-white space-y-3 shadow-sm">
                           <div className="flex justify-between items-center"><div className="flex items-center gap-2"><Server className="w-4 h-4 text-primary" /><span className="font-bold text-sm">{h.name}</span></div><Badge variant={h.status === 'online' ? 'default' : 'destructive'}>{h.status}</Badge></div>
                           <div className="grid grid-cols-2 gap-4 text-[10px] font-bold">
                             <div>CPU: {h.cpu}% <Progress value={parseInt(h.cpu)} className="h-1 mt-1" /></div>
@@ -289,7 +290,7 @@ export default function AdminDashboard() {
             {activeTab === 'plans' && <PlanManagement />}
             {activeTab === 'settings' && <SystemSettings />}
           </div>
-        </ScrollArea>
+        </div>
       </main>
     </div>
   );

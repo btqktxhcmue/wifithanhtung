@@ -185,7 +185,7 @@ export default function UserManagement() {
   });
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div className="w-full">
           <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Tài khoản trên Web</h2>
@@ -218,8 +218,9 @@ export default function UserManagement() {
 
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-2xl">
         <CardContent className="p-0">
-          <div className="overflow-x-auto custom-scrollbar">
-            <div className="min-w-[900px]">
+          {/* CONTAINER CUỘN NGANG BẮT BUỘC CHO DI ĐỘNG */}
+          <div className="w-full overflow-x-auto custom-scrollbar">
+            <div className="min-w-[850px] w-full">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">
@@ -252,39 +253,39 @@ export default function UserManagement() {
                       const isActuallyExpired = u.status === 'expired' || (u.expiredAt?.toDate && isAfter(new Date(), u.expiredAt.toDate()));
                       return (
                         <TableRow key={u.id} className="hover:bg-slate-50/30 transition-colors group">
-                          <TableCell className="px-4 py-4">
+                          <TableCell className="px-4 py-4 whitespace-nowrap">
                             <div className="flex flex-col">
-                              <span className="font-bold text-slate-900 text-sm whitespace-nowrap">{u.fullName || 'Chưa cập nhật'}</span>
-                              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider whitespace-nowrap">Router: {u.routerName || 'Mặc định'}</span>
+                              <span className="font-bold text-slate-900 text-sm">{u.fullName || 'Chưa cập nhật'}</span>
+                              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Router: {u.routerName || 'Mặc định'}</span>
                             </div>
                           </TableCell>
-                          <TableCell className="px-4">
-                            <div className="flex items-center gap-2 text-xs text-slate-600 whitespace-nowrap">
+                          <TableCell className="px-4 whitespace-nowrap">
+                            <div className="flex items-center gap-2 text-xs text-slate-600">
                               <User className="w-3.5 h-3.5 shrink-0 text-primary/70" />
                               <span className="font-medium">{u.username}</span>
                             </div>
                           </TableCell>
-                          <TableCell className="px-4">
-                            <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px] whitespace-nowrap font-bold">
+                          <TableCell className="px-4 whitespace-nowrap">
+                            <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px] font-bold">
                               {u.planName}
                             </Badge>
                           </TableCell>
-                          <TableCell className="px-4">
-                            <div className="flex items-center gap-2 text-[11px] text-slate-600 whitespace-nowrap font-medium">
+                          <TableCell className="px-4 whitespace-nowrap">
+                            <div className="flex items-center gap-2 text-[11px] text-slate-600 font-medium">
                               <Calendar className="w-3.5 h-3.5 shrink-0 text-primary/70" />
                               {u.expiredAt?.toDate ? format(u.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : '---'}
                             </div>
                           </TableCell>
-                          <TableCell className="px-4">
+                          <TableCell className="px-4 whitespace-nowrap">
                             <Badge className={cn(
-                              "text-[10px] whitespace-nowrap px-2 py-0.5 shadow-none font-bold",
+                              "text-[10px] px-2 py-0.5 shadow-none font-bold",
                               !isActuallyExpired ? 'bg-green-50 text-green-600 border-green-200' : 'bg-red-50 text-red-600 border-red-200'
                             )}>
                               {!isActuallyExpired ? 'Hoạt động' : 'Hết hạn'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right px-4">
-                            <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                          <TableCell className="text-right px-4 whitespace-nowrap">
+                            <div className="flex justify-end gap-1">
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
@@ -379,4 +380,3 @@ export default function UserManagement() {
     </div>
   );
 }
-

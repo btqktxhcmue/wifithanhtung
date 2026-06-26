@@ -295,7 +295,7 @@ export default function MikroTikUsers() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center sm:items-center gap-4 text-center sm:text-left">
         <div className="w-full sm:w-auto">
           <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Tài khoản trên MikroTik</h2>
@@ -325,15 +325,16 @@ export default function MikroTikUsers() {
       </div>
 
       <Card className="bg-white border-slate-100 shadow-sm rounded-2xl overflow-hidden">
-        <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-4">
+        <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-4 shrink-0">
           <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2">
             <Users className="w-5 h-5 text-primary" /> Danh sách Tài khoản Router
           </CardTitle>
           <CardDescription className="text-center sm:text-left text-[11px]">Dữ liệu được truy vấn thời gian thực từ thiết bị</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto custom-scrollbar">
-            <div className="min-w-[900px]">
+          {/* CONTAINER CUỘN NGANG BẮT BUỘC CHO DI ĐỘNG */}
+          <div className="w-full overflow-x-auto custom-scrollbar">
+            <div className="min-w-[850px] w-full">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">
@@ -358,29 +359,29 @@ export default function MikroTikUsers() {
                   ) : (
                     mtUsers.map((u, idx) => (
                       <TableRow key={idx} className="hover:bg-slate-50/30 transition-colors group">
-                        <TableCell className="px-4 font-bold text-slate-800">
-                          <div className="flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap">
+                        <TableCell className="px-4 font-bold text-slate-800 whitespace-nowrap">
+                          <div className="flex items-center gap-2 text-xs sm:text-sm">
                             <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                             <span>{u.name}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="px-4">
-                          <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px] whitespace-nowrap font-bold px-2">
+                        <TableCell className="px-4 whitespace-nowrap">
+                          <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[10px] font-bold px-2">
                             {u.profile}
                           </Badge>
                         </TableCell>
-                        <TableCell className="px-4">
-                          <div className="flex items-center gap-2 text-[11px] text-slate-600 font-medium whitespace-nowrap">
+                        <TableCell className="px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2 text-[11px] text-slate-600 font-medium">
                             <Calendar className="w-3.5 h-3.5 text-primary/70" />
                             {u.comment || 'Không giới hạn'}
                           </div>
                         </TableCell>
-                        <TableCell className="px-4">
+                        <TableCell className="px-4 whitespace-nowrap">
                           <Badge className={u.disabled === "true" ? "bg-red-50 text-red-600 border-red-200 text-[10px] shadow-none font-bold" : "bg-green-50 text-green-600 border-green-200 text-[10px] shadow-none font-bold"}>
                             {u.disabled === "true" ? "Đã khóa" : "Hoạt động"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right px-4">
+                        <TableCell className="text-right px-4 whitespace-nowrap">
                           <div className="flex justify-end gap-1">
                             <Button 
                               variant="ghost" 
@@ -481,4 +482,3 @@ export default function MikroTikUsers() {
     </div>
   );
 }
-
