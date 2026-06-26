@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info, ShieldAlert } from 'lucide-react';
+import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info, ShieldAlert, Key } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,6 +39,7 @@ export default function MikroTikConfig() {
     accountName: 'ADMIN MANAGER',
     phone: '',
     checksumKey: '',
+    webhookKey: '16021986',
   });
 
   useEffect(() => {
@@ -79,6 +80,7 @@ export default function MikroTikConfig() {
             accountName: data.accountName || '',
             phone: data.phone || '',
             checksumKey: data.checksumKey || '',
+            webhookKey: data.webhookKey || '16021986',
           });
         }
       })
@@ -164,7 +166,7 @@ export default function MikroTikConfig() {
     
     setDoc(paymentRef, data, { merge: true })
       .then(() => {
-        toast({ title: "Thành công", description: "Đã cập nhật cấu hình VietQR và PayOS." });
+        toast({ title: "Thành công", description: "Đã cập nhật cấu hình thanh toán và bảo mật." });
       })
       .catch(async (serverError) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -339,28 +341,49 @@ export default function MikroTikConfig() {
             <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="NGUYEN VAN A" />
           </div>
           
-          <div className="pt-4 border-t border-slate-100 space-y-4">
-            <div className="flex items-center gap-2 text-primary font-bold">
-              <ShieldAlert className="w-4 h-4" /> Bảo mật Webhook PayOS
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="checksumKey" className="text-xs font-bold uppercase text-slate-500">PayOS Checksum Key</Label>
-              <Input 
-                id="checksumKey" 
-                value={paymentForm.checksumKey} 
-                onChange={handlePaymentInputChange} 
-                placeholder="Dán mã Checksum Key từ PayOS Dashboard"
-                type="password"
-              />
-              <p className="text-[10px] text-muted-foreground italic">Dùng để xác thực dữ liệu gửi từ PayOS. Bạn có thể thay đổi bất cứ lúc nào mà không cần deploy lại.</p>
-            </div>
-          </div>
-
           <div className="space-y-2">
             <Label htmlFor="phone">Số điện thoại hỗ trợ khách hàng</Label>
             <div className="relative">
               <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
               <Input id="phone" value={paymentForm.phone} onChange={handlePaymentInputChange} className="pl-10" placeholder="Số điện thoại liên hệ khi gặp lỗi" />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 space-y-6">
+            <div className="flex items-center gap-2 text-primary font-bold">
+              <ShieldAlert className="w-4 h-4" /> Bảo mật Webhook & API Keys
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="checksumKey" className="text-xs font-bold uppercase text-slate-500">PayOS Checksum Key</Label>
+              <div className="relative">
+                <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  id="checksumKey" 
+                  value={paymentForm.checksumKey} 
+                  onChange={handlePaymentInputChange} 
+                  placeholder="Dán mã Checksum Key từ PayOS Dashboard"
+                  type="password"
+                  className="pl-10"
+                />
+              </div>
+              <p className="text-[10px] text-muted-foreground italic">Dùng để xác thực dữ liệu gửi từ PayOS.</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="webhookKey" className="text-xs font-bold uppercase text-slate-500">MacroDroid Webhook Key (x-api-key)</Label>
+              <div className="relative">
+                <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  id="webhookKey" 
+                  value={paymentForm.webhookKey} 
+                  onChange={handlePaymentInputChange} 
+                  placeholder="Mã bí mật cho MacroDroid"
+                  type="password"
+                  className="pl-10"
+                />
+              </div>
+              <p className="text-[10px] text-muted-foreground italic">Mã này phải khớp với cấu hình trong MacroDroid của bạn.</p>
             </div>
           </div>
         </CardContent>

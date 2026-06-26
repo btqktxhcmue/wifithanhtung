@@ -38,6 +38,7 @@
         "accountName": { "type": "string" },
         "phone": { "type": "string" },
         "checksumKey": { "type": "string", "description": "Mã Checksum Key từ PayOS để xác thực Webhook" },
+        "webhookKey": { "type": "string", "description": "Mã Webhook Key từ MacroDroid để xác thực SMS" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]

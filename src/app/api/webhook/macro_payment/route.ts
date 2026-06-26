@@ -5,8 +5,6 @@ import { doc, setDoc, serverTimestamp, collection, query, getDocs, getDoc, updat
 import { createMikroTikUser, upsertMikroTikUser, getMikroTikUsers } from '@/actions/mikrotik';
 import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 
-const WEBHOOK_KEY = "16021986";
-
 export async function POST(req: NextRequest) {
   const { db } = initializeFirebase();
   const searchParams = req.nextUrl.searchParams;
@@ -23,25 +21,20 @@ export async function POST(req: NextRequest) {
       body = { text: rawContent };
     }
 
-    const logEvent = async (msg: string, status: string = 'info') => {
+    const logEvent = async (msg: string, status: string = 'info', logAdminId: string = 'unknown') => {
       const logRef = doc(collection(db, 'webhook_logs'));
       await setDoc(logRef, {
         rawBody: rawContent,
         message: msg,
         status: status,
-        adminId: adminId || 'unknown',
+        adminId: logAdminId,
         createdAt: serverTimestamp()
       }).catch(err => console.error("Ghi Log chung thất bại:", err));
     };
 
-    const incomingKey = (body.webhookKey || body.webhookkey || body.key || "").toString();
-    if (incomingKey !== WEBHOOK_KEY) {
-      await logEvent(`Lỗi 401: Sai Webhook Key. Nhận: "${incomingKey}"`, 'error');
-      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
-    }
-
     const smsContent = body.text || body.message || rawContent || "";
     
+    // 1. TRÍCH XUẤT DỮ LIỆU TỪ SMS
     const amountMatch = smsContent.match(/(?:Số ti[êềe]n GD|Số tiền|Số tiên|Amount):?\s*[\+\-]?\s*([0-9,.]+)/i);
     const rawAmount = amountMatch ? amountMatch[1].replace(/[,.]/g, '') : "0";
     const amountNum = parseInt(rawAmount);
@@ -66,8 +59,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
-    await logEvent(`Đã trích xuất: User: ${usernamePart}, Tiền: ${amountNum.toLocaleString()}đ`, 'info');
-
+    // 2. TÌM GIAO DỊCH KHỚP (COLLECTION GROUP) ĐỂ XÁC ĐỊNH ADMIN
     const txGroupQuery = query(collectionGroup(db, 'transactions'));
     const snapshot = await getDocs(txGroupQuery);
     
@@ -81,18 +73,32 @@ export async function POST(req: NextRequest) {
 
     if (!targetTxDoc) {
       await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với User: ${usernamePart}, Tiền: ${amountNum}`, 'error');
-      return NextResponse.json({ success: false, message: 'Transaction not found in database' });
+      return NextResponse.json({ success: false, message: 'Transaction not found' });
     }
 
     const targetTxRef = targetTxDoc.ref;
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
+    // 3. KIỂM TRA WEBHOOK KEY CỦA ADMIN ĐÓ
+    const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
+    const paymentSnap = await getDoc(paymentRef);
+    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "16021986") : "16021986";
+
+    const incomingKey = (body.webhookKey || body.webhookkey || body.key || "").toString();
+    if (incomingKey !== dbWebhookKey) {
+      await logEvent(`Lỗi 401: Sai Webhook Key cho Admin ${actualAdminId}.`, 'error', actualAdminId);
+      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+    }
+
+    await logEvent(`Xác thực thành công. Đang xử lý kích hoạt cho ${usernamePart}`, 'info', actualAdminId);
+
+    // 4. LẤY CẤU HÌNH VÀ KÍCH HOẠT MIKROTIK
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi hệ thống: Thiếu cấu hình Router hoặc Gói cước của Admin (ID: ${actualAdminId})`, 'error');
+      await logEvent(`Lỗi hệ thống: Thiếu cấu hình Router hoặc Gói cước của Admin`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: 'Config missing' });
     }
 
@@ -116,11 +122,10 @@ export async function POST(req: NextRequest) {
       const now = new Date();
       const base = (baseDate && isAfter(baseDate, now)) ? baseDate : now;
       const val = parseInt(duration) || 30;
-      const m = parseFloat(monthsStr) || 1; // Sử dụng parseFloat để hỗ trợ số thực (ví dụ 0.25 tháng)
+      const m = parseFloat(monthsStr) || 1;
       const d = duration.toLowerCase();
       if (d.includes('giờ') || d.includes('hour')) return addHours(base, val * m);
       if (d.includes('ngày') || d.includes('day')) return addDays(base, Math.round(val * m));
-      // Nếu là tháng, nhân với 30 ngày để xử lý các số lẻ như 0.25 tháng
       if (d.includes('tháng') || d.includes('month')) return addDays(base, Math.round(val * 30 * m));
       return addMonths(base, Math.round(m));
     };
@@ -159,13 +164,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (!mtResult.success) {
-      await logEvent(`Lỗi MikroTik: ${mtResult.message}`, 'error');
+      await logEvent(`Lỗi MikroTik: ${mtResult.message}`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
+    // 5. HOÀN TẤT
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Kích hoạt thành công: Hạn dùng mới ${expiryStr}`,
+      webhookLog: `Kích hoạt SMS thành công. Hạn mới: ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
@@ -181,7 +187,7 @@ export async function POST(req: NextRequest) {
       createdAt: isNewUser ? serverTimestamp() : existingUserSnap.data()?.createdAt || serverTimestamp()
     }, { merge: true });
 
-    await logEvent(`[XÁC NHẬN] Cộng dồn thành công: ${txData.username}. Hết hạn mới: ${expiryStr}`, 'success');
+    await logEvent(`[SMS OK] Đã kích hoạt cho ${txData.username}. Hết hạn mới: ${expiryStr}`, 'success', actualAdminId);
     return NextResponse.json({ success: true, message: `Activated ${txData.username}` });
 
   } catch (error: any) {
