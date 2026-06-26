@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -14,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -34,13 +36,33 @@ export default function LandingPage() {
 
   useEffect(() => {
     setIsMounted(true);
+    
+    // 1. Khôi phục dữ liệu từ Cache để hiển thị tức thì
+    const cachedPlans = localStorage.getItem('wifilink_plans_cache');
+    const cachedConfig = localStorage.getItem('wifilink_config_cache');
+    
+    if (cachedPlans) {
+      setPlans(JSON.parse(cachedPlans));
+      setIsLoadingPlans(false);
+    }
+    if (cachedConfig) {
+      const data = JSON.parse(cachedConfig);
+      setSystemConfig(data);
+      setSiteName(data.siteName || 'Hotspot Manager');
+    }
+
     async function fetchData() {
       if (!db) return;
       try {
         // Fetch Plans
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
-        setPlans(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        const plansData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setPlans(plansData);
+        setIsLoadingPlans(false);
+        
+        // Cập nhật Cache cho lần sau
+        localStorage.setItem('wifilink_plans_cache', JSON.stringify(plansData));
 
         // Fetch Site Config
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
@@ -50,10 +72,10 @@ export default function LandingPage() {
           const data = systemDoc.data();
           setSystemConfig(data);
           setSiteName(data.siteName || 'Hotspot Manager');
+          localStorage.setItem('wifilink_config_cache', JSON.stringify(data));
         }
       } catch (error) {
         console.error("Error fetching data:", error);
-      } finally {
         setIsLoadingPlans(false);
       }
     }
@@ -218,16 +240,16 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-16 sm:pt-24">
-        {/* HERO SECTION - Thiết kế ngang tập trung ở giữa trên desktop */}
+        {/* HERO SECTION */}
         <section className="relative py-12 lg:py-32 overflow-hidden bg-white border-b border-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-6 sm:mb-10 animate-in fade-in slide-in-from-bottom-2 duration-700">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-6 sm:mb-10">
               <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
             </div>
-            <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-tight font-headline mb-6 sm:mb-10 max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-3 duration-700">
+            <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-tight font-headline mb-6 sm:mb-10 max-w-5xl mx-auto">
               {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao Chỉ Với Một Lần Quét"}
             </h1>
-            <p className="text-sm sm:text-lg lg:text-xl text-slate-500 leading-relaxed max-w-3xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <p className="text-sm sm:text-lg lg:text-xl text-slate-500 leading-relaxed max-w-3xl mx-auto">
               {systemConfig?.welcomeMessage || "Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi! Dịch vụ tự động, ổn định và bảo mật qua VietQR."}
             </p>
           </div>
@@ -240,11 +262,29 @@ export default function LandingPage() {
               <p className="text-xs sm:text-base text-slate-500 max-w-2xl mx-auto">Thanh toán tự động qua VietQR - Nhận tài khoản sau 30 giây.</p>
             </div>
 
-            {isLoadingPlans ? (
-              <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-4">
-                {plans.map((plan) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {isLoadingPlans && plans.length === 0 ? (
+                // SKELETON LOADER CHO GÓI CƯỚC
+                [1, 2, 3].map(i => (
+                  <Card key={i} className="flex flex-col rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm animate-pulse h-[450px]">
+                    <div className="h-40 bg-slate-100" />
+                    <div className="p-6 space-y-4">
+                      <div className="h-8 bg-slate-100 rounded-full w-3/4 mx-auto" />
+                      <div className="h-4 bg-slate-50 rounded-full w-full" />
+                      <div className="h-12 bg-slate-100 rounded-2xl w-1/2 mx-auto" />
+                      <div className="space-y-2 pt-4">
+                        <div className="h-10 bg-slate-50 rounded-xl" />
+                        <div className="h-10 bg-slate-50 rounded-xl" />
+                      </div>
+                    </div>
+                  </Card>
+                ))
+              ) : plans.length === 0 ? (
+                <div className="col-span-full text-center py-20 text-muted-foreground bg-slate-50 rounded-[2rem] border-2 border-dashed">
+                   Hiện chưa có gói cước nào được cấu hình.
+                </div>
+              ) : (
+                plans.map((plan) => {
                   const styles = getPlanStyles(plan.color || 'blue');
                   return (
                     <Card 
@@ -291,9 +331,9 @@ export default function LandingPage() {
                       </CardFooter>
                     </Card>
                   );
-                })}
-              </div>
-            )}
+                })
+              )}
+            </div>
           </div>
         </section>
 
@@ -346,8 +386,17 @@ export default function LandingPage() {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
-              {isLoadingRecent ? (
-                <div className="col-span-full flex justify-center py-10"><Loader2 className="animate-spin text-primary w-6 h-6" /></div>
+              {isLoadingRecent && recentUsers.length === 0 ? (
+                // SKELETON LOADER CHO NGƯỜI DÙNG GẦN ĐÂY
+                [1, 2, 3, 4, 5].map(i => (
+                  <Card key={i} className="bg-white border-slate-100 shadow-sm animate-pulse h-32 rounded-2xl">
+                    <CardContent className="p-4 flex flex-col items-center gap-2">
+                      <div className="w-10 h-10 rounded-full bg-slate-100" />
+                      <div className="h-3 bg-slate-100 rounded-full w-20" />
+                      <div className="h-2 bg-slate-50 rounded-full w-12" />
+                    </CardContent>
+                  </Card>
+                ))
               ) : recentUsers.length === 0 ? (
                 <div className="col-span-full text-center py-10 text-muted-foreground">Chưa có hoạt động mới nào.</div>
               ) : (
