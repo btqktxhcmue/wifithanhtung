@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Globe, Search, Trash2, Loader2, Calendar, User, Shield, Activity, Zap, RefreshCw, Save, MapPin, Clock, AlertCircle, Filter } from 'lucide-react';
+import { Globe, Search, Trash2, Loader2, Calendar, User, Shield, Activity, Zap, RefreshCw, Save, MapPin, Clock, AlertCircle, Filter, Plus, Lock, UserCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +31,18 @@ export default function UserManagement() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showExpiredOnly, setShowExpiredOnly] = useState(false);
   
+  // Create User States
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    fullName: '',
+    username: '',
+    password: '',
+    planId: '',
+    months: '1',
+    routerId: ''
+  });
+
   // Renewal Dialog States
   const [isRenewDialogOpen, setIsRenewDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -56,14 +68,21 @@ export default function UserManagement() {
 
     const plansRef = collection(db, 'admins', user.uid, 'plans');
     const unsubPlans = onSnapshot(plansRef, (snapshot) => {
-      setPlans(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      const pList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setPlans(pList);
+      if (pList.length > 0 && !createForm.planId) {
+        setCreateForm(prev => ({ ...prev, planId: pList[0].id }));
+      }
     });
 
     const routersRef = collection(db, 'admins', user.uid, 'routers');
     const unsubRouters = onSnapshot(routersRef, (snapshot) => {
-      const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setRouters(docs);
-      if (docs.length > 0 && !renewRouterId) setRenewRouterId(docs[0].id);
+      const rList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setRouters(rList);
+      if (rList.length > 0) {
+        if (!renewRouterId) setRenewRouterId(rList[0].id);
+        if (!createForm.routerId) setCreateForm(prev => ({ ...prev, routerId: rList[0].id }));
+      }
     });
 
     return () => {
@@ -71,7 +90,7 @@ export default function UserManagement() {
       unsubPlans();
       unsubRouters();
     };
-  }, [db, user, renewRouterId]);
+  }, [db, user, renewRouterId, createForm.planId, createForm.routerId]);
 
   const handleDeleteUser = async (id: string) => {
     if (!db || !user || !confirm('Xóa tài khoản này khỏi hệ thống Cloud?')) return;
@@ -84,6 +103,93 @@ export default function UserManagement() {
           operation: 'delete',
         }));
       });
+  };
+
+  const calculateExpiry = (duration: string, monthsStr: string, start: Date) => {
+    const val = parseInt(duration) || 30;
+    const m = parseInt(monthsStr) || 1;
+    const d = duration.toLowerCase();
+    if (d.includes('giờ') || d.includes('hour')) return addHours(start, val * m);
+    if (d.includes('ngày') || d.includes('day')) return addDays(start, val * m);
+    return addMonths(start, m);
+  };
+
+  const handleCreateUser = async () => {
+    if (!db || !user || !createForm.username || !createForm.password || !createForm.planId || !createForm.routerId) {
+      toast({ variant: "destructive", title: "Thiếu thông tin", description: "Vui lòng điền đầy đủ các trường." });
+      return;
+    }
+
+    if (createForm.username.includes(' ')) {
+      toast({ variant: "destructive", title: "Lỗi", description: "Tên đăng nhập không được có dấu cách." });
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const plan = plans.find(p => p.id === createForm.planId);
+      const routerConfig = routers.find(r => r.id === createForm.routerId);
+      
+      if (!plan || !routerConfig) throw new Error("Không tìm thấy cấu hình");
+
+      const userFsId = createForm.username.trim().replace(/[^a-zA-Z0-9]/g, '_');
+      const userRef = doc(db, 'admins', user.uid, 'hotspot_users', userFsId);
+      
+      // Check if exists
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        toast({ variant: "destructive", title: "Lỗi", description: "Tên đăng nhập này đã tồn tại trên Web." });
+        setIsCreating(false);
+        return;
+      }
+
+      const now = new Date();
+      const newExpiryDate = calculateExpiry(plan.duration, createForm.months, now);
+      const expiryStr = format(newExpiryDate, 'yyyy-MM-dd');
+
+      const mtAuth = {
+        host: routerConfig.host, port: routerConfig.port,
+        username: routerConfig.username, password: routerConfig.password
+      };
+
+      // Create on MikroTik
+      const mtResult = await createMikroTikUser({
+        ...mtAuth,
+        hotspotUser: createForm.username.trim(),
+        hotspotPass: createForm.password,
+        profile: plan.mikrotikProfile,
+        comment: expiryStr
+      });
+
+      if (!mtResult.success) {
+        toast({ variant: "destructive", title: "Lỗi Router", description: mtResult.message });
+        setIsCreating(false);
+        return;
+      }
+
+      // Save to Firestore
+      const userData = {
+        username: createForm.username.trim(),
+        password: createForm.password,
+        fullName: createForm.fullName.trim() || 'Khách hàng',
+        status: 'active',
+        planName: plan.name,
+        routerName: routerConfig.name,
+        expiredAt: Timestamp.fromDate(newExpiryDate),
+        updatedAt: serverTimestamp(),
+        createdAt: serverTimestamp()
+      };
+
+      await setDoc(userRef, userData);
+
+      toast({ title: "Thành công", description: `Đã tạo tài khoản ${createForm.username} đến ngày ${expiryStr}.` });
+      setIsCreateDialogOpen(false);
+      setCreateForm({ fullName: '', username: '', password: '', planId: plans[0]?.id || '', months: '1', routerId: routers[0]?.id || '' });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Lỗi", description: error.message });
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const openRenewDialog = (targetUser: any) => {
@@ -106,15 +212,6 @@ export default function UserManagement() {
       const now = new Date();
       let currentExpiry = selectedUser.expiredAt?.toDate ? selectedUser.expiredAt.toDate() : null;
       const baseDate = (currentExpiry && isAfter(currentExpiry, now)) ? currentExpiry : now;
-
-      const calculateExpiry = (duration: string, monthsStr: string, start: Date) => {
-        const val = parseInt(duration) || 30;
-        const m = parseInt(monthsStr) || 1;
-        const d = duration.toLowerCase();
-        if (d.includes('giờ') || d.includes('hour')) return addHours(start, val * m);
-        if (d.includes('ngày') || d.includes('day')) return addDays(start, val * m);
-        return addMonths(start, m);
-      };
 
       const newExpiryDate = calculateExpiry(plan.duration, renewMonths, baseDate);
       const expiryStr = format(newExpiryDate, 'yyyy-MM-dd');
@@ -201,24 +298,32 @@ export default function UserManagement() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button 
-            variant={showExpiredOnly ? "destructive" : "outline"}
-            size="sm"
-            onClick={() => setShowExpiredOnly(!showExpiredOnly)}
-            className={cn(
-              "gap-2 h-10 w-full sm:w-auto font-bold transition-all shrink-0 rounded-xl",
-              showExpiredOnly && "shadow-lg shadow-red-500/20"
-            )}
-          >
-            <Filter className="w-4 h-4" />
-            {showExpiredOnly ? "Xem: Hết hạn" : "Lọc Hết Hạn"}
-          </Button>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button 
+              variant={showExpiredOnly ? "destructive" : "outline"}
+              size="sm"
+              onClick={() => setShowExpiredOnly(!showExpiredOnly)}
+              className={cn(
+                "gap-2 h-10 flex-1 sm:flex-none font-bold transition-all rounded-xl",
+                showExpiredOnly && "shadow-lg shadow-red-500/20"
+              )}
+            >
+              <Filter className="w-4 h-4" />
+              {showExpiredOnly ? "Xem: Hết hạn" : "Lọc Hết Hạn"}
+            </Button>
+            <Button 
+              onClick={() => setIsCreateDialogOpen(true)}
+              size="sm"
+              className="gap-2 h-10 flex-1 sm:flex-none font-bold shadow-lg shadow-primary/20 rounded-xl"
+            >
+              <Plus className="w-4 h-4" /> Thêm Tài Khoản
+            </Button>
+          </div>
         </div>
       </div>
 
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-2xl">
         <CardContent className="p-0">
-          {/* CONTAINER CUỘN NGANG BẮT BUỘC CHO DI ĐỘNG */}
           <div className="w-full overflow-x-auto custom-scrollbar">
             <div className="min-w-[850px] w-full">
               <Table>
@@ -316,6 +421,99 @@ export default function UserManagement() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Create User Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent className="w-[95%] sm:max-w-[450px] rounded-2xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <UserCircle className="w-5 h-5 text-primary" /> Tạo Tài Khoản Mới
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Tạo tài khoản và đồng bộ trực tiếp lên MikroTik cho khách hàng.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Họ và tên khách hàng</Label>
+              <Input 
+                className="h-11 rounded-xl border-slate-200" 
+                value={createForm.fullName} 
+                onChange={(e) => setCreateForm({...createForm, fullName: e.target.value})} 
+                placeholder="Nguyễn Văn A" 
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Tên đăng nhập Wi-Fi</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    className="pl-10 h-11 rounded-xl border-slate-200" 
+                    value={createForm.username} 
+                    onChange={(e) => setCreateForm({...createForm, username: e.target.value})} 
+                    placeholder="user123" 
+                  />
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Mật khẩu</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    className="pl-10 h-11 rounded-xl border-slate-200" 
+                    value={createForm.password} 
+                    onChange={(e) => setCreateForm({...createForm, password: e.target.value})} 
+                    placeholder="123456" 
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Gói cước</Label>
+                <Select value={createForm.planId} onValueChange={(v) => setCreateForm({...createForm, planId: v})}>
+                  <SelectTrigger className="h-11 rounded-xl border-slate-200">
+                    <SelectValue placeholder="Chọn gói" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    {plans.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Thời gian (Tháng)</Label>
+                <Select value={createForm.months} onValueChange={(v) => setCreateForm({...createForm, months: v})}>
+                  <SelectTrigger className="h-11 rounded-xl border-slate-200">
+                    <SelectValue placeholder="Số tháng" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    {["1", "3", "6", "12"].map(m => <SelectItem key={m} value={m}>{m} Tháng</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Đồng bộ tới Router</Label>
+              <Select value={createForm.routerId} onValueChange={(v) => setCreateForm({...createForm, routerId: v})}>
+                <SelectTrigger className="h-11 rounded-xl border-slate-200">
+                  <SelectValue placeholder="Chọn Router" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  {routers.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0 mt-2">
+            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="rounded-xl h-11 font-bold flex-1">Hủy</Button>
+            <Button onClick={handleCreateUser} disabled={isCreating} className="rounded-xl h-11 font-bold flex-1 shadow-lg shadow-primary/20">
+              {isCreating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+              Tạo & Kích hoạt
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Manual Renewal Dialog */}
       <Dialog open={isRenewDialogOpen} onOpenChange={setIsRenewDialogOpen}>
