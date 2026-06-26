@@ -1,8 +1,7 @@
-
 {
   "name": "Wifi manager",
   "short_name": "Wifi manager",
-  "description": "Hệ thống quản lý MikroTik Hotspot chuyên nghiệp",
+  "description": "Hệ thống quản lý và truy cập hotspot chuyên nghiệp.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -19,6 +18,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
