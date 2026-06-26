@@ -5,15 +5,26 @@ import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, RefreshCw, Ticket } from 'lucide-react';
+import { Loader2, CheckCircle, Smartphone, ShieldCheck, Landmark, RefreshCw, Ticket, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useFirestore } from '@/firebase';
-import { doc, getDoc, setDoc, serverTimestamp, collection, onSnapshot } from 'firebase/firestore';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { doc, getDoc, setDoc, serverTimestamp, collection, onSnapshot, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 function PaymentContent() {
   const router = useRouter();
@@ -40,6 +51,7 @@ function PaymentContent() {
   const [userData, setUserData] = useState<any>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [txId, setTxId] = useState<string | null>(null);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
   
   const isCreatedRef = useRef(false);
 
@@ -142,6 +154,21 @@ function PaymentContent() {
     }
   };
 
+  const handleCancelPayment = () => {
+    if (db && adminId && txId) {
+      const txRef = doc(db, 'admins', adminId, 'transactions', txId);
+      // Xóa giao dịch không chặn luồng điều hướng
+      deleteDoc(txRef).catch(async (serverError) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: txRef.path,
+          operation: 'delete',
+        }));
+      });
+    }
+    toast({ title: "Đã hủy thanh toán", description: "Giao dịch đã được xóa khỏi hệ thống." });
+    router.back();
+  };
+
   const handleDownloadCard = () => {
     const canvas = document.createElement('canvas');
     canvas.width = 600;
@@ -198,7 +225,7 @@ function PaymentContent() {
     // Footer - Hotline
     if (paymentConfig?.phone) {
       ctx.fillStyle = '#ffffff44';
-      ctx.font = 'bold 18px Arial'; // Cỡ chữ to hơn
+      ctx.font = 'bold 18px Arial';
       ctx.textAlign = 'center';
       ctx.fillText(`Hotline hỗ trợ: ${paymentConfig.phone}`, canvas.width / 2, 385);
     } else {
@@ -221,15 +248,12 @@ function PaymentContent() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Logic trích xuất bankId chuẩn Napas
   const getBankId = (bankName: string) => {
     if (!bankName) return 'vcb';
-    // Tìm mã trong ngoặc (ví dụ: Vietcombank (VCB))
     const match = bankName.match(/\(([^)]+)\)/);
     if (match && match[1]) {
       return match[1].toLowerCase().trim();
     }
-    // Nếu không có ngoặc, lấy chính tên đó (ví dụ: bidv, bidv bank)
     return bankName.toLowerCase().trim().split(' ')[0];
   };
 
@@ -282,7 +306,28 @@ function PaymentContent() {
         <div className="flex flex-col gap-6">
           <Card className="bg-card/40 border-white/5 rounded-[2rem]"><CardContent className="pt-6 space-y-4 text-xs text-muted-foreground leading-relaxed"><p>• Không thay đổi nội dung chuyển khoản.</p><p>• Kích hoạt tự động trong vòng 30-60 giây.</p><p>• Hỗ trợ: {paymentConfig?.phone || 'Liên hệ Admin'}</p></CardContent></Card>
           <Button className="w-full h-14 font-bold text-lg rounded-2xl" onClick={handleManualVerification} disabled={status === 'verifying'}>{status === 'verifying' ? "Đang kiểm tra..." : "Tôi Đã Thanh Toán"}</Button>
-          <Button variant="ghost" onClick={() => router.back()} className="text-muted-foreground">Quay lại</Button>
+          
+          <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" className="text-muted-foreground hover:bg-red-50 hover:text-red-500 transition-colors">Quay lại</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="rounded-[2rem]">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-red-500" /> Hủy thanh toán?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  Bạn có chắc chắn muốn hủy giao dịch này không? Giao dịch đang chờ sẽ bị xóa khỏi hệ thống.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="gap-2 sm:gap-0">
+                <AlertDialogCancel className="rounded-xl font-bold">Tiếp tục thanh toán</AlertDialogCancel>
+                <AlertDialogAction onClick={handleCancelPayment} className="rounded-xl bg-destructive hover:bg-destructive/90 font-bold">
+                  Xác nhận hủy
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
     </div>
