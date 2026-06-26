@@ -54,6 +54,7 @@ import { useToast } from '@/hooks/use-toast';
 interface RouterHealth {
   id: string;
   name: string;
+  configName: string;
   cpu: string;
   ram: string;
   rx: string;
@@ -113,7 +114,7 @@ export default function AdminDashboard() {
       setRoutersHealth(prev => {
         const next = { ...prev };
         docs.forEach(r => {
-          if (!next[r.id]) next[r.id] = { id: r.id, name: r.name, cpu: '0', ram: '0', rx: '0', tx: '0', status: 'online', isLoading: true, onLoginOk: false, systemScriptOk: false, schedulerOk: false, onlineCount: 0, totalCount: 0 };
+          if (!next[r.id]) next[r.id] = { id: r.id, name: r.name, configName: r.name, cpu: '0', ram: '0', rx: '0', tx: '0', status: 'online', isLoading: true, onLoginOk: false, systemScriptOk: false, schedulerOk: false, onlineCount: 0, totalCount: 0 };
         });
         return next;
       });
@@ -138,7 +139,10 @@ export default function AdminDashboard() {
             const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
             prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
             return {
-              id: r.id, name: result.identity?.name || r.name, cpu: result.resource['cpu-load'] || '0',
+              id: r.id, 
+              name: r.name, // Sử dụng tên cấu hình đã đặt
+              configName: r.name,
+              cpu: result.resource['cpu-load'] || '0',
               ram: Math.round(((parseInt(result.resource['total-memory']) - parseInt(result.resource['free-memory'])) / parseInt(result.resource['total-memory'])) * 100).toString(),
               rx: Math.max(0, rxMbps).toFixed(2) + ' Mbps', tx: Math.max(0, txMbps).toFixed(2) + ' Mbps',
               status: 'online' as const, isLoading: false,
@@ -149,8 +153,8 @@ export default function AdminDashboard() {
               totalCount: result.totalUserCount || 0
             };
           }
-          return { id: r.id, name: r.name, status: 'offline' as const, isLoading: false };
-        } catch (e) { return { id: r.id, name: r.name, status: 'offline' as const, isLoading: false }; }
+          return { id: r.id, name: r.name, configName: r.name, status: 'offline' as const, isLoading: false };
+        } catch (e) { return { id: r.id, name: r.name, configName: r.name, status: 'offline' as const, isLoading: false }; }
       }));
       setRoutersHealth(prev => {
         const next = { ...prev };
@@ -288,28 +292,28 @@ export default function AdminDashboard() {
                     {l: 'Tổng doanh thu', v: stats.totalRevenue, i: CreditCard, c: 'text-indigo-500'}, 
                     {l: 'GD Chờ (Pending)', v: stats.pendingTx, i: RefreshCw, c: 'text-amber-500'} 
                   ].map((s, idx) => (
-                    <Card key={idx}><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground">{s.l}</p><h3 className="text-lg font-black">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
+                    <Card key={idx} className="overflow-hidden"><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground truncate w-full">{s.l}</p><h3 className="text-sm sm:text-lg font-black tabular-nums truncate w-full">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
                   ))}
                 </div>
 
                 {/* Web User Stats */}
                 <div className="grid grid-cols-2 gap-4">
-                   <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-none">
+                   <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-none overflow-hidden">
                      <CardContent className="p-6 flex items-center justify-between">
-                       <div>
-                         <p className="text-xs font-bold uppercase opacity-80 mb-1">Tổng Tài khoản Web</p>
-                         <h3 className="text-3xl font-black">{isMounted ? stats.totalUsers : "..."}</h3>
+                       <div className="min-w-0">
+                         <p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tổng Tài khoản Web</p>
+                         <h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.totalUsers.toLocaleString() : "..."}</h3>
                        </div>
-                       <div className="p-4 bg-white/10 rounded-2xl backdrop-blur-sm"><Globe className="w-8 h-8" /></div>
+                       <div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><Globe className="w-6 h-6 sm:w-8 sm:h-8" /></div>
                      </CardContent>
                    </Card>
-                   <Card className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-none">
+                   <Card className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-none overflow-hidden">
                      <CardContent className="p-6 flex items-center justify-between">
-                       <div>
-                         <p className="text-xs font-bold uppercase opacity-80 mb-1">Tài khoản Hết hạn</p>
-                         <h3 className="text-3xl font-black">{isMounted ? stats.expiredUsers : "..."}</h3>
+                       <div className="min-w-0">
+                         <p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tài khoản Hết hạn</p>
+                         <h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.expiredUsers.toLocaleString() : "..."}</h3>
                        </div>
-                       <div className="p-4 bg-white/10 rounded-2xl backdrop-blur-sm"><UserX className="w-8 h-8" /></div>
+                       <div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><UserX className="w-6 h-6 sm:w-8 sm:h-8" /></div>
                      </CardContent>
                    </Card>
                 </div>
@@ -329,9 +333,9 @@ export default function AdminDashboard() {
                               <div className="p-2 bg-primary/5 rounded-xl">
                                 <Server className="w-5 h-5 text-primary" />
                               </div>
-                              <div className="flex flex-col">
-                                <span className="font-black text-slate-800 text-base leading-tight uppercase">{h.name}</span>
-                                <span className="text-[10px] text-muted-foreground font-bold tracking-wider">MÁY TRẠM PHÁT SÓNG</span>
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-black text-slate-800 text-base leading-tight uppercase truncate">{h.configName}</span>
+                                <span className="text-[9px] text-muted-foreground font-bold tracking-wider">MÁY TRẠM PHÁT SÓNG</span>
                               </div>
                             </div>
                             <div className="flex items-center justify-between w-full sm:w-auto gap-4 bg-slate-50/80 p-2 sm:p-0 sm:bg-transparent rounded-xl">
@@ -341,7 +345,7 @@ export default function AdminDashboard() {
                                    {h.onlineCount.toLocaleString()} <span className="text-slate-300 mx-1">/</span> {h.totalCount.toLocaleString()}
                                  </p>
                                </div>
-                               <Badge className={h.status === 'online' ? 'bg-emerald-500 text-white border-none px-3' : 'bg-red-500 text-white border-none px-3'}>
+                               <Badge className={h.status === 'online' ? 'bg-emerald-500 text-white border-none px-3 shrink-0' : 'bg-red-500 text-white border-none px-3 shrink-0'}>
                                  {h.status.toUpperCase()}
                                </Badge>
                             </div>
@@ -359,10 +363,10 @@ export default function AdminDashboard() {
                           </div>
 
                           <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]">
-                             <div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg">
+                             <div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg truncate">
                                <ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}
                              </div>
-                             <div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg">
+                             <div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg truncate">
                                <ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}
                              </div>
                           </div>
@@ -378,7 +382,7 @@ export default function AdminDashboard() {
                             </div>
                             <div className="flex flex-col items-center gap-1">
                               <span>Người dùng</span>
-                              <span className="text-primary font-black text-[11px]">{h.onlineCount} Online</span>
+                              <span className="text-primary font-black text-[11px] tabular-nums">{h.onlineCount} Online</span>
                             </div>
                           </div>
                         </div>
@@ -387,7 +391,7 @@ export default function AdminDashboard() {
                   </Card>
                   
                   <Card>
-                    <CardHeader><CardTitle className="text-sm">Hệ thống Tự động</CardTitle></CardHeader>
+                    <CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader>
                     <CardContent className="space-y-4 text-center">
                       <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10">
                         <Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} />
