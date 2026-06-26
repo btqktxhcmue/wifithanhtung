@@ -37,6 +37,7 @@
         "accountNo": { "type": "string" },
         "accountName": { "type": "string" },
         "phone": { "type": "string" },
+        "checksumKey": { "type": "string", "description": "Mã Checksum Key từ PayOS để xác thực Webhook" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]

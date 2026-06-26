@@ -96,9 +96,10 @@ export default function WebhookLogs() {
   };
 
   const simulatePayOS = async () => {
+    if (!user) return;
     setIsSimulating(true);
     try {
-      const response = await fetch(`/api/webhook/payos`, {
+      const response = await fetch(`/api/webhook/payos?adminId=${user.uid}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -108,21 +109,21 @@ export default function WebhookLogs() {
             description: "WIFILINK_vvvv",
             orderCode: Date.now()
           },
-          signature: "test_signature" // Webhook sẽ báo lỗi chữ ký nếu bạn đã đặt PAYOS_CHECKSUM_KEY
+          signature: "test_signature" 
         })
       });
       const result = await response.json();
       toast({ title: "Đã gửi yêu cầu", description: "Vui lòng kiểm tra nhật ký phía dưới để xem kết quả khớp đơn." });
       setIsPayOSDialogOpen(false);
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Lỗi", description: e.message });
+      toast({ variant: "destructive", title: "Lỗi kết nối", description: e.message });
     } finally {
       setIsSimulating(false);
     }
   };
 
   const webhookUrl = user ? `${baseUrl}/api/webhook/macro_payment?adminId=${user.uid}` : 'Đang tải...';
-  const payosWebhookUrl = `${baseUrl}/api/webhook/payos`;
+  const payosWebhookUrl = user ? `${baseUrl}/api/webhook/payos?adminId=${user.uid}` : 'Đang tải...';
 
   const filteredLogs = logs.filter(l => 
     l.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -154,7 +155,7 @@ export default function WebhookLogs() {
                   <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.bidv)}>BIDV</Button>
                   <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.vcb)}>VCB</Button>
                 </div>
-                <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[180px] font-mono text-xs" />
+                <Textarea value={testMessage} onChange={(e) => setTestMessage(testMessage)} className="min-h-[180px] font-mono text-xs" />
               </div>
               <DialogFooter>
                 <Button onClick={simulateWebhook} disabled={isSimulating} className="w-full">Gửi Test SMS</Button>

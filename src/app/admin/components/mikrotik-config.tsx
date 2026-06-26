@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info } from 'lucide-react';
+import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,6 +38,7 @@ export default function MikroTikConfig() {
     accountNo: '123456789',
     accountName: 'ADMIN MANAGER',
     phone: '',
+    checksumKey: '',
   });
 
   useEffect(() => {
@@ -71,7 +72,14 @@ export default function MikroTikConfig() {
     getDoc(paymentRef)
       .then(docSnap => {
         if (docSnap.exists()) {
-          setPaymentForm(docSnap.data() as any);
+          const data = docSnap.data();
+          setPaymentForm({
+            bankName: data.bankName || 'Vietcombank (VCB)',
+            accountNo: data.accountNo || '',
+            accountName: data.accountName || '',
+            phone: data.phone || '',
+            checksumKey: data.checksumKey || '',
+          });
         }
       })
       .catch(async (serverError) => {
@@ -156,7 +164,7 @@ export default function MikroTikConfig() {
     
     setDoc(paymentRef, data, { merge: true })
       .then(() => {
-        toast({ title: "Thành công", description: "Đã cập nhật cấu hình VietQR." });
+        toast({ title: "Thành công", description: "Đã cập nhật cấu hình VietQR và PayOS." });
       })
       .catch(async (serverError) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -306,21 +314,21 @@ export default function MikroTikConfig() {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div className="space-y-1 w-full">
             <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2 text-emerald-600">
-              <Landmark className="w-5 h-5" /> Cấu Hình VietQR
+              <Landmark className="w-5 h-5" /> Cấu Hình VietQR & PayOS
             </CardTitle>
-            <CardDescription className="text-center sm:text-left">Thông tin nhận tiền khi khách thanh toán</CardDescription>
+            <CardDescription className="text-center sm:text-left">Thông tin nhận tiền và xác thực thanh toán</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="space-y-4 pt-4">
           <Alert className="bg-blue-50 border-blue-100">
             <Info className="h-4 w-4 text-blue-600" />
             <AlertDescription className="text-xs text-blue-700">
-              Nhập mã ngân hàng trong ngoặc để tạo QR chuẩn. Ví dụ: <strong>Vietcombank (VCB)</strong>, <strong>Techcombank (TCB)</strong>, <strong>MB Bank (MB)</strong>.
+              Nhập mã ngân hàng chuẩn Napas. Ví dụ: <strong>BIDV</strong>, <strong>VCB</strong>, <strong>TCB</strong>.
             </AlertDescription>
           </Alert>
           <div className="space-y-2">
-            <Label htmlFor="bankName">Tên ngân hàng (Gồm mã ví dụ: VCB, TCB)</Label>
-            <Input id="bankName" value={paymentForm.bankName} onChange={handlePaymentInputChange} placeholder="Ví dụ: Vietcombank (VCB)" />
+            <Label htmlFor="bankName">Tên ngân hàng (Mã viết tắt)</Label>
+            <Input id="bankName" value={paymentForm.bankName} onChange={handlePaymentInputChange} placeholder="Ví dụ: BIDV" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="accountNo">Số tài khoản</Label>
@@ -330,6 +338,24 @@ export default function MikroTikConfig() {
             <Label htmlFor="accountName">Tên chủ tài khoản (Không dấu)</Label>
             <Input id="accountName" value={paymentForm.accountName} onChange={handlePaymentInputChange} placeholder="NGUYEN VAN A" />
           </div>
+          
+          <div className="pt-4 border-t border-slate-100 space-y-4">
+            <div className="flex items-center gap-2 text-primary font-bold">
+              <ShieldAlert className="w-4 h-4" /> Bảo mật Webhook PayOS
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="checksumKey" className="text-xs font-bold uppercase text-slate-500">PayOS Checksum Key</Label>
+              <Input 
+                id="checksumKey" 
+                value={paymentForm.checksumKey} 
+                onChange={handlePaymentInputChange} 
+                placeholder="Dán mã Checksum Key từ PayOS Dashboard"
+                type="password"
+              />
+              <p className="text-[10px] text-muted-foreground italic">Dùng để xác thực dữ liệu gửi từ PayOS. Bạn có thể thay đổi bất cứ lúc nào mà không cần deploy lại.</p>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="phone">Số điện thoại hỗ trợ khách hàng</Label>
             <div className="relative">
@@ -340,7 +366,7 @@ export default function MikroTikConfig() {
         </CardContent>
         <CardFooter className="pt-2">
           <Button className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleSavePayment} disabled={isSaving}>
-            <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Thông Tin Ngân Hàng"}
+            <Save className="w-4 h-4" /> {isSaving ? "Đang lưu..." : "Lưu Thông Tin Cấu Hình"}
           </Button>
         </CardFooter>
       </Card>

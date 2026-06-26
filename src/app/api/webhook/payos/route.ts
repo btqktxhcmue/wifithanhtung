@@ -7,13 +7,12 @@ import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 import crypto from 'crypto';
 
 /**
- * WEBHOOK CHO PAYOS (Xác thực chữ ký bảo mật)
+ * WEBHOOK CHO PAYOS (Sử dụng dynamic key từ Firestore)
  */
 
 function verifySignature(data: any, signature: string, checksumKey: string) {
-  if (!checksumKey) return true; 
+  if (!checksumKey) return true; // Nếu admin chưa cấu hình key thì tạm bỏ qua (không an toàn)
   
-  // Sắp xếp các key theo thứ tự alphabet để tạo chuỗi hash chuẩn
   const sortedData = Object.keys(data)
     .sort()
     .reduce((obj: any, key: string) => {
@@ -33,6 +32,8 @@ function verifySignature(data: any, signature: string, checksumKey: string) {
 
 export async function POST(req: NextRequest) {
   const { db } = initializeFirebase();
+  const searchParams = req.nextUrl.searchParams;
+  const adminId = searchParams.get('adminId'); // Lấy adminId từ URL để truy xuất key
   
   let body: any = {};
   let rawContent = "";
@@ -51,17 +52,26 @@ export async function POST(req: NextRequest) {
         rawBody: rawContent,
         message: `[PayOS] ${msg}`,
         status: status,
-        adminId: 'payos_system',
+        adminId: adminId || 'payos_system',
         createdAt: serverTimestamp()
       }).catch(err => console.error("Ghi Log PayOS thất bại:", err));
     };
 
-    // 1. KIỂM TRA CHỮ KÝ BẢO MẬT
-    const checksumKey = process.env.PAYOS_CHECKSUM_KEY || "";
+    if (!adminId) {
+      await logEvent("Lỗi: Thiếu tham số adminId trong URL Webhook!", "error");
+      return NextResponse.json({ success: false, message: "Missing adminId" }, { status: 400 });
+    }
+
+    // 1. LẤY CHECKSUM KEY DYNAMIC TỪ FIRESTORE
+    const paymentRef = doc(db, 'admins', adminId, 'settings', 'payment');
+    const paymentSnap = await getDoc(paymentRef);
+    const checksumKey = paymentSnap.exists() ? (paymentSnap.data().checksumKey || "") : "";
+
+    // 2. KIỂM TRA CHỮ KÝ BẢO MẬT
     if (body.data && body.signature) {
       const isValid = verifySignature(body.data, body.signature, checksumKey);
       if (!isValid && checksumKey) {
-        await logEvent("Cảnh báo: Chữ ký Webhook không hợp lệ! Dữ liệu có thể bị giả mạo.", "error");
+        await logEvent("Cảnh báo: Chữ ký Webhook không hợp lệ! Vui lòng kiểm tra lại Checksum Key trong Admin.", "error");
         return NextResponse.json({ success: false, message: "Invalid Signature" }, { status: 403 });
       }
     }
@@ -75,7 +85,7 @@ export async function POST(req: NextRequest) {
     const amountNum = paymentData.amount;
     const description = paymentData.description || "";
     
-    // 2. TRÍCH XUẤT USERNAME (Ví dụ: "WIFILINK_username")
+    // 3. TRÍCH XUẤT USERNAME
     let usernamePart = "";
     if (description.includes('_')) {
       usernamePart = description.split('_').pop()?.trim().split(' ')[0] || "";
@@ -90,11 +100,11 @@ export async function POST(req: NextRequest) {
 
     await logEvent(`Đang xử lý: User ${usernamePart}, Tiền ${amountNum.toLocaleString()}đ`, 'info');
 
-    // 3. TÌM GIAO DỊCH TRONG HỆ THỐNG
-    const txGroupQuery = query(collectionGroup(db, 'transactions'));
-    const snapshot = await getDocs(txGroupQuery);
+    // 4. TÌM GIAO DỊCH TRONG HỆ THỐNG CỦA CHÍNH ADMIN ĐÓ
+    const txRef = collection(db, 'admins', adminId, 'transactions');
+    const txSnapshot = await getDocs(txRef);
     
-    const targetTxDoc = snapshot.docs.find(d => {
+    const targetTxDoc = txSnapshot.docs.find(d => {
       const data = d.data();
       if (data.status !== 'pending') return false;
       const dbAmount = parseInt((data.amount || "0").toString().replace(/[,.]/g, ''));
@@ -103,29 +113,28 @@ export async function POST(req: NextRequest) {
     });
 
     if (!targetTxDoc) {
-      await logEvent(`Thất bại: Không tìm thấy GD 'Pending' khớp với ${usernamePart} số tiền ${amountNum}đ`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy GD 'Pending' khớp với ${usernamePart} số tiền ${amountNum}đ trong hệ thống của Admin ${adminId}`, 'error');
       return NextResponse.json({ success: true });
     }
 
     const targetTxRef = targetTxDoc.ref;
     const txData = targetTxDoc.data();
-    const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 4. LẤY CẤU HÌNH THIẾT BỊ
-    const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
-    const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
+    // 5. LẤY CẤU HÌNH THIẾT BỊ
+    const routerSnap = await getDoc(doc(db, 'admins', adminId, 'routers', txData.routerId));
+    const planSnap = await getDoc(doc(db, 'admins', adminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi: Admin ${actualAdminId} thiếu cấu hình Router hoặc Gói cước.`, 'error');
+      await logEvent(`Lỗi: Admin ${adminId} thiếu cấu hình Router hoặc Gói cước.`, 'error');
       return NextResponse.json({ success: true });
     }
 
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // 5. TÍNH TOÁN NGÀY HẾT HẠN (CỘNG DỒN)
+    // 6. TÍNH TOÁN NGÀY HẾT HẠN (CỘNG DỒN)
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
-    const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
+    const userRef = doc(db, 'admins', adminId, 'hotspot_users', userFsId);
     const existingUserSnap = await getDoc(userRef);
     
     let currentExpiry: Date | undefined = undefined;
@@ -150,7 +159,7 @@ export async function POST(req: NextRequest) {
     const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1", currentExpiry);
     const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
-    // 6. ĐỒNG BỘ MIKROTIK
+    // 7. ĐỒNG BỘ MIKROTIK
     const mtAuth = {
       host: routerConfig.host, port: routerConfig.port,
       username: routerConfig.username, password: routerConfig.password
@@ -180,7 +189,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    // 7. HOÀN TẤT GIAO DỊCH
+    // 8. HOÀN TẤT GIAO DỊCH
     await updateDoc(targetTxRef, { 
       status: 'success', 
       webhookLog: `Xác nhận tự động bởi PayOS. Hạn mới: ${expiryStr}`,
