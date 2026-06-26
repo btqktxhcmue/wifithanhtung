@@ -29,13 +29,13 @@ export default function WebhookLogs() {
   const [isPayOSDialogOpen, setIsPayOSDialogOpen] = useState(false);
 
   // States for PayOS Simulation
-  const [payosSimAmount, setPayosSimAmount] = useState('30000');
-  const [payosSimDescription, setPayosSimDescription] = useState('WIFILINK_vvvv');
+  const [payosSimAmount, setPayosSimAmount] = useState('10000');
+  const [payosSimDescription, setPayosSimDescription] = useState('WIFILINK_username');
 
   const bankSamples = {
-    bidv: `BIDV xin thông báo tới Quý khách\nThời gian giao dịch: 22:19 29/01/2026\nTài khoản thanh toán: 5111013476\nSố tiên GD: +30,000 VND\nSố dư cuối: 225,185,848 VND\nNội dung giao dịch: WIFI_vvvv \nMa giao dich: 0393BzIW-86WYjwgQF`,
-    vcb: `VCB: +30,000VND vao TK 0011000123456; Luc 29-01-2026 22:19. SD: 100,225,185VND. ND: WIFI_vvvv Ma GD: 123456789`,
-    tcb: `TCB: TK 1902... thanh toan +30,000VND; luc 29/01/2026 22:19. ND: WIFI_vvvv`
+    bidv: `BIDV xin thông báo tới Quý khách\nThời gian giao dịch: 22:19 29/01/2026\nTài khoản thanh toán: 5111013476\nSố tiên GD: +10,000 VND\nSố dư cuối: 225,185,848 VND\nNội dung giao dịch: WIFI_username \nMa giao dich: 0393BzIW-86WYjwgQF`,
+    vcb: `VCB: +10,000VND vao TK 0011000123456; Luc 29-01-2026 22:19. SD: 100,225,185VND. ND: WIFI_username Ma GD: 123456789`,
+    tcb: `TCB: TK 1902... thanh toan +10,000VND; luc 29/01/2026 22:19. ND: WIFI_username`
   };
 
   const [testMessage, setTestMessage] = useState(bankSamples.bidv);
@@ -104,21 +104,33 @@ export default function WebhookLogs() {
     if (!user) return;
     setIsSimulating(true);
     try {
+      // Giả lập cấu hình JSON chuẩn của PayOS
+      const payload = {
+        code: "00",
+        desc: "success",
+        data: {
+          orderCode: Number(Date.now().toString().slice(-6)),
+          amount: Number(payosSimAmount),
+          description: payosSimDescription,
+          accountNumber: "0373187286",
+          reference: "FT" + Date.now(),
+          transactionDateTime: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
+          currency: "VND",
+          paymentLinkId: "pl_" + Math.random().toString(36).substring(7),
+          code: "00",
+          desc: "success"
+        },
+        signature: "test_signature_from_admin" 
+      };
+
       const response = await fetch(`/api/webhook/payos`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: "00",
-          data: {
-            amount: Number(payosSimAmount),
-            description: payosSimDescription,
-            orderCode: Date.now()
-          },
-          signature: "test_signature" 
-        })
+        body: JSON.stringify(payload)
       });
+      
       const result = await response.json();
-      toast({ title: "Đã gửi yêu cầu", description: "Vui lòng kiểm tra nhật ký phía dưới để xem kết quả khớp đơn." });
+      toast({ title: "Đã gửi tin PayOS", description: "Vui lòng xem nhật ký để biết kết quả khớp đơn." });
       setIsPayOSDialogOpen(false);
     } catch (e: any) {
       toast({ variant: "destructive", title: "Lỗi kết nối", description: e.message });
@@ -177,7 +189,7 @@ export default function WebhookLogs() {
             <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl">
               <DialogHeader>
                 <DialogTitle>Giả lập Webhook PayOS</DialogTitle>
-                <DialogDescription className="text-xs">Hệ thống sẽ thử khớp đơn với thông tin bạn nhập dưới đây</DialogDescription>
+                <DialogDescription className="text-xs">Hệ thống sẽ gửi một bản tin JSON chuẩn PayOS tới Webhook của bạn.</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="grid gap-2">
@@ -187,7 +199,7 @@ export default function WebhookLogs() {
                     type="number" 
                     value={payosSimAmount} 
                     onChange={(e) => setPayosSimAmount(e.target.value)} 
-                    placeholder="30000" 
+                    placeholder="10000" 
                     className="h-11 rounded-xl"
                   />
                 </div>
@@ -200,13 +212,13 @@ export default function WebhookLogs() {
                     placeholder="WIFILINK_username" 
                     className="h-11 rounded-xl"
                   />
-                  <p className="text-[10px] text-muted-foreground italic">Nhập đúng nội dung để hệ thống tìm thấy giao dịch PENDING.</p>
+                  <p className="text-[10px] text-muted-foreground italic">Nhập đúng nội dung (ví dụ: WIFILINK_user1) để khớp với giao dịch đang chờ.</p>
                 </div>
               </div>
               <DialogFooter>
                 <Button onClick={simulatePayOS} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold shadow-lg shadow-emerald-500/20">
                   {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-                  Gửi Test PayOS
+                  Gửi Test Webhook
                 </Button>
               </DialogFooter>
             </DialogContent>

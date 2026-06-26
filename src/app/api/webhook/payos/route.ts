@@ -7,12 +7,15 @@ import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 import crypto from 'crypto';
 
 /**
- * WEBHOOK CHO PAYOS (Tự động nhận diện Admin dựa trên giao dịch)
+ * WEBHOOK CHO PAYOS (Cấu trúc chuẩn 2024)
+ * Tự động nhận diện Admin dựa trên giao dịch
  */
 
 function verifySignature(data: any, signature: string, checksumKey: string) {
   if (!checksumKey) return true; 
   
+  // PayOS ký trên đối tượng data
+  // 1. Sắp xếp keys theo Alphabet
   const sortedData = Object.keys(data)
     .sort()
     .reduce((obj: any, key: string) => {
@@ -20,10 +23,12 @@ function verifySignature(data: any, signature: string, checksumKey: string) {
       return obj;
     }, {});
 
+  // 2. Tạo query string
   const queryString = Object.keys(sortedData)
     .map(key => `${key}=${sortedData[key]}`)
     .join('&');
 
+  // 3. HMAC SHA256
   const hmac = crypto.createHmac('sha256', checksumKey);
   const calculatedSignature = hmac.update(queryString).digest('hex');
 
@@ -55,16 +60,18 @@ export async function POST(req: NextRequest) {
       }).catch(err => console.error("Ghi Log PayOS thất bại:", err));
     };
 
-    const paymentData = body.data;
-    if (!paymentData || (body.code !== "00" && body.success !== true)) {
-      await logEvent(`Nhận dữ liệu nhưng trạng thái chưa thành công hoặc là tin nhắn test.`, 'info');
+    // KIỂM TRA TRẠNG THÁI GIAO DỊCH TỪ PAYOS
+    // PayOS gửi về: { code: "00", desc: "success", data: {...}, signature: "..." }
+    if (body.code !== "00" || !body.data) {
+      await logEvent(`Nhận dữ liệu nhưng trạng thái chưa thành công (Code: ${body.code}).`, 'info');
       return NextResponse.json({ success: true });
     }
 
+    const paymentData = body.data;
     const amountNum = paymentData.amount;
     const description = paymentData.description || "";
     
-    // 1. TRÍCH XUẤT USERNAME
+    // 1. TRÍCH XUẤT USERNAME TỪ NỘI DUNG CHUYỂN KHOẢN
     let usernamePart = "";
     if (description.includes('_')) {
       usernamePart = description.split('_').pop()?.trim().split(' ')[0] || "";
@@ -73,7 +80,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Lỗi: Không tìm thấy thông tin hợp lệ trong: ${description}`, 'error');
+      await logEvent(`Lỗi: Không tìm thấy thông tin hợp lệ trong nội dung: ${description}`, 'error');
       return NextResponse.json({ success: true });
     }
 
@@ -84,13 +91,16 @@ export async function POST(req: NextRequest) {
     const targetTxDoc = txSnapshot.docs.find(d => {
       const data = d.data();
       if (data.status !== 'pending') return false;
+      
+      // So khớp số tiền (bỏ qua định dạng dấu phẩy nếu có)
       const dbAmount = parseInt((data.amount || "0").toString().replace(/[,.]/g, ''));
       const dbUser = (data.username || "").toString().toLowerCase().trim();
+      
       return dbAmount === amountNum && dbUser === usernamePart.toLowerCase().trim();
     });
 
     if (!targetTxDoc) {
-      await logEvent(`Thất bại: Không tìm thấy GD 'Pending' khớp với ${usernamePart} (${amountNum}đ)`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy giao dịch 'Chờ thanh toán' khớp với ${usernamePart} (${amountNum}đ)`, 'error');
       return NextResponse.json({ success: true });
     }
 
@@ -99,7 +109,7 @@ export async function POST(req: NextRequest) {
     // TRÍCH XUẤT ADMIN ID TỪ ĐƯỜNG DẪN DOCUMENT (/admins/{adminId}/transactions/{txId})
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 3. LẤY CHECKSUM KEY CỦA CHÍNH ADMIN ĐÓ VÀ XÁC THỰC CHỮ KÝ
+    // 3. LẤY CHECKSUM KEY CỦA ADMIN ĐỂ XÁC THỰC CHỮ KÝ
     const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
     const paymentSnap = await getDoc(paymentRef);
     const checksumKey = paymentSnap.exists() ? (paymentSnap.data().checksumKey || "") : "";
@@ -107,26 +117,26 @@ export async function POST(req: NextRequest) {
     if (body.signature && checksumKey) {
       const isValid = verifySignature(body.data, body.signature, checksumKey);
       if (!isValid) {
-        await logEvent(`Cảnh báo: Chữ ký không hợp lệ cho Admin ${actualAdminId}!`, "error", actualAdminId);
+        await logEvent(`Cảnh báo: Chữ ký PayOS không hợp lệ cho Admin ${actualAdminId}!`, "error", actualAdminId);
         return NextResponse.json({ success: false, message: "Invalid Signature" }, { status: 403 });
       }
     }
 
-    await logEvent(`Đang xử lý kích hoạt cho Admin: ${actualAdminId}`, 'info', actualAdminId);
+    await logEvent(`Xác thực thành công. Đang kích hoạt dịch vụ cho Admin: ${actualAdminId}`, 'info', actualAdminId);
 
     // 4. LẤY CẤU HÌNH THIẾT BỊ
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi: Thiếu cấu hình Router hoặc Gói cước.`, 'error', actualAdminId);
+      await logEvent(`Lỗi: Thiếu cấu hình Router hoặc Gói cước của Admin.`, 'error', actualAdminId);
       return NextResponse.json({ success: true });
     }
 
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // 5. TÍNH TOÁN NGÀY HẾT HẠN (CỘNG DỒN)
+    // 5. TÍNH TOÁN NGÀY HẾT HẠN (CỘNG DỒN NẾU ĐANG CÓ HẠN)
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
     const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     const existingUserSnap = await getDoc(userRef);
@@ -153,7 +163,7 @@ export async function POST(req: NextRequest) {
     const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1", currentExpiry);
     const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
-    // 6. ĐỒNG BỘ MIKROTIK
+    // 6. ĐỒNG BỘ DỮ LIỆU TỚI MIKROTIK
     const mtAuth = {
       host: routerConfig.host, port: routerConfig.port,
       username: routerConfig.username, password: routerConfig.password
@@ -183,10 +193,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    // 7. HOÀN TẤT GIAO DỊCH
+    // 7. CẬP NHẬT TRẠNG THÁI GIAO DỊCH VÀ NGƯỜI DÙNG TRÊN CLOUD
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Xác nhận tự động bởi PayOS. Hạn mới: ${expiryStr}`,
+      webhookLog: `Xác nhận tự động bởi PayOS. Hết hạn: ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
@@ -198,7 +208,7 @@ export async function POST(req: NextRequest) {
       createdAt: isNewUser ? serverTimestamp() : existingUserSnap.data()?.createdAt || serverTimestamp()
     }, { merge: true });
 
-    await logEvent(`[THÀNH CÔNG] Đã kích hoạt ${txData.username}. Hết hạn: ${expiryStr}`, 'success', actualAdminId);
+    await logEvent(`[THÀNH CÔNG] Đã kích hoạt cho ${txData.username}. Hết hạn mới: ${expiryStr}`, 'success', actualAdminId);
     return NextResponse.json({ success: true, message: `Activated ${txData.username}` });
 
   } catch (error: any) {
