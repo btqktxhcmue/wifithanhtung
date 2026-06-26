@@ -199,18 +199,20 @@ export default function WebhookLogs() {
                 <PlayCircle className="w-4 h-4" /> Thử SMS
               </Button>
             </DialogTrigger>
-            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl">
-              <DialogHeader>
-                <DialogTitle>Giả lập tin nhắn ngân hàng</DialogTitle>
-                <DialogDescription className="text-xs">Dán tin nhắn để kiểm tra MacroDroid</DialogDescription>
+            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+              <DialogHeader className="pr-8">
+                <DialogTitle className="text-left">Giả lập tin nhắn ngân hàng</DialogTitle>
+                <DialogDescription className="text-xs text-left">Dán tin nhắn để kiểm tra MacroDroid</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2">
                     <LinkIcon className="w-3 h-3" /> Link Webhook (Dán vào MacroDroid)
                   </Label>
-                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group overflow-hidden">
-                    <code className="text-[10px] truncate flex-1 font-mono">{webhookUrl}</code>
+                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group w-full">
+                    <div className="min-w-0 flex-1">
+                      <code className="text-[10px] truncate block font-mono">{webhookUrl}</code>
+                    </div>
                     <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
                       <Copy className="w-3.5 h-3.5" />
                     </Button>
@@ -245,18 +247,20 @@ export default function WebhookLogs() {
                 <ShieldCheck className="w-4 h-4" /> Thử PayOS
               </Button>
             </DialogTrigger>
-            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl">
-              <DialogHeader>
-                <DialogTitle>Giả lập Webhook PayOS</DialogTitle>
-                <DialogDescription className="text-xs">Hệ thống sẽ gửi một bản tin JSON chuẩn PayOS tới Webhook của bạn.</DialogDescription>
+            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+              <DialogHeader className="pr-8">
+                <DialogTitle className="text-left">Giả lập Webhook PayOS</DialogTitle>
+                <DialogDescription className="text-xs text-left">Hệ thống sẽ gửi một bản tin JSON chuẩn PayOS tới Webhook của bạn.</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-emerald-600 tracking-widest flex items-center gap-2">
                     <LinkIcon className="w-3 h-3" /> Link Webhook (Dán vào PayOS)
                   </Label>
-                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group overflow-hidden">
-                    <code className="text-[10px] truncate flex-1 font-mono">{payosWebhookUrl}</code>
+                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group w-full">
+                    <div className="min-w-0 flex-1">
+                      <code className="text-[10px] truncate block font-mono">{payosWebhookUrl}</code>
+                    </div>
                     <Button variant="ghost" size="icon" onClick={() => copyToClipboard(payosWebhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
                       <Copy className="w-3.5 h-3.5" />
                     </Button>
