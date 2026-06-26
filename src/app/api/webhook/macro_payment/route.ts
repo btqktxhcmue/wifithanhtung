@@ -114,14 +114,15 @@ export async function POST(req: NextRequest) {
 
     const calculateExpiry = (duration: string, monthsStr: string, baseDate?: Date) => {
       const now = new Date();
-      // Logic cộng dồn: Nếu còn hạn thì cộng từ ngày hết hạn, nếu hết hạn thì cộng từ bây giờ
       const base = (baseDate && isAfter(baseDate, now)) ? baseDate : now;
       const val = parseInt(duration) || 30;
-      const m = parseInt(monthsStr) || 1;
+      const m = parseFloat(monthsStr) || 1; // Sử dụng parseFloat để hỗ trợ số thực (ví dụ 0.25 tháng)
       const d = duration.toLowerCase();
       if (d.includes('giờ') || d.includes('hour')) return addHours(base, val * m);
-      if (d.includes('ngày') || d.includes('day')) return addDays(base, val * m);
-      return addMonths(base, m);
+      if (d.includes('ngày') || d.includes('day')) return addDays(base, Math.round(val * m));
+      // Nếu là tháng, nhân với 30 ngày để xử lý các số lẻ như 0.25 tháng
+      if (d.includes('tháng') || d.includes('month')) return addDays(base, Math.round(val * 30 * m));
+      return addMonths(base, Math.round(m));
     };
 
     const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1", currentExpiry);

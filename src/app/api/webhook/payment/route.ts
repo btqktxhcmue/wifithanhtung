@@ -96,11 +96,12 @@ export async function POST(req: NextRequest) {
     const calculateExpiry = (duration: string, monthsStr: string) => {
       const base = new Date();
       const val = parseInt(duration) || 30;
-      const m = parseInt(monthsStr) || 1;
+      const m = parseFloat(monthsStr) || 1;
       const d = duration.toLowerCase();
       if (d.includes('giờ') || d.includes('hour')) return addHours(base, val * m);
-      if (d.includes('ngày') || d.includes('day')) return addDays(base, val * m);
-      return addMonths(base, m);
+      if (d.includes('ngày') || d.includes('day')) return addDays(base, Math.round(val * m));
+      if (d.includes('tháng') || d.includes('month')) return addDays(base, Math.round(val * 30 * m));
+      return addMonths(base, Math.round(m));
     };
 
     const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1");

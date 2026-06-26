@@ -4,7 +4,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, Wifi, Calendar, User, Zap, ShieldCheck, Loader2, ArrowRight, Clock, MapPin, Home } from 'lucide-react';
+import { Wifi, Zap, Loader2, Home, MapPin, Package, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -20,7 +20,6 @@ function RenewContent() {
   const { db } = useFirestore();
   const searchParams = useSearchParams();
   
-  const username = searchParams.get('username');
   const adminId = searchParams.get('adminId');
   const userId = searchParams.get('userId');
 
@@ -57,7 +56,11 @@ function RenewContent() {
         const routerSnapshot = await getDocs(collectionGroup(db, 'routers'));
         const routerList = routerSnapshot.docs.filter(d => d.ref.path.includes(`admins/${adminId}`)).map(doc => ({ id: doc.id, ...doc.data() }));
         setRouters(routerList);
-        if (routerList.length > 0) setSelectedRouterId(routerList[0].id);
+        if (routerList.length > 0) {
+          // Ưu tiên router mà user đang sử dụng
+          const matchedRouter = routerList.find(r => r.name === userSnap.data()?.routerName);
+          setSelectedRouterId(matchedRouter ? matchedRouter.id : routerList[0].id);
+        }
       } catch (e) {} finally { setIsLoading(false); }
     }
     fetchData();
@@ -67,11 +70,23 @@ function RenewContent() {
     const plan = plans.find(p => p.id === selectedPlanId);
     if (!plan || !selectedRouterId || !user) return;
     setIsProcessing(true);
-    const totalPrice = (parseInt(plan.price.toString().replace(/\D/g, '')) || 0) * parseInt(selectedMonths);
+    
+    // Tính toán giá dựa trên số thực (ví dụ 1 tuần = 0.25 tháng)
+    const basePrice = parseInt(plan.price.toString().replace(/\D/g, '')) || 0;
+    const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
+    
     const queryParams = new URLSearchParams({
-      planId: plan.id, planName: plan.name, amount: totalPrice.toString(), months: selectedMonths,
-      username: user.username, fullName: user.fullName || '', password: user.password,
-      adminId: adminId!, routerId: selectedRouterId, isRenewal: 'true', userId: userId!
+      planId: plan.id, 
+      planName: plan.name, 
+      amount: totalPrice.toString(), 
+      months: selectedMonths,
+      username: user.username, 
+      fullName: user.fullName || '', 
+      password: user.password,
+      adminId: adminId!, 
+      routerId: selectedRouterId, 
+      isRenewal: 'true', 
+      userId: userId!
     }).toString();
     router.push(`/payment?${queryParams}`);
   };
@@ -83,36 +98,108 @@ function RenewContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      <header className="h-16 bg-white border-b flex items-center justify-center px-4 sticky top-0 z-50"><div className="font-bold flex items-center gap-2"><Wifi className="w-5 h-5 text-primary" />{siteName}</div></header>
+      <header className="h-16 bg-white border-b flex items-center justify-center px-4 sticky top-0 z-50">
+        <div className="font-bold flex items-center gap-2">
+          <Wifi className="w-5 h-5 text-primary" />{siteName}
+        </div>
+      </header>
+      
       <main className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          {/* USER INFO CARD */}
           <div className="lg:col-span-1 space-y-6">
-            <Card className="rounded-3xl overflow-hidden shadow-sm">
-              <div className="bg-gradient-to-r from-primary to-blue-600 h-24" />
-              <CardHeader className="pt-10 text-center lg:text-left"><CardTitle className="text-xl font-black">{user.fullName || user.username}</CardTitle><CardDescription>ID: {user.username}</CardDescription></CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex justify-between p-3 bg-slate-50 rounded-xl"><span>Trạng thái</span><Badge className={isExpired ? 'bg-red-500' : 'bg-emerald-500'}>{isExpired ? 'Hết hạn' : 'Hoạt động'}</Badge></div>
-                <div className="flex justify-between p-3 bg-slate-50 rounded-xl"><span>Hết hạn</span><span className="font-bold">{user.expiredAt?.toDate ? format(user.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : 'N/A'}</span></div>
+            <Card className="rounded-[2rem] overflow-hidden shadow-sm border-none bg-white">
+              <div className="bg-gradient-to-br from-primary to-blue-600 h-24" />
+              <CardHeader className="pt-10 text-center">
+                <CardTitle className="text-2xl font-black text-slate-800">{user.fullName || user.username}</CardTitle>
+                <CardDescription className="font-mono text-xs uppercase tracking-widest">ID: {user.username}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 px-4 pb-8">
+                <div className="flex justify-between items-center p-3.5 bg-slate-50/80 rounded-2xl border border-slate-100/50">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Trạng thái</span>
+                  <Badge className={isExpired ? 'bg-red-500 hover:bg-red-600 border-none' : 'bg-emerald-500 hover:bg-emerald-600 border-none'}>
+                    {isExpired ? 'Hết hạn' : 'Hoạt động'}
+                  </Badge>
+                </div>
+                <div className="flex justify-between items-center p-3.5 bg-slate-50/80 rounded-2xl border border-slate-100/50">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Hết hạn</span>
+                  <span className="font-bold text-slate-700 flex items-center gap-1.5 text-sm">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
+                    {user.expiredAt?.toDate ? format(user.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi }) : 'N/A'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center p-3.5 bg-slate-50/80 rounded-2xl border border-slate-100/50">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Gói hiện tại</span>
+                  <span className="font-bold text-primary flex items-center gap-1.5 text-sm">
+                    <Package className="w-3.5 h-3.5" />
+                    {user.planName}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center p-3.5 bg-slate-50/80 rounded-2xl border border-slate-100/50">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Địa điểm</span>
+                  <span className="font-bold text-slate-700 flex items-center gap-1.5 text-sm">
+                    <MapPin className="w-3.5 h-3.5 text-orange-500" />
+                    {user.routerName}
+                  </span>
+                </div>
               </CardContent>
             </Card>
           </div>
+
+          {/* RENEWAL SECTION */}
           <div className="lg:col-span-2">
-            <Card className="rounded-3xl shadow-xl p-6 space-y-6">
-              <h2 className="text-xl font-bold flex items-center gap-2"><Zap className="text-primary" /> Mua thêm thời gian</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Chọn gói cước</Label><Select value={selectedPlanId} onValueChange={setSelectedPlanId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{plans.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
-                <div className="space-y-2"><Label>Thời gian</Label><Select value={selectedMonths} onValueChange={setSelectedMonths}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">1 Tháng</SelectItem><SelectItem value="3">3 Tháng</SelectItem><SelectItem value="6">6 Tháng</SelectItem><SelectItem value="12">12 Tháng</SelectItem></SelectContent></Select></div>
+            <Card className="rounded-[2.5rem] shadow-xl border-none p-6 sm:p-10 space-y-10 bg-white text-center">
+              <div className="space-y-2">
+                <div className="w-16 h-16 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-4">
+                  <Zap className="w-8 h-8 text-primary fill-current" />
+                </div>
+                <h2 className="text-2xl sm:text-4xl font-black text-slate-800">Chọn thời gian muốn gia hạn</h2>
+                <p className="text-slate-400 text-sm max-w-sm mx-auto">Tài khoản sẽ được tự động kích hoạt và cộng dồn thời gian ngay sau khi thanh toán.</p>
               </div>
-              <div className="p-6 bg-slate-900 rounded-3xl text-white flex flex-col md:flex-row justify-between items-center gap-4">
-                <div><p className="text-xs text-slate-400 font-bold">TỔNG THANH TOÁN</p><p className="text-3xl font-black">{(parseInt(plans.find(p => p.id === selectedPlanId)?.price.toString().replace(/\D/g, '') || '0') * parseInt(selectedMonths)).toLocaleString()}đ</p></div>
-                <Button size="lg" className="h-14 px-10 font-bold rounded-xl" onClick={handleRenew} disabled={isProcessing}>{isProcessing ? <Loader2 className="animate-spin" /> : "Gia Hạn Ngay"}</Button>
+
+              <div className="max-w-md mx-auto space-y-6">
+                <div className="space-y-3 text-left">
+                  <Label className="text-xs font-black uppercase text-slate-500 ml-1 tracking-widest">Thời gian cộng thêm</Label>
+                  <Select value={selectedMonths} onValueChange={setSelectedMonths}>
+                    <SelectTrigger className="h-16 rounded-2xl border-slate-100 bg-slate-50/50 text-base font-bold shadow-inner">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl p-2 border-slate-100 shadow-xl">
+                      <SelectItem value="0.25" className="rounded-xl h-12 font-medium">1 Tuần (7 Ngày)</SelectItem>
+                      <SelectItem value="1" className="rounded-xl h-12 font-medium">1 Tháng (30 Ngày)</SelectItem>
+                      <SelectItem value="3" className="rounded-xl h-12 font-medium">3 Tháng</SelectItem>
+                      <SelectItem value="6" className="rounded-xl h-12 font-medium">6 Tháng</SelectItem>
+                      <SelectItem value="12" className="rounded-xl h-12 font-medium">12 Tháng</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="p-8 bg-slate-900 rounded-[2.5rem] text-white space-y-8 shadow-2xl shadow-primary/20 relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-primary/30 transition-all" />
+                  
+                  <div className="space-y-1 relative z-10">
+                    <p className="text-[10px] text-slate-400 font-black uppercase tracking-[0.3em]">TỔNG TIỀN THANH TOÁN</p>
+                    <p className="text-4xl sm:text-6xl font-black text-primary tabular-nums">
+                      {Math.round((parseInt(plans.find(p => p.id === selectedPlanId)?.price.toString().replace(/\D/g, '') || '0') * parseFloat(selectedMonths))).toLocaleString()}đ
+                    </p>
+                  </div>
+                  
+                  <Button 
+                    size="lg" 
+                    className="w-full h-16 font-black text-lg rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-95 bg-primary hover:bg-primary/90 relative z-10" 
+                    onClick={handleRenew} 
+                    disabled={isProcessing}
+                  >
+                    {isProcessing ? <Loader2 className="animate-spin mr-2" /> : "Gia Hạn Ngay"}
+                  </Button>
+                </div>
               </div>
             </Card>
           </div>
         </div>
 
-        <div className="mt-12 flex justify-center">
-          <Button variant="ghost" asChild className="text-slate-500 hover:text-primary gap-2">
+        <div className="mt-16 flex justify-center">
+          <Button variant="ghost" asChild className="text-slate-400 hover:text-primary gap-2 font-bold transition-all hover:bg-primary/5 rounded-xl px-6">
             <Link href="/">
               <Home className="w-4 h-4" /> Quay về trang chủ
             </Link>
