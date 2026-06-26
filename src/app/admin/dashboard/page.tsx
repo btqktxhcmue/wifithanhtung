@@ -140,7 +140,7 @@ export default function AdminDashboard() {
             prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
             return {
               id: r.id, 
-              name: r.name, // Sử dụng tên cấu hình đã đặt
+              name: r.name,
               configName: r.name,
               cpu: result.resource['cpu-load'] || '0',
               ram: Math.round(((parseInt(result.resource['total-memory']) - parseInt(result.resource['free-memory'])) / parseInt(result.resource['total-memory'])) * 100).toString(),
@@ -171,7 +171,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!db || !user) return;
     
-    // Thống kê tài khoản Web
     const unsubUsers = onSnapshot(collection(db, 'admins', user.uid, 'hotspot_users'), snap => {
       const now = new Date();
       const docs = snap.docs.map(d => d.data());
@@ -188,20 +187,16 @@ export default function AdminDashboard() {
       }));
     });
 
-    // Thống kê giao dịch và doanh thu
     const unsubTx = onSnapshot(collection(db, 'admins', user.uid, 'transactions'), snap => {
       const now = new Date();
       const currentMonth = now.getMonth();
       const currentYear = now.getFullYear();
-      
       const docs = snap.docs.map(d => ({ 
         ...d.data(), 
         amount: Number(d.data().amount || 0), 
         date: d.data().createdAt?.toDate() || new Date() 
       }));
-      
       const success = docs.filter((t: any) => t.status === 'success');
-      
       setStats(s => ({
         ...s,
         totalRevenue: success.reduce((a, c: any) => a + c.amount, 0),
@@ -266,25 +261,17 @@ export default function AdminDashboard() {
                </SheetHeader>
                <nav className="p-3 space-y-1">
                  {navItems.map(item => (
-                   <button 
-                     key={item.id} 
-                     onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} 
-                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${activeTab === item.id ? 'bg-primary text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}
-                   >
-                     <item.icon className="w-4 h-4" /> {item.label}
-                   </button>
+                   <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${activeTab === item.id ? 'bg-primary text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}><item.icon className="w-4 h-4" /> {item.label}</button>
                  ))}
                </nav>
             </SheetContent>
           </Sheet>
           <div className="flex items-center gap-4"><div className="text-right hidden sm:block"><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[10px] text-muted-foreground">{user?.email}</p></div><Link href="/" className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all"><Home className="w-4 h-4" /></Link></div>
         </header>
-        
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-6 bg-slate-50/50">
           <div className="max-w-full">
             {activeTab === 'overview' && (
               <div className="space-y-6">
-                {/* Revenue & Transaction Stats */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                   {[ 
                     {l: 'Tháng này', v: stats.monthlyRevenue, i: CalendarDays, c: 'text-emerald-500'}, 
@@ -295,121 +282,28 @@ export default function AdminDashboard() {
                     <Card key={idx} className="overflow-hidden"><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground truncate w-full">{s.l}</p><h3 className="text-sm sm:text-lg font-black tabular-nums truncate w-full">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
                   ))}
                 </div>
-
-                {/* Web User Stats */}
                 <div className="grid grid-cols-2 gap-4">
-                   <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-none overflow-hidden">
-                     <CardContent className="p-6 flex items-center justify-between">
-                       <div className="min-w-0">
-                         <p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tổng Tài khoản Web</p>
-                         <h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.totalUsers.toLocaleString() : "..."}</h3>
-                       </div>
-                       <div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><Globe className="w-6 h-6 sm:w-8 sm:h-8" /></div>
-                     </CardContent>
-                   </Card>
-                   <Card className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-none overflow-hidden">
-                     <CardContent className="p-6 flex items-center justify-between">
-                       <div className="min-w-0">
-                         <p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tài khoản Hết hạn</p>
-                         <h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.expiredUsers.toLocaleString() : "..."}</h3>
-                       </div>
-                       <div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><UserX className="w-6 h-6 sm:w-8 sm:h-8" /></div>
-                     </CardContent>
-                   </Card>
+                   <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-none overflow-hidden"><CardContent className="p-6 flex items-center justify-between"><div className="min-w-0"><p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tổng Tài khoản Web</p><h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.totalUsers.toLocaleString() : "..."}</h3></div><div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><Globe className="w-6 h-6 sm:w-8 sm:h-8" /></div></CardContent></Card>
+                   <Card className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-none overflow-hidden"><CardContent className="p-6 flex items-center justify-between"><div className="min-w-0"><p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tài khoản Hết hạn</p><h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.expiredUsers.toLocaleString() : "..."}</h3></div><div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><UserX className="w-6 h-6 sm:w-8 sm:h-8" /></div></CardContent></Card>
                 </div>
-
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <Card className="lg:col-span-2">
-                    <CardHeader className="text-center">
-                      <CardTitle className="text-sm uppercase tracking-[0.2em] font-black flex items-center justify-center gap-3 text-slate-800">
-                        <Activity className="w-5 h-5 text-primary" /> GIÁM SÁT THIẾT BỊ
-                      </CardTitle>
-                    </CardHeader>
+                    <CardHeader className="text-center"><CardTitle className="text-sm uppercase tracking-[0.2em] font-black flex items-center justify-center gap-3 text-slate-800"><Activity className="w-5 h-5 text-primary" /> GIÁM SÁT THIẾT BỊ</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                       {routers.map(r => { const h = routersHealth[r.id]; if(!h) return null; return (
                         <div key={r.id} className="p-4 sm:p-5 border rounded-2xl bg-white space-y-4 shadow-sm hover:border-primary/20 transition-all">
                           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 bg-primary/5 rounded-xl">
-                                <Server className="w-5 h-5 text-primary" />
-                              </div>
-                              <div className="flex flex-col min-w-0">
-                                <span className="font-black text-slate-800 text-base leading-tight uppercase truncate">{h.configName}</span>
-                                <span className="text-[9px] text-muted-foreground font-bold tracking-wider">MÁY TRẠM PHÁT SÓNG</span>
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between w-full sm:w-auto gap-4 bg-slate-50/80 p-2 sm:p-0 sm:bg-transparent rounded-xl">
-                               <div className="flex flex-col items-end px-2">
-                                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">ONLINE / TỔNG USER</p>
-                                 <p className="text-sm font-black text-primary tabular-nums whitespace-nowrap">
-                                   {h.onlineCount.toLocaleString()} <span className="text-slate-300 mx-1">/</span> {h.totalCount.toLocaleString()}
-                                 </p>
-                               </div>
-                               <Badge className={h.status === 'online' ? 'bg-emerald-500 text-white border-none px-3 shrink-0' : 'bg-red-500 text-white border-none px-3 shrink-0'}>
-                                 {h.status.toUpperCase()}
-                               </Badge>
-                            </div>
+                            <div className="flex items-center gap-3"><div className="p-2 bg-primary/5 rounded-xl"><Server className="w-5 h-5 text-primary" /></div><div className="flex flex-col min-w-0"><span className="font-black text-slate-800 text-base leading-tight uppercase truncate">{h.configName}</span><span className="text-[9px] text-muted-foreground font-bold tracking-wider">THIẾT BỊ MIKROTIK</span></div></div>
+                            <div className="flex items-center justify-between w-full sm:w-auto gap-4 bg-slate-50/80 p-2 sm:p-0 sm:bg-transparent rounded-xl"><div className="flex flex-col items-end px-2"><p className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">ONLINE / TỔNG USER</p><p className="text-sm font-black text-primary tabular-nums whitespace-nowrap">{h.onlineCount.toLocaleString()} <span className="text-slate-300 mx-1">/</span> {h.totalCount.toLocaleString()}</p></div><Badge className={h.status === 'online' ? 'bg-emerald-500 text-white border-none px-3 shrink-0' : 'bg-red-500 text-white border-none px-3 shrink-0'}>{h.status.toUpperCase()}</Badge></div>
                           </div>
-                          
-                          <div className="grid grid-cols-2 gap-6 text-[10px] font-bold px-1">
-                            <div className="space-y-1.5">
-                              <div className="flex justify-between items-center"><span className="text-slate-500">CPU LOAD</span><span>{h.cpu}%</span></div>
-                              <Progress value={parseInt(h.cpu)} className="h-1.5 bg-slate-100" />
-                            </div>
-                            <div className="space-y-1.5">
-                              <div className="flex justify-between items-center"><span className="text-slate-500">RAM USAGE</span><span>{h.ram}%</span></div>
-                              <Progress value={parseInt(h.ram)} className="h-1.5 bg-slate-100" />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]">
-                             <div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg truncate">
-                               <ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}
-                             </div>
-                             <div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg truncate">
-                               <ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}
-                             </div>
-                          </div>
-                          
-                          <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed">
-                            <div className="flex flex-col items-center gap-1">
-                              <span>Auto Script</span>
-                              {h.systemScriptOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
-                            </div>
-                            <div className="flex flex-col items-center gap-1">
-                              <span>Scheduler</span>
-                              {h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
-                            </div>
-                            <div className="flex flex-col items-center gap-1">
-                              <span>Người dùng</span>
-                              <span className="text-primary font-black text-[11px] tabular-nums">{h.onlineCount} Online</span>
-                            </div>
-                          </div>
+                          <div className="grid grid-cols-2 gap-6 text-[10px] font-bold px-1"><div className="space-y-1.5"><div className="flex justify-between items-center"><span className="text-slate-500">CPU LOAD</span><span>{h.cpu}%</span></div><Progress value={parseInt(h.cpu)} className="h-1.5 bg-slate-100" /></div><div className="space-y-1.5"><div className="flex justify-between items-center"><span className="text-slate-500">RAM USAGE</span><span>{h.ram}%</span></div><Progress value={parseInt(h.ram)} className="h-1.5 bg-slate-100" /></div></div>
+                          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]"><div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg truncate"><ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}</div><div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg truncate"><ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}</div></div>
+                          <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed"><div className="flex flex-col items-center gap-1"><span>Auto Script</span>{h.systemScriptOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}</div><div className="flex flex-col items-center gap-1"><span>Scheduler</span>{h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}</div><div className="flex flex-col items-center gap-1"><span>Người dùng</span><span className="text-primary font-black text-[11px] tabular-nums">{h.onlineCount} Online</span></div></div>
                         </div>
                       ); })}
                     </CardContent>
                   </Card>
-                  
-                  <Card>
-                    <CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader>
-                    <CardContent className="space-y-4 text-center">
-                      <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10">
-                        <Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} />
-                      </div>
-                      <div className="space-y-2">
-                        <p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p>
-                        <p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ngắt kết nối khi user hết hạn ngay trên thiết bị.</p>
-                      </div>
-                      <Button 
-                        className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" 
-                        onClick={handleUpdateScripts} 
-                        disabled={isUpdatingScript || !needsSync}
-                      >
-                        {isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} 
-                        {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}
-                      </Button>
-                    </CardContent>
-                  </Card>
+                  <Card><CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader><CardContent className="space-y-4 text-center"><div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10"><Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} /></div><div className="space-y-2"><p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p><p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ngắt kết nối khi user hết hạn ngay trên thiết bị.</p></div><Button className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}</Button></CardContent></Card>
                 </div>
               </div>
             )}
