@@ -35,13 +35,15 @@ export default function MikroTikConfig() {
     password: '',
   });
 
-  const [paymentForm, setPaymentForm] = useState({
+  const [paymentForm, setPaymentForm] = useState<any>({
     bankName: 'Vietcombank (VCB)',
     accountNo: '123456789',
     accountName: 'ADMIN MANAGER',
     phone: '',
     checksumKey: '',
     webhookKey: '16021986',
+    payosClientId: '',
+    payosApiKey: '',
   });
 
   useEffect(() => {
@@ -89,6 +91,8 @@ export default function MikroTikConfig() {
             phone: data.phone || '',
             checksumKey: data.checksumKey || '',
             webhookKey: data.webhookKey || '16021986',
+            payosClientId: data.payosClientId || '',
+            payosApiKey: data.payosApiKey || '',
           });
         }
       })
@@ -109,7 +113,7 @@ export default function MikroTikConfig() {
 
   const handlePaymentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    setPaymentForm(prev => ({ ...prev, [id]: value }));
+    setPaymentForm((prev: any) => ({ ...prev, [id]: value }));
   };
 
   const handleAddNew = () => {
@@ -215,7 +219,6 @@ export default function MikroTikConfig() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Logic trích xuất bankId chuẩn Napas để hiển thị Preview
   const getBankId = (bankName: string) => {
     if (!bankName) return 'vcb';
     const match = bankName.match(/\(([^)]+)\)/);
@@ -373,7 +376,6 @@ export default function MikroTikConfig() {
               </div>
             </div>
 
-            {/* QR PREVIEW AREA */}
             <div className="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
               <div className="text-center space-y-2 mb-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-white rounded-full text-[10px] font-bold text-slate-500 shadow-sm border">
@@ -411,40 +413,61 @@ export default function MikroTikConfig() {
 
           <div className="pt-8 mt-8 border-t border-slate-100 space-y-6">
             <div className="flex items-center gap-2 text-primary font-bold">
-              <ShieldAlert className="w-4 h-4" /> Bảo mật Webhook & API Keys
+              <ShieldAlert className="w-4 h-4" /> Bảo mật Webhook & API Keys (PayOS / MacroDroid)
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="checksumKey" className="text-xs font-bold uppercase text-slate-500">PayOS Checksum Key</Label>
+                <Label htmlFor="payosClientId" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">PayOS Client ID</Label>
+                <Input 
+                  id="payosClientId" 
+                  value={paymentForm.payosClientId || ''} 
+                  onChange={handlePaymentInputChange} 
+                  placeholder="ID từ PayOS Dashboard"
+                  className="bg-white"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="payosApiKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">PayOS API Key</Label>
+                <Input 
+                  id="payosApiKey" 
+                  value={paymentForm.payosApiKey || ''} 
+                  onChange={handlePaymentInputChange} 
+                  placeholder="API Key từ PayOS Dashboard"
+                  type="password"
+                  className="bg-white"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="checksumKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">PayOS Checksum Key</Label>
                 <div className="relative">
                   <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input 
                     id="checksumKey" 
                     value={paymentForm.checksumKey} 
                     onChange={handlePaymentInputChange} 
-                    placeholder="Dán mã Checksum Key từ PayOS"
+                    placeholder="Checksum Key để xác thực Webhook"
                     type="password"
-                    className="pl-10"
+                    className="pl-10 bg-white"
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground italic">Dùng để xác thực dữ liệu gửi từ PayOS Dashboard.</p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="webhookKey" className="text-xs font-bold uppercase text-slate-500">MacroDroid Webhook Key</Label>
+                <Label htmlFor="webhookKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">MacroDroid Webhook Key</Label>
                 <div className="relative">
                   <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input 
                     id="webhookKey" 
                     value={paymentForm.webhookKey} 
                     onChange={handlePaymentInputChange} 
-                    placeholder="Mã bí mật cho MacroDroid"
+                    placeholder="Mã bí mật khớp với MacroDroid"
                     type="password"
-                    className="pl-10"
+                    className="pl-10 bg-white"
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground italic">Mã này phải khớp với cấu hình trong MacroDroid của bạn.</p>
               </div>
             </div>
           </div>

@@ -12,8 +12,9 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirestore } from '@/firebase';
-import { collectionGroup, getDocs, query, limit, doc, getDoc } from 'firebase/firestore';
+import { collectionGroup, getDocs, query, limit, doc, getDoc, setDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { createPayOSPaymentLink } from '@/actions/payos';
 
 function SignupContent() {
   const router = useRouter();
@@ -71,12 +72,65 @@ function SignupContent() {
     try {
       const userFsId = username.trim().replace(/[^a-zA-Z0-9]/g, '_');
       const userSnap = await getDoc(doc(db, 'admins', selRouter.adminId, 'hotspot_users', userFsId));
-      if (userSnap.exists()) { toast({ variant: "destructive", title: "Lỗi", description: "Tài khoản đã tồn tại." }); setIsLoading(false); return; }
+      if (userSnap.exists()) { 
+        toast({ variant: "destructive", title: "Lỗi", description: "Tài khoản đã tồn tại." }); 
+        setIsLoading(false); 
+        return; 
+      }
 
-      const totalPrice = (parseInt(selPlan.price.toString().replace(/\D/g, '')) || 0) * parseInt(selectedMonths);
-      const q = new URLSearchParams({ planId: selectedPlanId, planName: selPlan.name, amount: totalPrice.toString(), months: selectedMonths, username: username.trim(), fullName: fullName.trim(), adminId: selRouter.adminId, routerId: selectedRouterId, password }).toString();
-      router.push(`/payment?${q}`);
-    } catch (e) { setIsLoading(false); }
+      const basePrice = parseInt(selPlan.price.toString().replace(/\D/g, '')) || 0;
+      const totalPrice = basePrice * parseInt(selectedMonths);
+      
+      const sitePrefix = siteName.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const description = `${sitePrefix}_${username.trim()}`;
+
+      // 1. Gửi yêu cầu tạo Checkout URL từ Server Action
+      const payosResult = await createPayOSPaymentLink({
+        adminId: selRouter.adminId,
+        amount: totalPrice,
+        description: description,
+        returnUrl: `${window.location.origin}/payment/success?adminId=${selRouter.adminId}&username=${username.trim()}`,
+        cancelUrl: `${window.location.origin}/payment/cancel?adminId=${selRouter.adminId}`
+      });
+
+      // 2. Tạo giao dịch tạm trong Firestore
+      const newTxRef = doc(collection(db, 'admins', selRouter.adminId, 'transactions'));
+      await setDoc(newTxRef, {
+        amount: totalPrice.toString(),
+        username: username.trim(),
+        fullName: fullName.trim(),
+        password: password,
+        planName: selPlan.name,
+        planId: selectedPlanId,
+        routerId: selectedRouterId,
+        months: selectedMonths,
+        status: 'pending',
+        orderCode: payosResult.success ? payosResult.orderCode : null,
+        createdAt: serverTimestamp(),
+      });
+
+      // 3. Chuyển hướng
+      if (payosResult.success && payosResult.checkoutUrl) {
+        window.location.href = payosResult.checkoutUrl;
+      } else {
+        // Nếu không có PayOS keys (Manual QR Fallback)
+        const q = new URLSearchParams({ 
+          planId: selectedPlanId, 
+          planName: selPlan.name, 
+          amount: totalPrice.toString(), 
+          months: selectedMonths, 
+          username: username.trim(), 
+          fullName: fullName.trim(), 
+          adminId: selRouter.adminId, 
+          routerId: selectedRouterId, 
+          password 
+        }).toString();
+        router.push(`/payment?${q}`);
+      }
+    } catch (e: any) { 
+      toast({ variant: "destructive", title: "Lỗi hệ thống", description: e.message });
+      setIsLoading(false); 
+    }
   };
 
   return (
@@ -91,7 +145,7 @@ function SignupContent() {
               <div className="space-y-2"><Label className="text-xs font-bold uppercase">Họ và tên</Label><Input value={fullName} onChange={e => setFullName(e.target.value)} required className="h-11" /></div>
               <div className="space-y-2"><Label className="text-xs font-bold uppercase">Tên đăng nhập Wi-Fi</Label><Input value={username} onChange={e => setUsername(e.target.value)} required className="h-11" /></div>
               <div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label className="text-[10px]">Mật khẩu</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></div><div className="space-y-1"><Label className="text-[10px]">Xác nhận</Label><Input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></div></div>
-              <Button type="submit" className="w-full h-14 font-bold text-lg rounded-xl shadow-lg shadow-primary/20 mt-4" disabled={isLoading}>{isLoading ? <Loader2 className="animate-spin" /> : "Tiếp tục"}</Button>
+              <Button type="submit" className="w-full h-14 font-bold text-lg rounded-xl shadow-lg shadow-primary/20 mt-4" disabled={isLoading}>{isLoading ? <Loader2 className="animate-spin" /> : "Thanh Toán Ngay"}</Button>
             </form>
           )}
         </CardContent>

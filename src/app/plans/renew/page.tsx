@@ -11,13 +11,16 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirestore } from '@/firebase';
-import { doc, getDoc, collectionGroup, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collectionGroup, getDocs, collection, setDoc, serverTimestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { createPayOSPaymentLink } from '@/actions/payos';
+import { useToast } from '@/hooks/use-toast';
 
 function RenewContent() {
   const router = useRouter();
   const { db } = useFirestore();
+  const { toast } = useToast();
   const searchParams = useSearchParams();
   
   const adminId = searchParams.get('adminId');
@@ -57,7 +60,6 @@ function RenewContent() {
         const routerList = routerSnapshot.docs.filter(d => d.ref.path.includes(`admins/${adminId}`)).map(doc => ({ id: doc.id, ...doc.data() }));
         setRouters(routerList);
         if (routerList.length > 0) {
-          // Ưu tiên router mà user đang sử dụng
           const matchedRouter = routerList.find(r => r.name === userSnap.data()?.routerName);
           setSelectedRouterId(matchedRouter ? matchedRouter.id : routerList[0].id);
         }
@@ -66,29 +68,70 @@ function RenewContent() {
     fetchData();
   }, [db, adminId, userId]);
 
-  const handleRenew = () => {
+  const handleRenew = async () => {
     const plan = plans.find(p => p.id === selectedPlanId);
-    if (!plan || !selectedRouterId || !user) return;
+    const selRouter = routers.find(r => r.id === selectedRouterId);
+    if (!plan || !selRouter || !user || !db || !adminId) return;
+    
     setIsProcessing(true);
     
-    // Tính toán giá dựa trên số thực (ví dụ 1 tuần = 0.25 tháng)
-    const basePrice = parseInt(plan.price.toString().replace(/\D/g, '')) || 0;
-    const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
-    
-    const queryParams = new URLSearchParams({
-      planId: plan.id, 
-      planName: plan.name, 
-      amount: totalPrice.toString(), 
-      months: selectedMonths,
-      username: user.username, 
-      fullName: user.fullName || '', 
-      password: user.password,
-      adminId: adminId!, 
-      routerId: selectedRouterId, 
-      isRenewal: 'true', 
-      userId: userId!
-    }).toString();
-    router.push(`/payment?${queryParams}`);
+    try {
+      const basePrice = parseInt(plan.price.toString().replace(/\D/g, '')) || 0;
+      const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
+      
+      const sitePrefix = siteName.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const description = `${sitePrefix}_${user.username}`;
+
+      // 1. Tạo Link PayOS
+      const payosResult = await createPayOSPaymentLink({
+        adminId: adminId,
+        amount: totalPrice,
+        description: description,
+        returnUrl: `${window.location.origin}/payment/success?adminId=${adminId}&username=${user.username}`,
+        cancelUrl: `${window.location.origin}/payment/cancel?adminId=${adminId}&username=${user.username}`
+      });
+
+      // 2. Lưu giao dịch
+      const newTxRef = doc(collection(db, 'admins', adminId, 'transactions'));
+      await setDoc(newTxRef, {
+        amount: totalPrice.toString(),
+        username: user.username,
+        planName: plan.name, 
+        planId: plan.id,
+        routerId: selRouter.id,
+        months: selectedMonths,
+        password: user.password,
+        fullName: user.fullName || '',
+        isRenewal: true,
+        userId: userId,
+        status: 'pending',
+        orderCode: payosResult.success ? payosResult.orderCode : null,
+        createdAt: serverTimestamp(),
+      });
+
+      if (payosResult.success && payosResult.checkoutUrl) {
+        window.location.href = payosResult.checkoutUrl;
+      } else {
+        // Fallback
+        const queryParams = new URLSearchParams({
+          planId: plan.id, 
+          planName: plan.name, 
+          amount: totalPrice.toString(), 
+          months: selectedMonths,
+          username: user.username, 
+          fullName: user.fullName || '', 
+          password: user.password,
+          adminId: adminId, 
+          routerId: selRouter.id, 
+          isRenewal: 'true', 
+          userId: userId!
+        }).toString();
+        router.push(`/payment?${queryParams}`);
+      }
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Lỗi", description: e.message });
+      setIsProcessing(false);
+    }
   };
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
@@ -106,7 +149,6 @@ function RenewContent() {
       
       <main className="container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          {/* USER INFO CARD */}
           <div className="lg:col-span-1 space-y-6">
             <Card className="rounded-[2rem] overflow-hidden shadow-sm border-none bg-white">
               <div className="bg-gradient-to-br from-primary to-blue-600 h-24" />
@@ -146,7 +188,6 @@ function RenewContent() {
             </Card>
           </div>
 
-          {/* RENEWAL SECTION */}
           <div className="lg:col-span-2">
             <Card className="rounded-[2.5rem] shadow-xl border-none p-6 sm:p-10 space-y-10 bg-white text-center">
               <div className="space-y-2">
@@ -154,7 +195,7 @@ function RenewContent() {
                   <Zap className="w-8 h-8 text-primary fill-current" />
                 </div>
                 <h2 className="text-2xl sm:text-4xl font-black text-slate-800">Chọn thời gian muốn gia hạn</h2>
-                <p className="text-slate-400 text-sm max-w-sm mx-auto">Tài khoản sẽ được tự động kích hoạt và cộng dồn thời gian ngay sau khi thanh toán.</p>
+                <p className="text-slate-400 text-sm max-w-sm mx-auto">Sử dụng thanh toán PayOS Checkout để mở App ngân hàng nhanh nhất.</p>
               </div>
 
               <div className="max-w-md mx-auto space-y-6">
@@ -190,7 +231,7 @@ function RenewContent() {
                     onClick={handleRenew} 
                     disabled={isProcessing}
                   >
-                    {isProcessing ? <Loader2 className="animate-spin mr-2" /> : "Gia Hạn Ngay"}
+                    {isProcessing ? <Loader2 className="animate-spin mr-2" /> : "Tiến Hành Thanh Toán"}
                   </Button>
                 </div>
               </div>

@@ -39,6 +39,8 @@
         "phone": { "type": "string" },
         "checksumKey": { "type": "string", "description": "Mã Checksum Key từ PayOS để xác thực Webhook" },
         "webhookKey": { "type": "string", "description": "Mã Webhook Key từ MacroDroid để xác thực SMS" },
+        "payosClientId": { "type": "string", "description": "Client ID từ PayOS Dashboard" },
+        "payosApiKey": { "type": "string", "description": "API Key từ PayOS Dashboard" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]
@@ -98,6 +100,7 @@
         "planName": { "type": "string" },
         "status": { "type": "string", "enum": ["pending", "success", "failed"] },
         "webhookLog": { "type": "string" },
+        "orderCode": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["amount", "username", "status"]
