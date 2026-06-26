@@ -47,8 +47,11 @@ function RenewContent() {
         const userSnap = await getDoc(doc(db, 'admins', adminId, 'hotspot_users', userId));
         if (userSnap.exists()) setUser(userSnap.data());
 
+        // Fetch Plans and Routers to get IDs
         const planSnapshot = await getDocs(collectionGroup(db, 'plans'));
-        const planList = planSnapshot.docs.filter(d => d.ref.path.includes(`admins/${adminId}`)).map(doc => ({ id: doc.id, ...doc.data() }));
+        const planList = planSnapshot.docs
+          .filter(d => d.ref.path.includes(`admins/${adminId}`))
+          .map(doc => ({ id: doc.id, ...doc.data() }));
         setPlans(planList);
         
         if (userSnap.exists() && planList.length > 0) {
@@ -57,13 +60,20 @@ function RenewContent() {
         }
 
         const routerSnapshot = await getDocs(collectionGroup(db, 'routers'));
-        const routerList = routerSnapshot.docs.filter(d => d.ref.path.includes(`admins/${adminId}`)).map(doc => ({ id: doc.id, ...doc.data() }));
+        const routerList = routerSnapshot.docs
+          .filter(d => d.ref.path.includes(`admins/${adminId}`))
+          .map(doc => ({ id: doc.id, ...doc.data() }));
         setRouters(routerList);
-        if (routerList.length > 0) {
+        
+        if (userSnap.exists() && routerList.length > 0) {
           const matchedRouter = routerList.find(r => r.name === userSnap.data()?.routerName);
           setSelectedRouterId(matchedRouter ? matchedRouter.id : routerList[0].id);
         }
-      } catch (e) {} finally { setIsLoading(false); }
+      } catch (e) {
+        console.error("Error fetching renewal data:", e);
+      } finally { 
+        setIsLoading(false); 
+      }
     }
     fetchData();
   }, [db, adminId, userId]);
@@ -71,7 +81,10 @@ function RenewContent() {
   const handleRenew = async () => {
     const plan = plans.find(p => p.id === selectedPlanId);
     const selRouter = routers.find(r => r.id === selectedRouterId);
-    if (!plan || !selRouter || !user || !db || !adminId) return;
+    if (!plan || !selRouter || !user || !db || !adminId) {
+      toast({ variant: "destructive", title: "Lỗi", description: "Dữ liệu cấu hình không hợp lệ." });
+      return;
+    }
     
     setIsProcessing(true);
     
@@ -112,7 +125,7 @@ function RenewContent() {
       if (payosResult.success && payosResult.checkoutUrl) {
         window.location.href = payosResult.checkoutUrl;
       } else {
-        // Fallback
+        // Fallback Manual QR
         const queryParams = new URLSearchParams({
           planId: plan.id, 
           planName: plan.name, 
@@ -149,6 +162,7 @@ function RenewContent() {
       
       <main className="container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          {/* USER INFO PANEL */}
           <div className="lg:col-span-1 space-y-6">
             <Card className="rounded-[2rem] overflow-hidden shadow-sm border-none bg-white">
               <div className="bg-gradient-to-br from-primary to-blue-600 h-24" />
@@ -188,14 +202,15 @@ function RenewContent() {
             </Card>
           </div>
 
+          {/* RENEWAL PANEL */}
           <div className="lg:col-span-2">
             <Card className="rounded-[2.5rem] shadow-xl border-none p-6 sm:p-10 space-y-10 bg-white text-center">
               <div className="space-y-2">
                 <div className="w-16 h-16 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-4">
                   <Zap className="w-8 h-8 text-primary fill-current" />
                 </div>
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-800">Chọn thời gian muốn gia hạn</h2>
-                <p className="text-slate-400 text-sm max-w-sm mx-auto">Sử dụng thanh toán PayOS Checkout để mở App ngân hàng nhanh nhất.</p>
+                <h2 className="text-2xl sm:text-4xl font-black text-slate-800">Gia hạn tài khoản</h2>
+                <p className="text-slate-400 text-sm max-w-sm mx-auto">Chọn thời gian bạn muốn cộng thêm vào tài khoản hiện tại.</p>
               </div>
 
               <div className="max-w-md mx-auto space-y-6">
