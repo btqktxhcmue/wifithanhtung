@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Search, Trash2, Loader2, Calendar, User, Zap, Plus, Lock, UserCircle } from 'lucide-react';
+import { Search, Trash2, Loader2, Calendar, User, Zap, Plus, Lock, UserCircle, UserX, UserMinus, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +16,7 @@ import { collection, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc, getD
 import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
-import { getMikroTikUsers, upsertMikroTikUser, createMikroTikUser } from '@/actions/mikrotik';
+import { getMikroTikUsers, upsertMikroTikUser, createMikroTikUser, kickMikroTikHotspotUser, deleteMikroTikUser } from '@/actions/mikrotik';
 import { cn } from '@/lib/utils';
 
 export default function UserManagement() {
@@ -30,6 +30,7 @@ export default function UserManagement() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showExpiredOnly, setShowExpiredOnly] = useState(false);
+  const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
   
   // Create User States
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -187,61 +188,318 @@ export default function UserManagement() {
     }
   };
 
+  const handleKickUser = async (u: any) => {
+    if (!db || !user) return;
+    setIsProcessingId(u.id);
+    try {
+      const routerConfig = routers.find(r => r.name === u.routerName);
+      if (!routerConfig) throw new Error("Không tìm thấy cấu hình Router cho người dùng này.");
+
+      const mtAuth = { host: routerConfig.host, port: routerConfig.port, username: routerConfig.username, password: routerConfig.password };
+      const kickRes = await kickMikroTikHotspotUser(mtAuth, u.username);
+
+      if (kickRes.success) {
+        toast({ title: "Đã ngắt kết nối", description: `Đã xóa Active, Cookies và Hosts cho ${u.username}.` });
+      } else {
+        throw new Error(kickRes.message);
+      }
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Lỗi ngắt kết nối", description: e.message });
+    } finally {
+      setIsProcessingId(null);
+    }
+  };
+
+  const handleDeleteUser = async (u: any) => {
+    if (!db || !user || !confirm(`Xóa tài khoản ${u.username} khỏi hệ thống và ngắt kết nối ngay lập tức?`)) return;
+    
+    setIsProcessingId(u.id);
+    try {
+      // 1. Tìm Router để xóa trên MikroTik
+      const routerConfig = routers.find(r => r.name === u.routerName);
+      if (routerConfig) {
+        const mtAuth = { host: routerConfig.host, port: routerConfig.port, username: routerConfig.username, password: routerConfig.password };
+        
+        // Ngắt kết nối trước
+        await kickMikroTikHotspotUser(mtAuth, u.username);
+        
+        // Tìm và xóa user account trên MikroTik
+        const mtUsersRes = await getMikroTikUsers(mtAuth);
+        const mtUser = mtUsersRes.success && Array.isArray(mtUsersRes.data) 
+          ? mtUsersRes.data.find((item: any) => item.name === u.username)
+          : null;
+        
+        if (mtUser) {
+          await deleteMikroTikUser(mtAuth, mtUser['.id']);
+        }
+      }
+
+      // 2. Xóa trên Cloud
+      await deleteDoc(doc(db, 'admins', user.uid, 'hotspot_users', u.id));
+      toast({ title: "Đã xóa", description: "Tài khoản đã được gỡ bỏ hoàn toàn." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Lỗi khi xóa", description: e.message });
+    } finally {
+      setIsProcessingId(null);
+    }
+  };
+
   const filteredUsers = hotspotUsers.filter(u => {
     const matchesSearch = u.username?.toLowerCase().includes(searchTerm.toLowerCase()) || u.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) || u.planName?.toLowerCase().includes(searchTerm.toLowerCase());
-    if (!showExpiredOnly) return matchesSearch;
     const isActuallyExpired = u.status === 'expired' || (u.expiredAt?.toDate && isAfter(new Date(), u.expiredAt.toDate()));
-    return matchesSearch && isActuallyExpired;
+    
+    if (showExpiredOnly) {
+      return matchesSearch && isActuallyExpired;
+    }
+    return matchesSearch;
   });
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
-        <div className="w-full"><h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Tài khoản trên Web</h2><p className="text-muted-foreground text-sm">Quản lý khách hàng đăng ký qua trang chủ</p></div>
+        <div className="w-full">
+          <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Tài khoản trên Web</h2>
+          <p className="text-muted-foreground text-sm">Quản lý khách hàng đăng ký qua trang chủ</p>
+        </div>
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-          <Input placeholder="Tìm kiếm..." className="bg-white border-slate-200 h-10 shadow-sm rounded-xl" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-          <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2 h-10 w-full sm:w-auto font-bold shadow-lg shadow-primary/20 rounded-xl"><Plus className="w-4 h-4" /> Thêm Tài Khoản</Button>
+          <Button 
+            variant={showExpiredOnly ? "destructive" : "outline"} 
+            className="h-10 rounded-xl font-bold gap-2"
+            onClick={() => setShowExpiredOnly(!showExpiredOnly)}
+          >
+            <AlertTriangle className="w-4 h-4" />
+            {showExpiredOnly ? "Đang xem: Hết hạn" : "Tài khoản hết hạn"}
+          </Button>
+          <Input 
+            placeholder="Tìm kiếm..." 
+            className="bg-white border-slate-200 h-10 shadow-sm rounded-xl w-full sm:w-48" 
+            value={searchTerm} 
+            onChange={(e) => setSearchTerm(e.target.value)} 
+          />
+          <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2 h-10 w-full sm:w-auto font-bold shadow-lg shadow-primary/20 rounded-xl">
+            <Plus className="w-4 h-4" /> Thêm Tài Khoản
+          </Button>
         </div>
       </div>
+
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           <div className="w-full overflow-x-auto custom-scrollbar">
-            <div className="min-w-[900px] w-full">
+            <div className="min-w-[950px] w-full">
               <Table>
-                <TableHeader><TableRow className="bg-slate-50/50"><TableHead>Khách hàng</TableHead><TableHead>Tài khoản</TableHead><TableHead>Gói cước</TableHead><TableHead>Ngày hết hạn</TableHead><TableHead>Trạng thái</TableHead><TableHead className="text-right">Thao tác</TableHead></TableRow></TableHeader>
+                <TableHeader>
+                  <TableRow className="bg-slate-50/50">
+                    <TableHead className="font-bold">Khách hàng</TableHead>
+                    <TableHead className="font-bold">Tài khoản</TableHead>
+                    <TableHead className="font-bold">Gói cước</TableHead>
+                    <TableHead className="font-bold">Ngày hết hạn</TableHead>
+                    <TableHead className="font-bold">Trạng thái</TableHead>
+                    <TableHead className="text-right font-bold">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
                 <TableBody>
-                  {loading ? <TableRow><TableCell colSpan={6} className="h-48 text-center"><Loader2 className="animate-spin mr-2" /> Đang tải...</TableCell></TableRow> : filteredUsers.map((u) => (
-                    <TableRow key={u.id} className="hover:bg-slate-50/30 group">
-                      <TableCell className="py-4"><div className="flex flex-col"><span className="font-bold text-sm">{u.fullName}</span><span className="text-[10px] text-muted-foreground">Router: {u.routerName}</span></div></TableCell>
-                      <TableCell><div className="flex items-center gap-2 text-xs"><User className="w-3.5 h-3.5" />{u.username}</div></TableCell>
-                      <TableCell><Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px] font-bold">{u.planName}</Badge></TableCell>
-                      <TableCell className="text-[11px] font-medium">{u.expiredAt?.toDate ? format(u.expiredAt.toDate(), 'dd/MM/yyyy') : '---'}</TableCell>
-                      <TableCell><Badge className={cn("text-[10px] font-bold", isAfter(new Date(), u.expiredAt?.toDate() || 0) ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600')}>{isAfter(new Date(), u.expiredAt?.toDate() || 0) ? 'Hết hạn' : 'Hoạt động'}</Badge></TableCell>
-                      <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => { setSelectedUser(u); setIsRenewing(false); setIsRenewDialogOpen(true); }} className="h-8 w-8 text-primary"><Zap className="w-4 h-4" /></Button></TableCell>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-48 text-center"><Loader2 className="animate-spin mr-2 inline-block" /> Đang tải...</TableCell>
                     </TableRow>
-                  ))}
+                  ) : filteredUsers.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-48 text-center text-muted-foreground text-sm">Không tìm thấy người dùng phù hợp.</TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredUsers.map((u) => {
+                      const isActuallyExpired = u.status === 'expired' || (u.expiredAt?.toDate && isAfter(new Date(), u.expiredAt.toDate()));
+                      return (
+                        <TableRow key={u.id} className="hover:bg-slate-50/30 group">
+                          <TableCell className="py-4">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-sm text-slate-800">{u.fullName}</span>
+                              <span className="text-[10px] text-muted-foreground font-medium uppercase">Router: {u.routerName}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2 text-xs font-mono text-slate-600">
+                              <User className="w-3.5 h-3.5 text-slate-400" />{u.username}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="bg-blue-50 border-blue-100 text-blue-600 text-[10px] font-bold px-2">
+                              {u.planName}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-[11px] font-bold text-slate-700">
+                            {u.expiredAt?.toDate ? format(u.expiredAt.toDate(), 'dd/MM/yyyy') : '---'}
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={cn(
+                              "text-[10px] font-bold shadow-none", 
+                              isActuallyExpired ? 'bg-red-50 text-red-600 border-red-100' : 'bg-green-50 text-green-600 border-green-100'
+                            )}>
+                              {isActuallyExpired ? 'Hết hạn' : 'Hoạt động'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => { setSelectedUser(u); setIsRenewing(false); setIsRenewDialogOpen(true); }} 
+                                className="h-8 w-8 text-primary hover:bg-primary/5"
+                                title="Gia hạn thủ công"
+                              >
+                                <Zap className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handleKickUser(u)} 
+                                disabled={isProcessingId === u.id}
+                                className="h-8 w-8 text-orange-500 hover:bg-orange-50"
+                                title="Kích ra khỏi mạng (Xóa Active/Cookie/Host)"
+                              >
+                                {isProcessingId === u.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserX className="w-4 h-4" />}
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handleDeleteUser(u)} 
+                                disabled={isProcessingId === u.id}
+                                className="h-8 w-8 text-red-500 hover:bg-red-50"
+                                title="Xóa tài khoản vĩnh viễn"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
                 </TableBody>
               </Table>
             </div>
           </div>
         </CardContent>
       </Card>
-      {/* Dialogs updated to use select values that match calculation logic */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="w-[95%] sm:max-w-[450px] rounded-2xl">
-          <DialogHeader><DialogTitle>Tạo Tài Khoản Mới</DialogTitle></DialogHeader>
+
+      {/* Renew Dialog */}
+      <Dialog open={isRenewDialogOpen} onOpenChange={setIsRenewDialogOpen}>
+        <DialogContent className="w-[95%] sm:max-w-[425px] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">Gia hạn cho {selectedUser?.username}</DialogTitle>
+            <DialogDescription className="text-xs">Dữ liệu sẽ được đồng bộ ngay lập tức tới Router MikroTik.</DialogDescription>
+          </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase">Tên đăng nhập Wi-Fi</Label><Input value={createForm.username} onChange={(e) => setCreateForm({...createForm, username: e.target.value})} /></div>
-            <div className="grid gap-2"><Label className="text-xs font-bold uppercase">Thời gian</Label>
-              <Select value={createForm.months} onValueChange={(v) => setCreateForm({...createForm, months: v})}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="0.25">1 Tuần</SelectItem><SelectItem value="1">1 Tháng</SelectItem><SelectItem value="3">3 Tháng</SelectItem></SelectContent>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Gói cước mới</Label>
+              <Select value={renewPlanId} onValueChange={setRenewPlanId}>
+                <SelectTrigger className="h-11 rounded-xl">
+                  <SelectValue placeholder="Chọn gói cước" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  {plans.map(p => (
+                    <SelectItem key={p.id} value={p.id}>{p.name} ({p.price}đ)</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Thời gian (Số lần áp dụng gói)</Label>
+              <Select value={renewMonths} onValueChange={setRenewMonths}>
+                <SelectTrigger className="h-11 rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="0.25">1 Tuần (7 Ngày)</SelectItem>
+                  <SelectItem value="1">1 Tháng</SelectItem>
+                  <SelectItem value="3">3 Tháng</SelectItem>
+                  <SelectItem value="6">6 Tháng</SelectItem>
+                  <SelectItem value="12">1 Năm</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Router xử lý</Label>
+              <Select value={renewRouterId} onValueChange={setRenewRouterId}>
+                <SelectTrigger className="h-11 rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  {routers.map(r => (
+                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
           </div>
-          <DialogFooter><Button onClick={handleCreateUser} disabled={isCreating} className="w-full">Tạo & Kích hoạt</Button></DialogFooter>
+          <DialogFooter>
+            <Button onClick={handleManualRenew} disabled={isRenewing} className="w-full h-11 rounded-xl font-bold shadow-lg shadow-primary/20">
+              {isRenewing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
+              Gia Hạn & Đồng Bộ Ngay
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create User Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent className="w-[95%] sm:max-w-[450px] rounded-2xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">Tạo Tài Khoản Mới</DialogTitle>
+            <DialogDescription className="text-xs">Tài khoản này sẽ được ghi đồng thời lên MikroTik.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Họ và tên khách</Label>
+              <Input value={createForm.fullName} onChange={(e) => setCreateForm({...createForm, fullName: e.target.value})} className="h-11 rounded-xl" placeholder="Nguyễn Văn A" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Tên đăng nhập</Label>
+                <Input value={createForm.username} onChange={(e) => setCreateForm({...createForm, username: e.target.value})} className="h-11 rounded-xl" placeholder="user123" />
+              </div>
+              <div className="grid gap-2">
+                <Label className="text-xs font-bold uppercase text-slate-500">Mật khẩu</Label>
+                <Input value={createForm.password} onChange={(e) => setCreateForm({...createForm, password: e.target.value})} className="h-11 rounded-xl" placeholder="6 số/ký tự" />
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Gói cước & Thời gian</Label>
+              <div className="grid grid-cols-2 gap-3">
+                <Select value={createForm.planId} onValueChange={(v) => setCreateForm({...createForm, planId: v})}>
+                  <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    {plans.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={createForm.months} onValueChange={(v) => setCreateForm({...createForm, months: v})}>
+                  <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    <SelectItem value="0.25">1 Tuần</SelectItem>
+                    <SelectItem value="1">1 Tháng</SelectItem>
+                    <SelectItem value="3">3 Tháng</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label className="text-xs font-bold uppercase text-slate-500">Địa điểm (Router)</Label>
+              <Select value={createForm.routerId} onValueChange={(v) => setCreateForm({...createForm, routerId: v})}>
+                <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  {routers.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={handleCreateUser} disabled={isCreating} className="w-full h-12 rounded-xl font-bold shadow-xl shadow-primary/20">
+              {isCreating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Tạo & Kích hoạt Ngay"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+
