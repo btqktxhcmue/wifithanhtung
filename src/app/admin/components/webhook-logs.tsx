@@ -200,18 +200,18 @@ export default function WebhookLogs() {
               </Button>
             </DialogTrigger>
             <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
-              <DialogHeader className="pr-8">
-                <DialogTitle className="text-left">Giả lập tin nhắn ngân hàng</DialogTitle>
+              <DialogHeader>
+                <DialogTitle className="text-left pr-6">Giả lập tin nhắn ngân hàng</DialogTitle>
                 <DialogDescription className="text-xs text-left">Dán tin nhắn để kiểm tra MacroDroid</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2">
-                    <LinkIcon className="w-3 h-3" /> Link Webhook (Dán vào MacroDroid)
+                    <LinkIcon className="w-3 h-3" /> Link Webhook (MacroDroid)
                   </Label>
-                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group w-full">
-                    <div className="min-w-0 flex-1">
-                      <code className="text-[10px] truncate block font-mono">{webhookUrl}</code>
+                  <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800 w-full overflow-hidden">
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <code className="text-[10px] break-all block font-mono leading-relaxed">{webhookUrl}</code>
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
                       <Copy className="w-3.5 h-3.5" />
@@ -230,7 +230,7 @@ export default function WebhookLogs() {
                 
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-slate-400">Nội dung tin nhắn</Label>
-                  <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[150px] font-mono text-xs rounded-xl" />
+                  <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[120px] font-mono text-xs rounded-xl" />
                 </div>
               </div>
               <DialogFooter>
@@ -248,18 +248,18 @@ export default function WebhookLogs() {
               </Button>
             </DialogTrigger>
             <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
-              <DialogHeader className="pr-8">
-                <DialogTitle className="text-left">Giả lập Webhook PayOS</DialogTitle>
-                <DialogDescription className="text-xs text-left">Hệ thống sẽ gửi một bản tin JSON chuẩn PayOS tới Webhook của bạn.</DialogDescription>
+              <DialogHeader>
+                <DialogTitle className="text-left pr-6">Giả lập Webhook PayOS</DialogTitle>
+                <DialogDescription className="text-xs text-left">Gửi bản tin JSON chuẩn PayOS tới hệ thống.</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-emerald-600 tracking-widest flex items-center gap-2">
-                    <LinkIcon className="w-3 h-3" /> Link Webhook (Dán vào PayOS)
+                    <LinkIcon className="w-3 h-3" /> Link Webhook (PayOS)
                   </Label>
-                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group w-full">
-                    <div className="min-w-0 flex-1">
-                      <code className="text-[10px] truncate block font-mono">{payosWebhookUrl}</code>
+                  <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800 w-full overflow-hidden">
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <code className="text-[10px] break-all block font-mono leading-relaxed">{payosWebhookUrl}</code>
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => copyToClipboard(payosWebhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
                       <Copy className="w-3.5 h-3.5" />
@@ -267,28 +267,17 @@ export default function WebhookLogs() {
                   </div>
                 </div>
 
-                <div className="grid gap-2">
-                  <Label htmlFor="payos-amount" className="text-[10px] font-black uppercase text-slate-400">Số tiền mô phỏng (VNĐ)</Label>
-                  <Input 
-                    id="payos-amount" 
-                    type="number" 
-                    value={payosSimAmount} 
-                    onChange={(e) => setPayosSimAmount(e.target.value)} 
-                    placeholder="10000" 
-                    className="h-11 rounded-xl"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-2">
+                    <Label htmlFor="payos-amount" className="text-[10px] font-black uppercase text-slate-400">Số tiền (VNĐ)</Label>
+                    <Input id="payos-amount" type="number" value={payosSimAmount} onChange={(e) => setPayosSimAmount(e.target.value)} className="h-10 rounded-xl" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="payos-desc" className="text-[10px] font-black uppercase text-slate-400">Nội dung (Site + User)</Label>
+                    <Input id="payos-desc" value={payosSimDescription} onChange={(e) => setPayosSimDescription(e.target.value)} className="h-10 rounded-xl" />
+                  </div>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="payos-desc" className="text-[10px] font-black uppercase text-slate-400">Nội dung mô phỏng</Label>
-                  <Input 
-                    id="payos-desc" 
-                    value={payosSimDescription} 
-                    onChange={(e) => setPayosSimDescription(e.target.value)} 
-                    placeholder="WIFILINK username" 
-                    className="h-11 rounded-xl"
-                  />
-                  <p className="text-[10px] text-muted-foreground italic">Dùng dấu cách giữa tên site và username (ví dụ: WIFILINK user1).</p>
-                </div>
+                <p className="text-[9px] text-muted-foreground italic px-1">Gợi ý nội dung: WIFILINK user1</p>
               </div>
               <DialogFooter>
                 <Button onClick={simulatePayOS} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold shadow-lg shadow-emerald-500/20">
@@ -351,3 +340,4 @@ export default function WebhookLogs() {
     </div>
   );
 }
+
