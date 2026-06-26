@@ -29,6 +29,7 @@ export default function MikroTikUsers() {
   const [isFetchingUsers, setIsFetchingUsers] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [siteName, setSiteName] = useState('HOTSPOT MANAGER');
+  const [paymentConfig, setPaymentConfig] = useState<any>(null);
 
   // Dialog State
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -41,13 +42,20 @@ export default function MikroTikUsers() {
     disabled: 'false',
   });
 
-  // Load Routers and Site Name from Firestore
+  // Load Routers, Site Name and Payment Config from Firestore
   useEffect(() => {
     if (!db || !user) return;
     
+    // Load Site Name
     const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
     getDoc(systemRef).then(snap => {
       if (snap.exists()) setSiteName(snap.data().siteName || 'HOTSPOT MANAGER');
+    });
+
+    // Load Payment Config for Hotline
+    const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
+    getDoc(paymentRef).then(snap => {
+      if (snap.exists()) setPaymentConfig(snap.data());
     });
 
     const routersRef = collection(db, 'admins', user.uid, 'routers');
@@ -162,26 +170,35 @@ export default function MikroTikUsers() {
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '24px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText('Tên tài khoản:', 100, 170);
-    ctx.fillText('Mật khẩu:', 100, 220);
-    ctx.fillText('Gói cước:', 100, 270);
-    ctx.fillText('Hết hạn:', 100, 320);
+    ctx.fillText('Họ và tên:', 100, 160);
+    ctx.fillText('Tên tài khoản:', 100, 210);
+    ctx.fillText('Mật khẩu:', 100, 260);
+    ctx.fillText('Gói cước:', 100, 310);
+    ctx.fillText('Hết hạn:', 100, 360);
 
     // Data values
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px Arial';
-    ctx.fillText(mtUser.name || 'N/A', 300, 170);
-    ctx.fillText(mtUser.password || '---', 300, 220);
-    ctx.fillText(mtUser.profile || 'default', 300, 270);
+    ctx.fillText('Khách hàng', 300, 160);
+    ctx.fillText(mtUser.name || 'N/A', 300, 210);
+    ctx.fillText(mtUser.password || '---', 300, 260);
+    ctx.fillText(mtUser.profile || 'default', 300, 310);
     
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(mtUser.comment || 'Không giới hạn', 300, 320);
+    ctx.fillText(mtUser.comment || 'Không giới hạn', 300, 360);
 
-    // Footer
-    ctx.fillStyle = '#ffffff44';
-    ctx.font = '14px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 370);
+    // Footer / Hotline
+    if (paymentConfig?.phone) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 385);
+    } else {
+      ctx.fillStyle = '#ffffff44';
+      ctx.font = '12px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
+    }
 
     // Download
     const link = document.createElement('a');
@@ -332,7 +349,6 @@ export default function MikroTikUsers() {
           <CardDescription className="text-center sm:text-left text-[11px]">Dữ liệu được truy vấn thời gian thực từ thiết bị</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          {/* CONTAINER CUỘN NGANG BẮT BUỘC CHO DI ĐỘNG */}
           <div className="w-full overflow-x-auto custom-scrollbar">
             <div className="min-w-[850px] w-full">
               <Table>
