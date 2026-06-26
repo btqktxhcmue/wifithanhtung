@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
+import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw, ShieldCheck, Trash2, Link as LinkIcon } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -205,14 +205,36 @@ export default function WebhookLogs() {
                 <DialogDescription className="text-xs">Dán tin nhắn để kiểm tra MacroDroid</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.bidv)}>BIDV</Button>
-                  <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.vcb)}>VCB</Button>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2">
+                    <LinkIcon className="w-3 h-3" /> Link Webhook (Dán vào MacroDroid)
+                  </Label>
+                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group overflow-hidden">
+                    <code className="text-[10px] truncate flex-1 font-mono">{webhookUrl}</code>
+                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
+                      <Copy className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
                 </div>
-                <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[180px] font-mono text-xs" />
+
+                <div className="pt-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400 mb-2 block">Chọn mẫu tin nhắn</Label>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.bidv)} className="text-[10px] h-8 rounded-lg">BIDV</Button>
+                    <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.vcb)} className="text-[10px] h-8 rounded-lg">VCB</Button>
+                    <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.tcb)} className="text-[10px] h-8 rounded-lg">TCB</Button>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400">Nội dung tin nhắn</Label>
+                  <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[150px] font-mono text-xs rounded-xl" />
+                </div>
               </div>
               <DialogFooter>
-                <Button onClick={simulateWebhook} disabled={isSimulating} className="w-full">Gửi Test SMS</Button>
+                <Button onClick={simulateWebhook} disabled={isSimulating} className="w-full h-11 rounded-xl font-bold shadow-lg">
+                  {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Gửi Test SMS"}
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -229,6 +251,18 @@ export default function WebhookLogs() {
                 <DialogDescription className="text-xs">Hệ thống sẽ gửi một bản tin JSON chuẩn PayOS tới Webhook của bạn.</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-emerald-600 tracking-widest flex items-center gap-2">
+                    <LinkIcon className="w-3 h-3" /> Link Webhook (Dán vào PayOS)
+                  </Label>
+                  <div className="flex items-center gap-2 bg-slate-900 text-emerald-400 p-3 rounded-xl border border-slate-800 group overflow-hidden">
+                    <code className="text-[10px] truncate flex-1 font-mono">{payosWebhookUrl}</code>
+                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(payosWebhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
+                      <Copy className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </div>
+
                 <div className="grid gap-2">
                   <Label htmlFor="payos-amount" className="text-[10px] font-black uppercase text-slate-400">Số tiền mô phỏng (VNĐ)</Label>
                   <Input 
@@ -263,44 +297,19 @@ export default function WebhookLogs() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="bg-slate-900 text-white border-none shadow-xl rounded-[2rem] overflow-hidden">
-          <div className="p-1 bg-primary" />
-          <CardHeader className="bg-white/5 p-5">
-            <CardTitle className="text-sm flex items-center gap-2"><Terminal className="w-4 h-4" /> Link MacroDroid (SMS)</CardTitle>
-          </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="flex items-center gap-2 bg-black/40 p-3 rounded-xl border border-white/10 group">
-              <code className="text-[10px] text-primary truncate flex-1 font-mono">{webhookUrl}</code>
-              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white"><Copy className="w-4 h-4" /></Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-slate-900 text-white border-none shadow-xl rounded-[2rem] overflow-hidden">
-          <div className="p-1 bg-emerald-500" />
-          <CardHeader className="bg-white/5 p-5">
-            <CardTitle className="text-sm flex items-center gap-2"><ShieldCheck className="w-4 h-4" /> Link Webhook PayOS</CardTitle>
-          </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="flex items-center gap-2 bg-black/40 p-3 rounded-xl border border-white/10 group">
-              <code className="text-[10px] text-emerald-400 truncate flex-1 font-mono">{payosWebhookUrl}</code>
-              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(payosWebhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white"><Copy className="w-4 h-4" /></Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       <div className="relative w-full">
         <Search className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Tìm trong nhật ký..." className="pl-10 h-12 shadow-sm rounded-xl" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+        <Input placeholder="Tìm trong nhật ký..." className="pl-10 h-12 shadow-sm rounded-xl border-slate-200" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
       </div>
 
       <div className="space-y-4">
         {loading ? (
           <div className="text-center p-20"><Loader2 className="animate-spin text-primary mx-auto w-8 h-8" /></div>
         ) : filteredLogs.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-100"><Info className="w-12 h-12 text-slate-200 mx-auto mb-4" /><p className="font-bold text-slate-400">Chưa có bản tin nào</p></div>
+          <div className="text-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-100">
+            <Info className="w-12 h-12 text-slate-200 mx-auto mb-4" />
+            <p className="font-bold text-slate-400">Chưa có bản tin nào</p>
+          </div>
         ) : (
           filteredLogs.map((log) => (
             <Card key={log.id} className="bg-white border-slate-100 overflow-hidden hover:border-primary/20 transition-all shadow-sm rounded-2xl relative group">
