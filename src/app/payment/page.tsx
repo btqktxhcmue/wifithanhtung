@@ -190,13 +190,15 @@ function PaymentContent() {
     
     ctx.fillStyle = '#38bdf8';
     let expiryStr = 'Theo gói cước';
-    if (userData?.expiredAt?.toDate) expiryStr = format(userData.expiredAt.toDate(), 'yyyy-MM-dd');
+    if (userData?.expiredAt?.toDate) {
+      expiryStr = format(userData.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi });
+    }
     ctx.fillText(expiryStr, 300, 360);
 
     // Footer - Hotline
     if (paymentConfig?.phone) {
       ctx.fillStyle = '#ffffff44';
-      ctx.font = 'bold 14px Arial';
+      ctx.font = 'bold 18px Arial'; // Cỡ chữ to hơn
       ctx.textAlign = 'center';
       ctx.fillText(`Hotline hỗ trợ: ${paymentConfig.phone}`, canvas.width / 2, 385);
     } else {
