@@ -102,22 +102,29 @@ function PaymentContent() {
   const generateEMVCo = (bin: string, acc: string, amountStr: string, memo: string) => {
     const f = (id: string, val: string) => {
       const v = val || "";
-      return id + v.length.toString().padStart(2, '0') + v;
+      const len = v.length.toString().padStart(2, '0');
+      return id + len + v;
     };
     
-    // Clean data
     const cleanAmount = amountStr.replace(/\D/g, '') || "0";
     const cleanMemo = removeAccents(memo).substring(0, 25);
+    const bankBin = bin.toString().trim();
+    const accountNo = acc.toString().trim();
 
-    const merchantAccountInfo = f('00', 'A000000727') + f('01', f('00', bin) + f('01', acc)) + f('02', '08QRIBFTTA');
+    // 38: Merchant Account Information (NAPAS)
+    const beneficiary = f('00', bankBin) + f('01', accountNo);
+    const merchantAccountInfo = f('00', 'A000000727') + f('01', beneficiary) + f('02', 'QRIBFTTA');
     
-    let payload = '000201' + '010212';
+    let payload = '000201' + '010212'; // Static QR
     payload += f('38', merchantAccountInfo);
-    payload += '5303704';
+    payload += '5303704'; // Currency VND
     payload += f('54', cleanAmount);
-    payload += '5802VN';
-    payload += f('62', f('08', cleanMemo));
-    payload += '6304';
+    payload += '5802VN'; // Country
+    payload += f('59', 'WIFILINK'); // Merchant Name (Required by some apps)
+    payload += f('60', 'VIETNAM');  // City
+    payload += f('62', f('08', cleanMemo)); // Field 62 sub 08 is content
+    payload += '6304'; // CRC Tag
+    
     return payload + crc16(payload);
   };
 
@@ -204,15 +211,15 @@ function PaymentContent() {
     try {
       const txRef = doc(db, 'admins', adminId, 'transactions', txId);
       
-      // Kiểm tra lần 1 trực tiếp từ máy chủ (bỏ qua cache)
+      // Kiểm tra lần 1 trực tiếp
       let docSnap = await getDoc(txRef);
       if (docSnap.exists() && docSnap.data().status === 'success') {
         setStatus('success');
         return;
       }
 
-      // Đợi 2 giây để Webhook kịp xử lý nếu có độ trễ
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Đợi Webhook
+      await new Promise(resolve => setTimeout(resolve, 3000));
       
       // Kiểm tra lần 2
       docSnap = await getDoc(txRef);
@@ -223,12 +230,12 @@ function PaymentContent() {
         toast({ 
           variant: "destructive",
           title: "Chưa nhận được thanh toán", 
-          description: "Ngân hàng chưa xác nhận giao dịch của bạn. Vui lòng đảm bảo bạn đã chuyển đúng số tiền và nội dung." 
+          description: "Vui lòng đảm bảo bạn đã chuyển đúng số tiền và nội dung." 
         });
       }
     } catch (error) {
       setStatus('pending');
-      toast({ variant: "destructive", title: "Lỗi", description: "Không thể kết nối máy chủ để kiểm tra." });
+      toast({ variant: "destructive", title: "Lỗi", description: "Không thể kết nối máy chủ." });
     }
   };
 
@@ -246,14 +253,9 @@ function PaymentContent() {
     const memo = (systemConfig?.siteName || 'WIFILINK') + '_' + username;
     const qrString = generateEMVCo(bin, acc, amount, memo);
     
-    if (!qrString || qrString.length < 20) {
-      toast({ variant: "destructive", title: "Lỗi kỹ thuật", description: "Không thể tạo chuỗi thanh toán." });
-      return;
-    }
-
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     if (!isMobile) {
-      alert("Tính năng mở App trực tiếp chỉ hoạt động trên ĐIỆN THOẠI.\n\nBạn vui lòng dùng điện thoại mở App ngân hàng để QUÉT MÃ QR nhé!");
+      alert("Tính năng mở App trực tiếp chỉ hoạt động trên ĐIỆN THOẠI.\n\nBạn vui lòng dùng điện thoại mở App ngân hàng để QUÉT MÃ QR đang hiển thị nhé!");
       return;
     }
 
@@ -264,14 +266,14 @@ function PaymentContent() {
   const handleCancelPayment = () => {
     if (db && adminId && txId) {
       const txRef = doc(db, 'admins', adminId, 'transactions', txId);
-      deleteDoc(txRef).catch(async (serverError) => {
+      deleteDoc(txRef).catch(async (e) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: txRef.path,
           operation: 'delete',
         }));
       });
     }
-    toast({ title: "Đã hủy thanh toán", description: "Giao dịch đã được xóa khỏi hệ thống." });
+    toast({ title: "Đã hủy thanh toán" });
     router.back();
   };
 
@@ -332,7 +334,6 @@ function PaymentContent() {
     link.download = `${brand}_Account_${username}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    toast({ title: "Đã tải xuống thẻ Wi-Fi" });
   };
 
   const formatTime = (seconds: number) => {
@@ -354,78 +355,85 @@ function PaymentContent() {
   if (status === 'success') {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-        <Card className="w-full max-w-md text-center border-emerald-500/20 bg-emerald-500/5 animate-in zoom-in duration-300 rounded-[2rem] overflow-hidden">
-          <CardContent className="pt-10 space-y-6">
-            <CheckCircle className="w-20 h-20 text-emerald-500 mx-auto" />
-            <h2 className="text-3xl font-bold font-headline text-slate-900">Thành Công!</h2>
-            <div className="grid grid-cols-1 gap-3 px-4">
-              <Button className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 font-bold rounded-xl" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>Đăng Nhập Ngay</Button>
-              <Button variant="outline" className="w-full h-14 rounded-xl gap-2" onClick={handleDownloadCard}><Ticket className="w-5 h-5 text-primary" /> Tải Thẻ Wi-Fi</Button>
+        <Card className="w-full max-w-md text-center border-emerald-500/20 bg-emerald-500/5 animate-in zoom-in duration-300 rounded-[2rem] overflow-hidden shadow-2xl">
+          <CardContent className="pt-12 space-y-6">
+            <div className="w-24 h-24 bg-emerald-500 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
+              <CheckCircle className="w-16 h-16 text-white" />
+            </div>
+            <h2 className="text-3xl font-black font-headline text-slate-800">Thành Công!</h2>
+            <p className="text-slate-500 text-sm px-6">Tài khoản của bạn đã được kích hoạt. Vui lòng đăng nhập hoặc tải thẻ để lưu lại thông tin.</p>
+            <div className="grid grid-cols-1 gap-3 px-6">
+              <Button className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 font-bold rounded-2xl shadow-xl shadow-emerald-500/10" onClick={() => window.location.href = systemConfig?.redirectUrl || 'http://google.com'}>Đăng Nhập Ngay</Button>
+              <Button variant="outline" className="w-full h-14 rounded-2xl gap-2 font-bold" onClick={handleDownloadCard}><Ticket className="w-5 h-5 text-primary" /> Tải Thẻ Wi-Fi</Button>
             </div>
           </CardContent>
-          <CardFooter className="bg-slate-50/50 p-6 flex justify-center"><Button variant="ghost" asChild className="text-muted-foreground"><Link href="/">Quay về trang chủ</Link></Button></CardFooter>
+          <CardFooter className="bg-white/50 p-6 flex justify-center border-t border-emerald-100/20"><Button variant="ghost" asChild className="text-slate-400 font-bold"><Link href="/">Quay về trang chủ</Link></Button></CardFooter>
         </Card>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background space-y-8 animate-in fade-in duration-500">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-slate-50 space-y-8 animate-in fade-in duration-500">
       <div className="max-w-md w-full text-center space-y-2">
-        <h1 className="text-3xl font-bold font-headline">Quét Mã Thanh Toán</h1>
-        <p className="text-muted-foreground">Kích hoạt tự động sau khi chuyển khoản thành công</p>
+        <h1 className="text-3xl font-black font-headline text-slate-800 uppercase tracking-tight">Thanh Toán VietQR</h1>
+        <p className="text-slate-500 text-sm font-medium">Hệ thống sẽ tự động kích hoạt sau khi nhận được tiền</p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl w-full">
-        <Card className="bg-card/40 border-white/5 overflow-hidden shadow-2xl rounded-[2.5rem]">
-          <CardHeader className="bg-white/5 border-b border-white/5 flex flex-row justify-between items-center">
-            <CardTitle className="text-lg flex items-center gap-2"><Landmark className="w-4 h-4 text-primary" /> {paymentConfig?.bankName || 'Đang tải...'}</CardTitle>
-            <div className="text-primary font-mono font-bold bg-primary/10 px-3 py-1 rounded-full">{formatTime(countdown)}</div>
+        <Card className="bg-white border-none overflow-hidden shadow-2xl rounded-[2.5rem]">
+          <CardHeader className="bg-slate-50/80 border-b border-slate-100 flex flex-row justify-between items-center px-8 py-5">
+            <CardTitle className="text-lg font-bold flex items-center gap-2 text-slate-700"><Landmark className="w-5 h-5 text-primary" /> {paymentConfig?.bankName || 'Đang tải...'}</CardTitle>
+            <div className="text-primary font-black font-mono text-sm bg-primary/10 px-4 py-1.5 rounded-full">{formatTime(countdown)}</div>
           </CardHeader>
-          <CardContent className="flex items-center justify-center p-10">
-            {isLoadingConfig ? <Loader2 className="animate-spin text-primary" /> : (
-              <div className="bg-white p-4 rounded-2xl shadow-inner border border-slate-100 relative group">
-                {qrUrl && <Image src={qrUrl} alt="VietQR" width={280} height={280} className="rounded-lg transition-transform group-hover:scale-105" unoptimized />}
-                {status === 'verifying' && <div className="absolute inset-0 bg-white/80 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-3"><RefreshCw className="w-10 h-10 text-primary animate-spin" /><p className="text-xs font-bold text-primary">Đang xác thực...</p></div>}
+          <CardContent className="flex items-center justify-center p-12">
+            {isLoadingConfig ? <Loader2 className="animate-spin text-primary w-8 h-8" /> : (
+              <div className="bg-white p-4 rounded-3xl shadow-inner border border-slate-50 relative group">
+                {qrUrl && <Image src={qrUrl} alt="VietQR" width={300} height={300} className="rounded-2xl transition-transform group-hover:scale-[1.02]" unoptimized />}
+                {status === 'verifying' && <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-3xl flex flex-col items-center justify-center gap-4"><RefreshCw className="w-12 h-12 text-primary animate-spin" /><p className="text-sm font-black text-primary uppercase tracking-widest">Đang kiểm tra...</p></div>}
               </div>
             )}
           </CardContent>
-          <CardFooter className="bg-white/5 flex flex-col gap-2 p-6 text-sm">
-            <div className="w-full flex justify-between"><span>Số tiền:</span><span className="font-bold text-primary text-lg">{Number(amount).toLocaleString()}đ</span></div>
-            <div className="w-full flex justify-between"><span>Nội dung:</span><span className="font-bold text-accent bg-accent/10 px-2 rounded">{(systemConfig?.siteName || 'Hotspot')}_{username}</span></div>
+          <CardFooter className="bg-slate-50/50 flex flex-col gap-3 p-8 text-sm border-t border-slate-100">
+            <div className="w-full flex justify-between items-center"><span className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Số tiền</span><span className="font-black text-primary text-2xl tabular-nums">{Number(amount).toLocaleString()}đ</span></div>
+            <div className="w-full flex justify-between items-center"><span className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Nội dung</span><span className="font-black text-accent-foreground bg-accent/10 px-3 py-1 rounded-lg">{(systemConfig?.siteName || 'Hotspot')}_{username}</span></div>
           </CardFooter>
         </Card>
         <div className="flex flex-col gap-4">
-          <Card className="bg-card/40 border-white/5 rounded-[2rem]"><CardContent className="pt-6 space-y-4 text-[10px] text-muted-foreground leading-relaxed"><p>• Không thay đổi nội dung chuyển khoản.</p><p>• Kích hoạt tự động trong vòng 30-60 giây.</p><p>• Hỗ trợ: {paymentConfig?.phone || 'Liên hệ Admin'}</p></CardContent></Card>
+          <Card className="bg-white border-none rounded-[2.5rem] shadow-sm"><CardContent className="pt-8 px-8 space-y-4 text-[11px] text-slate-500 font-medium leading-relaxed">
+            <div className="flex gap-3"><div className="w-5 h-5 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">1</div><p>Giữ nguyên nội dung chuyển khoản để hệ thống nhận diện đơn hàng.</p></div>
+            <div className="flex gap-3"><div className="w-5 h-5 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">2</div><p>Kích hoạt tự động sau 30-60 giây khi ngân hàng báo có tiền.</p></div>
+            <div className="flex gap-3"><div className="w-5 h-5 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">3</div><p>Hotline hỗ trợ: <span className="text-primary font-bold">{paymentConfig?.phone || 'Liên hệ Admin'}</span></p></div>
+          </CardContent></Card>
           
           <Button 
-            className="w-full h-14 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 font-bold text-lg rounded-2xl shadow-xl shadow-blue-500/20 gap-3"
+            className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black text-lg rounded-2xl shadow-xl shadow-primary/20 gap-3 transition-all active:scale-95"
             onClick={moTrangTrungGianVietQR}
             disabled={status === 'verifying'}
           >
-            <div className="bg-white p-1 rounded">
-              <Image src="https://img.vietqr.io/image/vietqr.png" alt="VietQR" width={24} height={12} unoptimized />
+            <div className="bg-white p-1.5 rounded-lg shadow-sm">
+              <Image src="https://img.vietqr.io/image/vietqr.png" alt="VietQR" width={28} height={14} unoptimized />
             </div>
             Mở App Ngân hàng
           </Button>
 
-          <Button className="w-full h-14 font-bold text-lg rounded-2xl" variant="outline" onClick={handleManualVerification} disabled={status === 'verifying'}>{status === 'verifying' ? "Đang kiểm tra..." : "Tôi Đã Thanh Toán"}</Button>
+          <Button className="w-full h-16 font-black text-lg rounded-2xl border-2 hover:bg-slate-50 transition-all active:scale-95" variant="outline" onClick={handleManualVerification} disabled={status === 'verifying'}>{status === 'verifying' ? "Đang kiểm tra..." : "Tôi Đã Thanh Toán"}</Button>
           
           <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" className="text-muted-foreground hover:bg-red-50 hover:text-red-500 transition-colors">Quay lại</Button>
+              <Button variant="ghost" className="text-slate-400 font-bold hover:bg-red-50 hover:text-red-500 transition-colors h-12 rounded-xl">Quay lại</Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[2rem]">
+            <AlertDialogContent className="rounded-[2.5rem] p-8 border-none shadow-2xl">
               <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-red-500" /> Hủy thanh toán?
+                <AlertDialogTitle className="flex items-center gap-3 text-2xl font-black text-slate-800">
+                  <AlertTriangle className="w-8 h-8 text-red-500" /> Hủy thanh toán?
                 </AlertDialogTitle>
-                <AlertDialogDescription>
-                  Bạn có chắc chắn muốn hủy giao dịch này không? Giao dịch đang chờ sẽ bị xóa khỏi hệ thống.
+                <AlertDialogDescription className="text-slate-500 text-sm font-medium leading-relaxed">
+                  Nếu bạn chưa chuyển tiền, bạn có thể hủy giao dịch này. Mọi dữ liệu tạm thời sẽ bị xóa khỏi hệ thống.
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <AlertDialogFooter className="gap-2 sm:gap-0">
-                <AlertDialogCancel className="rounded-xl font-bold">Tiếp tục thanh toán</AlertDialogCancel>
-                <AlertDialogAction onClick={handleCancelPayment} className="rounded-xl bg-destructive hover:bg-destructive/90 font-bold">
+              <AlertDialogFooter className="gap-3 sm:gap-0 mt-6">
+                <AlertDialogCancel className="rounded-2xl h-14 font-black bg-slate-50 border-none">Tiếp tục</AlertDialogCancel>
+                <AlertDialogAction onClick={handleCancelPayment} className="rounded-2xl h-14 bg-red-500 hover:bg-red-600 font-black text-white shadow-xl shadow-red-500/20">
                   Xác nhận hủy
                 </AlertDialogAction>
               </AlertDialogFooter>
