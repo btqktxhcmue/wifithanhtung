@@ -316,43 +316,70 @@ export default function AdminDashboard() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <Card className="lg:col-span-2">
-                    <CardHeader>
-                      <CardTitle className="text-sm uppercase tracking-widest flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-primary" /> Router Monitor
+                    <CardHeader className="text-center">
+                      <CardTitle className="text-sm uppercase tracking-[0.2em] font-black flex items-center justify-center gap-3 text-slate-800">
+                        <Activity className="w-5 h-5 text-primary" /> GIÁM SÁT THIẾT BỊ
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {routers.map(r => { const h = routersHealth[r.id]; if(!h) return null; return (
-                        <div key={r.id} className="p-4 border rounded-xl bg-white space-y-3 shadow-sm hover:border-primary/20 transition-all">
-                          <div className="flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                              <Server className="w-4 h-4 text-primary" />
-                              <span className="font-bold text-sm">{h.name}</span>
+                        <div key={r.id} className="p-4 sm:p-5 border rounded-2xl bg-white space-y-4 shadow-sm hover:border-primary/20 transition-all">
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 bg-primary/5 rounded-xl">
+                                <Server className="w-5 h-5 text-primary" />
+                              </div>
+                              <div className="flex flex-col">
+                                <span className="font-black text-slate-800 text-base leading-tight uppercase">{h.name}</span>
+                                <span className="text-[10px] text-muted-foreground font-bold tracking-wider">MÁY TRẠM PHÁT SÓNG</span>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                               <div className="flex flex-col items-end mr-2">
-                                 <p className="text-[10px] font-bold text-slate-500">TÀI KHOẢN</p>
-                                 <p className="text-xs font-black text-primary">{h.onlineCount} / {h.totalCount}</p>
+                            <div className="flex items-center justify-between w-full sm:w-auto gap-4 bg-slate-50/80 p-2 sm:p-0 sm:bg-transparent rounded-xl">
+                               <div className="flex flex-col items-end px-2">
+                                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">ONLINE / TỔNG USER</p>
+                                 <p className="text-sm font-black text-primary tabular-nums whitespace-nowrap">
+                                   {h.onlineCount.toLocaleString()} <span className="text-slate-300 mx-1">/</span> {h.totalCount.toLocaleString()}
+                                 </p>
                                </div>
-                               <Badge variant={h.status === 'online' ? 'default' : 'destructive'}>{h.status}</Badge>
+                               <Badge className={h.status === 'online' ? 'bg-emerald-500 text-white border-none px-3' : 'bg-red-500 text-white border-none px-3'}>
+                                 {h.status.toUpperCase()}
+                               </Badge>
                             </div>
                           </div>
-                          <div className="grid grid-cols-2 gap-4 text-[10px] font-bold">
-                            <div>CPU: {h.cpu}% <Progress value={parseInt(h.cpu)} className="h-1 mt-1" /></div>
-                            <div>RAM: {h.ram}% <Progress value={parseInt(h.ram)} className="h-1 mt-1" /></div>
+                          
+                          <div className="grid grid-cols-2 gap-6 text-[10px] font-bold px-1">
+                            <div className="space-y-1.5">
+                              <div className="flex justify-between items-center"><span className="text-slate-500">CPU LOAD</span><span>{h.cpu}%</span></div>
+                              <Progress value={parseInt(h.cpu)} className="h-1.5 bg-slate-100" />
+                            </div>
+                            <div className="space-y-1.5">
+                              <div className="flex justify-between items-center"><span className="text-slate-500">RAM USAGE</span><span>{h.ram}%</span></div>
+                              <Progress value={parseInt(h.ram)} className="h-1.5 bg-slate-100" />
+                            </div>
                           </div>
-                          <div className="grid grid-cols-2 gap-2 pt-2 border-t text-[10px]">
-                             <div className="flex items-center gap-1 font-bold text-emerald-600">
-                               <ArrowDown className="w-3 h-3" /> Rx: {h.rx}
+
+                          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]">
+                             <div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg">
+                               <ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}
                              </div>
-                             <div className="flex items-center gap-1 font-bold text-blue-600">
-                               <ArrowUp className="w-3 h-3" /> Tx: {h.tx}
+                             <div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg">
+                               <ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}
                              </div>
                           </div>
-                          <div className="flex justify-around pt-2 border-t text-[9px] font-bold uppercase text-muted-foreground">
-                            <div className="flex flex-col items-center">Script {h.systemScriptOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
-                            <div className="flex flex-col items-center">Sched {h.schedulerOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
-                            <div className="flex flex-col items-center">Online <span className="text-primary mt-1">{h.onlineCount} User</span></div>
+                          
+                          <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed">
+                            <div className="flex flex-col items-center gap-1">
+                              <span>Auto Script</span>
+                              {h.systemScriptOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                            </div>
+                            <div className="flex flex-col items-center gap-1">
+                              <span>Scheduler</span>
+                              {h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                            </div>
+                            <div className="flex flex-col items-center gap-1">
+                              <span>Người dùng</span>
+                              <span className="text-primary font-black text-[11px]">{h.onlineCount} Online</span>
+                            </div>
                           </div>
                         </div>
                       ); })}
@@ -362,7 +389,7 @@ export default function AdminDashboard() {
                   <Card>
                     <CardHeader><CardTitle className="text-sm">Hệ thống Tự động</CardTitle></CardHeader>
                     <CardContent className="space-y-4 text-center">
-                      <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner">
+                      <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10">
                         <Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} />
                       </div>
                       <div className="space-y-2">
@@ -370,7 +397,7 @@ export default function AdminDashboard() {
                         <p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ngắt kết nối khi user hết hạn ngay trên thiết bị.</p>
                       </div>
                       <Button 
-                        className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl" 
+                        className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" 
                         onClick={handleUpdateScripts} 
                         disabled={isUpdatingScript || !needsSync}
                       >
