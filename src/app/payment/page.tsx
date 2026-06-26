@@ -149,18 +149,28 @@ function PaymentContent() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const brand = (systemConfig?.siteName || 'HOTSPOT').toUpperCase();
+    
+    // Background
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Border
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    // Title
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
     ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
+
+    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(100, 110); ctx.lineTo(500, 110); ctx.stroke();
+
+    // Labels
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '24px Arial';
     ctx.textAlign = 'left';
@@ -169,16 +179,33 @@ function PaymentContent() {
     ctx.fillText('Mật khẩu:', 100, 260);
     ctx.fillText('Gói cước:', 100, 310);
     ctx.fillText('Hết hạn:', 100, 360);
+
+    // Values
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px Arial';
     ctx.fillText(userData?.fullName || fullName || 'Khách hàng', 300, 160);
     ctx.fillText(username || 'N/A', 300, 210);
     ctx.fillText(password || '---', 300, 260);
     ctx.fillText(planName, 300, 310);
+    
     ctx.fillStyle = '#38bdf8';
     let expiryStr = 'Theo gói cước';
     if (userData?.expiredAt?.toDate) expiryStr = format(userData.expiredAt.toDate(), 'yyyy-MM-dd');
     ctx.fillText(expiryStr, 300, 360);
+
+    // Footer - Hotline
+    if (paymentConfig?.phone) {
+      ctx.fillStyle = '#ffffff44';
+      ctx.font = 'bold 14px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Hotline hỗ trợ: ${paymentConfig.phone}`, canvas.width / 2, 385);
+    } else {
+      ctx.fillStyle = '#ffffff44';
+      ctx.font = '12px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
+    }
+
     const link = document.createElement('a');
     link.download = `${brand}_Account_${username}.png`;
     link.href = canvas.toDataURL('image/png');
