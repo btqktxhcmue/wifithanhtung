@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -248,7 +249,7 @@ Ma giao dich: 0393BzIW-86WYjwgQF`,
                   </div>
                   
                   <div className="bg-slate-950 rounded-xl p-4 font-mono text-[10px] text-emerald-400 border border-slate-800 shadow-inner overflow-x-auto custom-scrollbar">
-                    <pre className="leading-relaxed whitespace-pre">
+                    <pre className="leading-relaxed whitespace-pre overflow-x-auto custom-scrollbar">
                       {log.rawBody || 'Nội dung trống.'}
                     </pre>
                   </div>

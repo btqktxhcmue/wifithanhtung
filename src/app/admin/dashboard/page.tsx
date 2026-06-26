@@ -240,53 +240,55 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-4"><div className="text-right hidden sm:block"><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[10px] text-muted-foreground">{user?.email}</p></div><Link href="/" className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all"><Home className="w-4 h-4" /></Link></div>
         </header>
         <ScrollArea className="flex-1 p-2 sm:p-6">
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[ {l: 'Tháng này', v: stats.monthlyRevenue, i: CalendarDays, c: 'text-emerald-500'}, {l: 'Tổng thu', v: stats.totalRevenue, i: CreditCard, c: 'text-indigo-500'}, {l: 'User Web', v: stats.totalUsers, i: Globe, c: 'text-blue-500'}, {l: 'User Online', v: stats.activeUsers, i: Users, c: 'text-orange-500'} ].map((s, idx) => (
-                  <Card key={idx}><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground">{s.l}</p><h3 className="text-lg font-black">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
-                ))}
+          <div className="px-1 sm:px-0">
+            {activeTab === 'overview' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[ {l: 'Tháng này', v: stats.monthlyRevenue, i: CalendarDays, c: 'text-emerald-500'}, {l: 'Tổng thu', v: stats.totalRevenue, i: CreditCard, c: 'text-indigo-500'}, {l: 'User Web', v: stats.totalUsers, i: Globe, c: 'text-blue-500'}, {l: 'User Online', v: stats.activeUsers, i: Users, c: 'text-orange-500'} ].map((s, idx) => (
+                    <Card key={idx}><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground">{s.l}</p><h3 className="text-lg font-black">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <Card className="lg:col-span-2"><CardHeader><CardTitle className="text-sm uppercase tracking-widest">Router Monitor</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                      {routers.map(r => { const h = routersHealth[r.id]; if(!h) return null; return (
+                        <div key={r.id} className="p-4 border rounded-xl bg-slate-50/50 space-y-3">
+                          <div className="flex justify-between items-center"><div className="flex items-center gap-2"><Server className="w-4 h-4 text-primary" /><span className="font-bold text-sm">{h.name}</span></div><Badge variant={h.status === 'online' ? 'default' : 'destructive'}>{h.status}</Badge></div>
+                          <div className="grid grid-cols-2 gap-4 text-[10px] font-bold">
+                            <div>CPU: {h.cpu}% <Progress value={parseInt(h.cpu)} className="h-1 mt-1" /></div>
+                            <div>RAM: {h.ram}% <Progress value={parseInt(h.ram)} className="h-1 mt-1" /></div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 pt-2 border-t text-[10px]">
+                             <div className="flex items-center gap-1"><ArrowDown className="w-3 h-3 text-emerald-500" /> Rx: {h.rx}</div>
+                             <div className="flex items-center gap-1"><ArrowUp className="w-3 h-3 text-blue-500" /> Tx: {h.tx}</div>
+                          </div>
+                          <div className="flex justify-around pt-2 border-t text-[9px] font-bold uppercase text-muted-foreground">
+                            <div className="flex flex-col items-center">Script {h.systemScriptOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
+                            <div className="flex flex-col items-center">Sched {h.schedulerOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
+                          </div>
+                        </div>
+                      ); })}
+                    </CardContent>
+                  </Card>
+                  <Card><CardHeader><CardTitle className="text-sm">Hệ thống</CardTitle></CardHeader>
+                    <CardContent className="space-y-4 text-center">
+                      <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary"><Sparkles /></div>
+                      <p className="text-xs text-muted-foreground">Đồng bộ các tập lệnh quét hết hạn và đăng nhập cho MikroTik.</p>
+                      <Button className="w-full h-12" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} {needsSync ? 'Đồng bộ ngay' : 'Đã tối ưu'}</Button>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <Card className="lg:col-span-2"><CardHeader><CardTitle className="text-sm uppercase tracking-widest">Router Monitor</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    {routers.map(r => { const h = routersHealth[r.id]; if(!h) return null; return (
-                      <div key={r.id} className="p-4 border rounded-xl bg-slate-50/50 space-y-3">
-                        <div className="flex justify-between items-center"><div className="flex items-center gap-2"><Server className="w-4 h-4 text-primary" /><span className="font-bold text-sm">{h.name}</span></div><Badge variant={h.status === 'online' ? 'default' : 'destructive'}>{h.status}</Badge></div>
-                        <div className="grid grid-cols-2 gap-4 text-[10px] font-bold">
-                          <div>CPU: {h.cpu}% <Progress value={parseInt(h.cpu)} className="h-1 mt-1" /></div>
-                          <div>RAM: {h.ram}% <Progress value={parseInt(h.ram)} className="h-1 mt-1" /></div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 pt-2 border-t text-[10px]">
-                           <div className="flex items-center gap-1"><ArrowDown className="w-3 h-3 text-emerald-500" /> Rx: {h.rx}</div>
-                           <div className="flex items-center gap-1"><ArrowUp className="w-3 h-3 text-blue-500" /> Tx: {h.tx}</div>
-                        </div>
-                        <div className="flex justify-around pt-2 border-t text-[9px] font-bold uppercase text-muted-foreground">
-                          <div className="flex flex-col items-center">Script {h.systemScriptOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
-                          <div className="flex flex-col items-center">Sched {h.schedulerOk ? <CheckCircle2 className="text-emerald-500 mt-1" /> : <XCircleIcon className="text-red-500 mt-1" />}</div>
-                        </div>
-                      </div>
-                    ); })}
-                  </CardContent>
-                </Card>
-                <Card><CardHeader><CardTitle className="text-sm">Hệ thống</CardTitle></CardHeader>
-                  <CardContent className="space-y-4 text-center">
-                    <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary"><Sparkles /></div>
-                    <p className="text-xs text-muted-foreground">Đồng bộ các tập lệnh quét hết hạn và đăng nhập cho MikroTik.</p>
-                    <Button className="w-full h-12" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin" /> : <Zap />} {needsSync ? 'Đồng bộ ngay' : 'Đã tối ưu'}</Button>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          )}
-          {activeTab === 'users' && <UserManagement />}
-          {activeTab === 'router-users' && <MikroTikUsers />}
-          {activeTab === 'payments' && <TransactionHistory />}
-          {activeTab === 'webhook-logs' && <WebhookLogs />}
-          {activeTab === 'mikrotik' && <MikroTikConfig />}
-          {activeTab === 'profiles' && <HotspotProfiles />}
-          {activeTab === 'plans' && <PlanManagement />}
-          {activeTab === 'settings' && <SystemSettings />}
+            )}
+            {activeTab === 'users' && <UserManagement />}
+            {activeTab === 'router-users' && <MikroTikUsers />}
+            {activeTab === 'payments' && <TransactionHistory />}
+            {activeTab === 'webhook-logs' && <WebhookLogs />}
+            {activeTab === 'mikrotik' && <MikroTikConfig />}
+            {activeTab === 'profiles' && <HotspotProfiles />}
+            {activeTab === 'plans' && <PlanManagement />}
+            {activeTab === 'settings' && <SystemSettings />}
+          </div>
         </ScrollArea>
       </main>
     </div>

@@ -60,7 +60,7 @@ export default function MikroTikUsers() {
       setIsLoadingRouters(false);
     });
     return () => unsubscribe();
-  }, [db, user]);
+  }, [db, user, selectedRouterId]);
 
   const fetchUsers = async () => {
     const router = routers.find(r => r.id === selectedRouterId);
@@ -332,7 +332,7 @@ export default function MikroTikUsers() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto custom-scrollbar">
-            <div className="min-w-[900px] md:min-w-full">
+            <div className="min-w-[900px]">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">

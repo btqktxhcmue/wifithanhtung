@@ -76,7 +76,7 @@ export default function UserManagement() {
       unsubPlans();
       unsubRouters();
     };
-  }, [db, user]);
+  }, [db, user, renewRouterId]);
 
   const handleDeleteUser = async (id: string) => {
     if (!db || !user || !confirm('Xóa tài khoản này khỏi hệ thống Cloud?')) return;
@@ -224,7 +224,7 @@ export default function UserManagement() {
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-xl">
         <CardContent className="p-0">
           <div className="overflow-x-auto custom-scrollbar">
-            <div className="min-w-[900px] md:min-w-full">
+            <div className="min-w-[900px]">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">

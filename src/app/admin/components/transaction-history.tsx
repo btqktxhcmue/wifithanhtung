@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -232,7 +233,7 @@ export default function TransactionHistory() {
       <Card className="bg-white border-slate-100 shadow-sm rounded-2xl overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto custom-scrollbar">
-            <div className="min-w-[900px] md:min-w-full">
+            <div className="min-w-[900px]">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">
