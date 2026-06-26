@@ -315,6 +315,66 @@ export async function deleteMikroTikProfile(config: any, profileId: string) {
 }
 
 /**
+ * SERVER PROFILES ACTIONS (IP Hotspot Profile)
+ */
+
+export async function getMikroTikServerProfiles(config: any) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  const url = `${protocol}://${host}:${port}/rest/ip/hotspot/profile`;
+
+  try {
+    const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json',
+      },
+      cache: 'no-store',
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return { success: true, data };
+    } else {
+      const errorText = await response.text();
+      return { success: false, message: errorText };
+    }
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
+export async function updateMikroTikServerProfile(config: any, profileId: string, loginBy: string) {
+  const { host, port, username, password } = config;
+  const protocol = port === '443' ? 'https' : 'http';
+  const url = `${protocol}://${host}:${port}/rest/ip/hotspot/profile/${profileId}`;
+
+  try {
+    const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ 'login-by': loginBy }),
+      cache: 'no-store',
+    });
+
+    if (response.ok) {
+      return { success: true };
+    } else {
+      const errorText = await response.text();
+      return { success: false, message: errorText };
+    }
+  } catch (error: any) {
+    return { success: false, message: error.message };
+  }
+}
+
+/**
  * HOTSPOT USERS ACTIONS
  */
 

@@ -30,7 +30,8 @@ import {
   Home,
   ArrowDown,
   ArrowUp,
-  UserX
+  UserX,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -43,6 +44,7 @@ import UserManagement from '@/app/admin/components/user-management';
 import TransactionHistory from '@/app/admin/components/transaction-history';
 import SystemSettings from '@/app/admin/components/system-settings';
 import HotspotProfiles from '@/app/admin/components/hotspot-profiles';
+import ServerProfiles from '@/app/admin/components/server-profiles';
 import MikroTikUsers from '@/app/admin/components/mikrotik-users';
 import WebhookLogs from '@/app/admin/components/webhook-logs';
 import { useAuth, useUser, useFirestore } from '@/firebase';
@@ -229,6 +231,7 @@ export default function AdminDashboard() {
     { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
     { id: 'webhook-logs', icon: Terminal, label: 'Nhật ký' },
     { id: 'plans', icon: Package, label: 'Gói cước Web' },
+    { id: 'server-profiles', icon: ShieldCheck, label: 'Server Profile' },
     { id: 'profiles', icon: Layers, label: 'Profile MikroTik' },
     { id: 'mikrotik', icon: Cpu, label: 'Cấu hình' },
     { id: 'settings', icon: Settings, label: 'Cài đặt' },
@@ -312,6 +315,7 @@ export default function AdminDashboard() {
             {activeTab === 'payments' && <TransactionHistory />}
             {activeTab === 'webhook-logs' && <WebhookLogs />}
             {activeTab === 'mikrotik' && <MikroTikConfig />}
+            {activeTab === 'server-profiles' && <ServerProfiles />}
             {activeTab === 'profiles' && <HotspotProfiles />}
             {activeTab === 'plans' && <PlanManagement />}
             {activeTab === 'settings' && <SystemSettings />}
