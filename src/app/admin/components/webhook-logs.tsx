@@ -76,7 +76,8 @@ export default function WebhookLogs() {
     if (!user) return;
     setIsSimulating(true);
     try {
-      const response = await fetch(`/api/webhook/macro_payment`, {
+      // Gọi tới đường dẫn mới paymacrodroid
+      const response = await fetch(`/api/webhook/paymacrodroid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ webhookKey: '16021986', text: testMessage })
@@ -122,7 +123,7 @@ export default function WebhookLogs() {
     }
   };
 
-  const webhookUrl = `${baseUrl}/api/webhook/macro_payment`;
+  const webhookUrl = `${baseUrl}/api/webhook/paymacrodroid`;
   const payosWebhookUrl = `${baseUrl}/api/webhook/payos`;
 
   const filteredLogs = logs.filter(l => 
