@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,6 +27,10 @@ export default function WebhookLogs() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPayOSDialogOpen, setIsPayOSDialogOpen] = useState(false);
+
+  // States for PayOS Simulation
+  const [payosSimAmount, setPayosSimAmount] = useState('30000');
+  const [payosSimDescription, setPayosSimDescription] = useState('WIFILINK_vvvv');
 
   const bankSamples = {
     bidv: `BIDV xin thông báo tới Quý khách\nThời gian giao dịch: 22:19 29/01/2026\nTài khoản thanh toán: 5111013476\nSố tiên GD: +30,000 VND\nSố dư cuối: 225,185,848 VND\nNội dung giao dịch: WIFI_vvvv \nMa giao dich: 0393BzIW-86WYjwgQF`,
@@ -76,7 +81,6 @@ export default function WebhookLogs() {
     if (!user) return;
     setIsSimulating(true);
     try {
-      // Gọi tới đường dẫn mới paymacrodroid
       const response = await fetch(`/api/webhook/paymacrodroid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -106,8 +110,8 @@ export default function WebhookLogs() {
         body: JSON.stringify({
           code: "00",
           data: {
-            amount: 30000,
-            description: "WIFILINK_vvvv",
+            amount: Number(payosSimAmount),
+            description: payosSimDescription,
             orderCode: Date.now()
           },
           signature: "test_signature" 
@@ -173,10 +177,37 @@ export default function WebhookLogs() {
             <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl">
               <DialogHeader>
                 <DialogTitle>Giả lập Webhook PayOS</DialogTitle>
-                <DialogDescription>Hệ thống sẽ thử khớp đơn với số tiền 30,000đ và nội dung "WIFILINK_vvvv"</DialogDescription>
+                <DialogDescription className="text-xs">Hệ thống sẽ thử khớp đơn với thông tin bạn nhập dưới đây</DialogDescription>
               </DialogHeader>
+              <div className="py-4 space-y-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="payos-amount" className="text-[10px] font-black uppercase text-slate-400">Số tiền mô phỏng (VNĐ)</Label>
+                  <Input 
+                    id="payos-amount" 
+                    type="number" 
+                    value={payosSimAmount} 
+                    onChange={(e) => setPayosSimAmount(e.target.value)} 
+                    placeholder="30000" 
+                    className="h-11 rounded-xl"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="payos-desc" className="text-[10px] font-black uppercase text-slate-400">Nội dung mô phỏng</Label>
+                  <Input 
+                    id="payos-desc" 
+                    value={payosSimDescription} 
+                    onChange={(e) => setPayosSimDescription(e.target.value)} 
+                    placeholder="WIFILINK_username" 
+                    className="h-11 rounded-xl"
+                  />
+                  <p className="text-[10px] text-muted-foreground italic">Nhập đúng nội dung để hệ thống tìm thấy giao dịch PENDING.</p>
+                </div>
+              </div>
               <DialogFooter>
-                <Button onClick={simulatePayOS} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700">Gửi Test PayOS</Button>
+                <Button onClick={simulatePayOS} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold shadow-lg shadow-emerald-500/20">
+                  {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                  Gửi Test PayOS
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
