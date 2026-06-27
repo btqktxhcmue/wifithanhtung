@@ -6,8 +6,7 @@ import { createMikroTikUser, upsertMikroTikUser, getMikroTikUsers } from '@/acti
 import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 
 /**
- * WEBHOOK CHO SEPAY (Chuẩn 2024)
- * Tự động nhận diện Admin dựa trên giao dịch khớp
+ * WEBHOOK CHO SEPAY (Xác thực Key từ Firestore)
  */
 
 export async function POST(req: NextRequest) {
@@ -35,7 +34,6 @@ export async function POST(req: NextRequest) {
       }).catch(err => console.error("Ghi Log SePay thất bại:", err));
     };
 
-    // Kiểm tra loại giao dịch (Chỉ xử lý tiền vào)
     if (body.transferType !== "in") {
       await logEvent(`Bỏ qua giao dịch loại: ${body.transferType}`, 'info');
       return NextResponse.json({ success: true });
@@ -44,32 +42,29 @@ export async function POST(req: NextRequest) {
     const amountNum = parseInt(body.transferAmount?.toString() || "0");
     const content = (body.content || "").toString().trim();
     
-    // 1. TRÍCH XUẤT USERNAME TỪ NỘI DUNG CHUYỂN KHOẢN
-    // SePay content thường chứa toàn bộ nội dung ngân hàng. Lấy từ cuối cùng.
+    // 1. TRÍCH XUẤT USERNAME
     const contentParts = content.split(/[ _]/);
     const usernamePart = contentParts.pop()?.trim() || "";
 
     if (amountNum <= 0 || !usernamePart) {
-      await logEvent(`Lỗi: Không trích xuất được số tiền (${amountNum}) hoặc username (${usernamePart}) từ ND: "${content}"`, 'error');
+      await logEvent(`Lỗi: Không bóc tách được số tiền hoặc username từ ND: "${content}"`, 'error');
       return NextResponse.json({ success: true });
     }
 
-    // 2. TÌM GIAO DỊCH TRONG TOÀN HỆ THỐNG (COLLECTION GROUP)
+    // 2. TÌM GIAO DỊCH ĐỂ XÁC ĐỊNH ADMIN
     const txGroupQuery = query(collectionGroup(db, 'transactions'));
     const txSnapshot = await getDocs(txGroupQuery);
     
     const targetTxDoc = txSnapshot.docs.find(d => {
       const data = d.data();
       if (data.status !== 'pending') return false;
-      
       const dbAmount = parseInt((data.amount || "0").toString().replace(/[,.]/g, ''));
       const dbUser = (data.username || "").toString().toLowerCase().trim();
-      
       return dbAmount === amountNum && dbUser === usernamePart.toLowerCase().trim();
     });
 
     if (!targetTxDoc) {
-      await logEvent(`Thất bại: Không tìm thấy giao dịch PENDING khớp với ${usernamePart} (${amountNum}đ)`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với ${usernamePart} (${amountNum}đ)`, 'error');
       return NextResponse.json({ success: true });
     }
 
@@ -77,25 +72,35 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 3. XÁC THỰC WEBHOOK KEY (Nếu có cấu hình)
-    // SePay cho phép cấu hình "API Key" hoặc "Xác thực API Key" trong Header.
-    // Ở bản Quick Start này, chúng ta đối soát theo ND và Tiền là cực kỳ an toàn rồi.
+    // 3. XÁC THỰC WEBHOOK KEY (LẤY TỪ DB)
+    const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
+    const paymentSnap = await getDoc(paymentRef);
+    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "") : "";
+
+    // SePay thường gửi API Key qua Header 'Authorization' (dạng 'Apikey xxx') hoặc 'x-api-key'
+    const authHeader = req.headers.get('Authorization') || "";
+    const incomingKey = authHeader.replace(/Apikey\s+/i, '') || req.headers.get('x-api-key') || "";
     
+    if (dbWebhookKey && incomingKey !== dbWebhookKey) {
+      await logEvent(`Lỗi 401: Sai Webhook Key cho Admin ${actualAdminId}.`, 'error', actualAdminId);
+      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+    }
+
     await logEvent(`Xác thực thành công. Đang kích hoạt cho Admin: ${actualAdminId}`, 'info', actualAdminId);
 
-    // 4. LẤY CẤU HÌNH THIẾT BỊ
+    // 4. LẤY CẤU HÌNH
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi: Thiếu cấu hình Router hoặc Gói cước của Admin.`, 'error', actualAdminId);
+      await logEvent(`Lỗi: Thiếu cấu hình Router/Gói cước.`, 'error', actualAdminId);
       return NextResponse.json({ success: true });
     }
 
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // 5. TÍNH TOÁN NGÀY HẾT HẠN (CỘNG DỒN NẾU ĐANG CÓ HẠN)
+    // 5. TÍNH TOÁN NGÀY HẾT HẠN
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
     const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     const existingUserSnap = await getDoc(userRef);
@@ -122,7 +127,7 @@ export async function POST(req: NextRequest) {
     const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1", currentExpiry);
     const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
-    // 6. ĐỒNG BỘ DỮ LIỆU TỚI MIKROTIK
+    // 6. ĐỒNG BỘ MIKROTIK
     const mtAuth = {
       host: routerConfig.host, port: routerConfig.port,
       username: routerConfig.username, password: routerConfig.password
@@ -152,10 +157,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    // 7. CẬP NHẬT TRẠNG THÁI GIAO DỊCH VÀ NGƯỜI DÙNG TRÊN CLOUD
+    // 7. HOÀN TẤT
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `SePay xác nhận. Mã GD: ${body.referenceCode || 'N/A'}. Hết hạn: ${expiryStr}`,
+      webhookLog: `SePay OK. Mã GD: ${body.referenceCode || 'N/A'}. Hết hạn: ${expiryStr}`,
       referenceCode: body.referenceCode || '',
       activatedAt: serverTimestamp()
     });

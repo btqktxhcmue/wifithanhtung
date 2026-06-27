@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, onSnapshot, query, orderBy, limit, doc, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, limit, doc, deleteDoc, getDoc } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +29,7 @@ export default function WebhookLogs() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSePayDialogOpen, setIsSePayDialogOpen] = useState(false);
   const [isMua4GDialogOpen, setIsMua4GDialogOpen] = useState(false);
+  const [paymentConfig, setPaymentConfig] = useState<any>(null);
 
   // States for SePay/Mua4G Simulation
   const [simAmount, setSimAmount] = useState('10000');
@@ -50,6 +51,12 @@ export default function WebhookLogs() {
 
   useEffect(() => {
     if (!db || !user) return;
+
+    // Load Payment Config để lấy đúng Webhook Key thực tế của người dùng
+    const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
+    getDoc(paymentRef).then(snap => {
+      if (snap.exists()) setPaymentConfig(snap.data());
+    });
 
     const logsRef = collection(db, 'webhook_logs');
     const q = query(logsRef, orderBy('createdAt', 'desc'), limit(50));
@@ -86,7 +93,10 @@ export default function WebhookLogs() {
       const response = await fetch(`/api/webhook/paymacrodroid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ webhookKey: '16021986', text: testMessage })
+        body: JSON.stringify({ 
+          webhookKey: paymentConfig?.webhookKey || '16021986', 
+          text: testMessage 
+        })
       });
       const result = await response.json();
       if (result.success) {
@@ -119,7 +129,10 @@ export default function WebhookLogs() {
 
       await fetch(`/api/webhook/sepay`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Apikey ${paymentConfig?.webhookKey || '16021986'}`
+        },
         body: JSON.stringify(payload)
       });
       
@@ -136,9 +149,8 @@ export default function WebhookLogs() {
     if (!user) return;
     setIsSimulating(true);
     try {
-      // Giả lập Payload từ mua4g.com
       const payload = {
-        signature: "fccbe125ecbe792c7c483307319023355611e8e959af938d92c49437a55996bd", // Signature mẫu
+        signature: paymentConfig?.mua4gSignature || "fccbe125ecbe792c7c483307319023355611e8e959af938d92c49437a55996bd",
         tranId: Date.now(),
         amount: Number(simAmount),
         comment: simContent
@@ -237,6 +249,7 @@ export default function WebhookLogs() {
                   <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.vcb)} className="text-[10px] h-8">VCB</Button>
                 </div>
                 <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[120px] font-mono text-xs rounded-xl" />
+                <p className="text-[9px] text-orange-500 italic">Lưu ý: Nút giả lập này sẽ tự động dùng Key: <strong>{paymentConfig?.webhookKey || 'Chưa cấu hình'}</strong></p>
               </div>
               <DialogFooter><Button onClick={simulateWebhook} disabled={isSimulating} className="w-full h-11 rounded-xl font-bold">Gửi Test SMS</Button></DialogFooter>
             </DialogContent>
@@ -259,6 +272,7 @@ export default function WebhookLogs() {
                   <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Số tiền</Label><Input type="number" value={simAmount} onChange={(e) => setSimAmount(e.target.value)} /></div>
                   <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Nội dung</Label><Input value={simContent} onChange={(e) => setSimContent(e.target.value)} /></div>
                 </div>
+                <p className="text-[9px] text-emerald-600 italic">Bản tin thử nghiệm sẽ tự động gửi kèm Authorization Key của bạn.</p>
               </div>
               <DialogFooter><Button onClick={simulateSePay} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold">Gửi Test SePay</Button></DialogFooter>
             </DialogContent>
@@ -281,7 +295,7 @@ export default function WebhookLogs() {
                   <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Số tiền (amount)</Label><Input type="number" value={simAmount} onChange={(e) => setSimAmount(e.target.value)} /></div>
                   <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Ghi chú (comment)</Label><Input value={simContent} onChange={(e) => setSimContent(e.target.value)} /></div>
                 </div>
-                <p className="text-[9px] text-muted-foreground italic">Lưu ý: Hệ thống sẽ tự kiểm tra Signature nếu bạn đã cấu hình trong mục Thiết bị.</p>
+                <p className="text-[9px] text-muted-foreground italic">Lưu ý: Hệ thống sẽ tự kiểm tra Signature: <strong>{paymentConfig?.mua4gSignature ? 'Đã cấu hình' : 'Chưa có'}</strong></p>
               </div>
               <DialogFooter><Button onClick={simulateMua4G} disabled={isSimulating} className="w-full bg-orange-600 hover:bg-orange-700 text-white h-11 rounded-xl font-bold">Gửi Test Mua4G</Button></DialogFooter>
             </DialogContent>

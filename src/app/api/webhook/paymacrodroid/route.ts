@@ -6,8 +6,7 @@ import { createMikroTikUser, upsertMikroTikUser, getMikroTikUsers } from '@/acti
 import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 
 /**
- * WEBHOOK CHO MACRODROID (Tên mới: paymacrodroid)
- * Tự động nhận diện Admin dựa trên giao dịch khớp
+ * WEBHOOK CHO MACRODROID (Xác thực Key từ Firestore)
  */
 
 export async function POST(req: NextRequest) {
@@ -45,10 +44,8 @@ export async function POST(req: NextRequest) {
     const contentMatch = smsContent.match(/(?:Nội dung giao dịch|Nội dung|ND|ND:):?\s*(.+?)(?=\s*(?:M[ãaă]\s*giao\s*d[ịi]ch|Ma giao dich|Ma GD|[\r\n]|$))/i);
     const fullContent = (contentMatch ? contentMatch[1].trim() : "").toString();
     
-    // Hỗ trợ cả dấu cách và dấu gạch dưới để linh hoạt nhất
     let usernamePart = fullContent.split(/[ _]/).pop()?.trim() || "";
 
-    // Fallback nếu không lấy được username từ nội dung chuẩn
     if (usernamePart.toUpperCase() === 'VND' || !usernamePart) {
        const retryMatch = smsContent.match(/(?:WIFI|WIFILINK)[ _]([a-zA-Z0-9]+)/i);
        if (retryMatch) usernamePart = retryMatch[1];
@@ -59,7 +56,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Data parsing failed' });
     }
 
-    // 2. TÌM GIAO DỊCH KHỚP (COLLECTION GROUP)
+    // 2. TÌM GIAO DỊCH KHỚP ĐỂ XÁC ĐỊNH ADMIN
     const txGroupQuery = query(collectionGroup(db, 'transactions'));
     const snapshot = await getDocs(txGroupQuery);
     
@@ -80,20 +77,21 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 3. KIỂM TRA WEBHOOK KEY CỦA ADMIN ĐÓ
+    // 3. KIỂM TRA WEBHOOK KEY CỦA ADMIN (LẤY TỪ DB)
     const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
     const paymentSnap = await getDoc(paymentRef);
-    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "16021986") : "16021986";
+    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "") : "";
 
-    const incomingKey = (body.webhookKey || body.webhookkey || body.key || "").toString();
-    if (incomingKey !== dbWebhookKey) {
+    const incomingKey = (body.webhookKey || body.webhookkey || body.key || req.headers.get('x-api-key') || "").toString();
+    
+    if (dbWebhookKey && incomingKey !== dbWebhookKey) {
       await logEvent(`Lỗi 401: Sai Webhook Key cho Admin ${actualAdminId}.`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
     await logEvent(`Xác thực thành công. Đang kích hoạt cho ${usernamePart}`, 'info', actualAdminId);
 
-    // 4. LẤY CẤU HÌNH VÀ KÍCH HOẠT MIKROTIK
+    // 4. LẤY CẤU HÌNH VÀ KÍCH HOẠT
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
@@ -166,10 +164,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
-    // 5. HOÀN TẤT
+    // 5. CẬP NHẬT TRẠNG THÁI
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Kích hoạt SMS thành công. Hạn mới: ${expiryStr}`,
+      webhookLog: `SMS OK. Hạn mới: ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
