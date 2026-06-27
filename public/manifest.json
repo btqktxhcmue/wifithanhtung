@@ -1,20 +1,20 @@
 {
   "name": "WiFiLink Manager",
   "short_name": "WiFiLink",
-  "description": "Hệ thống quản lý và truy cập hotspot chuyên nghiệp.",
+  "description": "Hệ thống quản lý và đăng ký Wi-Fi Hotspot chuyên nghiệp",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#3B82F6",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/wifi-icon/192/192",
+      "src": "/icon.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "https://picsum.photos/seed/wifi-icon/512/512",
+      "src": "/icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
