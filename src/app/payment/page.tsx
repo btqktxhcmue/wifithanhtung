@@ -291,45 +291,59 @@ function PaymentContent() {
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    // Header
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
+    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 65);
+
+    // Hotline right under header
+    if (paymentConfig?.phone) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 100);
+    }
+
+    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(100, 110); ctx.lineTo(500, 110); ctx.stroke();
+    ctx.beginPath(); 
+    ctx.moveTo(100, 120); 
+    ctx.lineTo(500, 120); 
+    ctx.stroke();
+
+    // Data labels
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '24px Arial';
+    ctx.font = '22px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText('Họ và tên:', 100, 160);
-    ctx.fillText('Tên tài khoản:', 100, 210);
+    ctx.fillText('Họ và tên:', 100, 170);
+    ctx.fillText('Tên tài khoản:', 100, 215);
     ctx.fillText('Mật khẩu:', 100, 260);
-    ctx.fillText('Gói cước:', 100, 310);
-    ctx.fillText('Hết hạn:', 100, 360);
+    ctx.fillText('Gói cước:', 100, 305);
+    ctx.fillText('Hết hạn:', 100, 350);
+
+    // Data values
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText(userData?.fullName || fullName || 'Khách hàng', 300, 160);
-    ctx.fillText(username || 'N/A', 300, 210);
+    ctx.font = 'bold 22px Arial';
+    ctx.fillText(userData?.fullName || fullName || 'Khách hàng', 300, 170);
+    ctx.fillText(username || 'N/A', 300, 215);
     ctx.fillText(password || '---', 300, 260);
-    ctx.fillText(planName, 300, 310);
+    ctx.fillText(planName, 300, 305);
+    
     ctx.fillStyle = '#38bdf8';
     let expiryStr = 'Theo gói cước';
     if (userData?.expiredAt?.toDate) {
       expiryStr = format(userData.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi });
     }
-    ctx.fillText(expiryStr, 300, 360);
+    ctx.fillText(expiryStr, 300, 350);
 
-    if (paymentConfig?.phone) {
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 18px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 385);
-    } else {
-      ctx.fillStyle = '#ffffff44';
-      ctx.font = '12px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
-    }
+    // Note at bottom
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
 
     const link = document.createElement('a');
     link.download = `${brand}_Account_${username}.png`;

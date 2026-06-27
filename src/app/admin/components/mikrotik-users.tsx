@@ -156,49 +156,50 @@ export default function MikroTikUsers() {
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
+    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 65);
+
+    // Hotline right under header
+    if (paymentConfig?.phone) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 100);
+    }
 
     // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(100, 110);
-    ctx.lineTo(500, 110);
+    ctx.moveTo(100, 120);
+    ctx.lineTo(500, 120);
     ctx.stroke();
 
     // Data labels
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '24px Arial';
+    ctx.font = '22px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText('Họ và tên:', 100, 160);
-    ctx.fillText('Tên tài khoản:', 100, 210);
+    ctx.fillText('Họ và tên:', 100, 170);
+    ctx.fillText('Tên tài khoản:', 100, 215);
     ctx.fillText('Mật khẩu:', 100, 260);
-    ctx.fillText('Gói cước:', 100, 310);
-    ctx.fillText('Hết hạn:', 100, 360);
+    ctx.fillText('Gói cước:', 100, 305);
+    ctx.fillText('Hết hạn:', 100, 350);
 
     // Data values
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText('Khách hàng', 300, 160);
-    ctx.fillText(mtUser.name || 'N/A', 300, 210);
+    ctx.font = 'bold 22px Arial';
+    ctx.fillText('Khách hàng', 300, 170);
+    ctx.fillText(mtUser.name || 'N/A', 300, 215);
     ctx.fillText(mtUser.password || '---', 300, 260);
-    ctx.fillText(mtUser.profile || 'default', 300, 310);
+    ctx.fillText(mtUser.profile || 'default', 300, 305);
     
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(mtUser.comment || 'Không giới hạn', 300, 360);
+    ctx.fillText(mtUser.comment || 'Không giới hạn', 300, 350);
 
-    // Footer / Hotline
-    if (paymentConfig?.phone) {
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 18px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 385);
-    } else {
-      ctx.fillStyle = '#ffffff44';
-      ctx.font = '12px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
-    }
+    // Bottom note
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
 
     // Download
     const link = document.createElement('a');

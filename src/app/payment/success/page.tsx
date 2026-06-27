@@ -22,6 +22,7 @@ function SuccessContent() {
   
   const [userData, setUserData] = useState<any>(null);
   const [systemConfig, setSystemConfig] = useState<any>(null);
+  const [paymentConfig, setPaymentConfig] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -30,6 +31,9 @@ function SuccessContent() {
       try {
         const sysSnap = await getDoc(doc(db, 'admins', adminId, 'settings', 'system'));
         if (sysSnap.exists()) setSystemConfig(sysSnap.data());
+
+        const paySnap = await getDoc(doc(db, 'admins', adminId, 'settings', 'payment'));
+        if (paySnap.exists()) setPaymentConfig(paySnap.data());
 
         const userFsId = username.replace(/[^a-zA-Z0-9]/g, '_');
         const userSnap = await getDoc(doc(db, 'admins', adminId, 'hotspot_users', userFsId));
@@ -54,33 +58,59 @@ function SuccessContent() {
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    // Header
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 80);
+    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 65);
+
+    // Hotline right under header
+    if (paymentConfig?.phone) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 100);
+    }
+
+    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(100, 110); ctx.lineTo(500, 110); ctx.stroke();
+    ctx.beginPath(); 
+    ctx.moveTo(100, 120); 
+    ctx.lineTo(500, 120); 
+    ctx.stroke();
+
+    // Data labels
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '24px Arial';
+    ctx.font = '22px Arial';
     ctx.textAlign = 'left';
-    ctx.fillText('Họ và tên:', 100, 160);
-    ctx.fillText('Tên tài khoản:', 100, 210);
+    ctx.fillText('Họ và tên:', 100, 170);
+    ctx.fillText('Tên tài khoản:', 100, 215);
     ctx.fillText('Mật khẩu:', 100, 260);
-    ctx.fillText('Gói cước:', 100, 310);
-    ctx.fillText('Hết hạn:', 100, 360);
+    ctx.fillText('Gói cước:', 100, 305);
+    ctx.fillText('Hết hạn:', 100, 350);
+
+    // Data values
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText(userData.fullName || 'Khách hàng', 300, 160);
-    ctx.fillText(userData.username || 'N/A', 300, 210);
+    ctx.font = 'bold 22px Arial';
+    ctx.fillText(userData.fullName || 'Khách hàng', 300, 170);
+    ctx.fillText(userData.username || 'N/A', 300, 215);
     ctx.fillText(userData.password || '---', 300, 260);
-    ctx.fillText(userData.planName || 'Gói cước', 300, 310);
+    ctx.fillText(userData.planName || 'Gói cước', 300, 305);
+    
     ctx.fillStyle = '#38bdf8';
     let expiryStr = 'Đang kích hoạt...';
     if (userData.expiredAt?.toDate) {
       expiryStr = format(userData.expiredAt.toDate(), 'dd/MM/yyyy', { locale: vi });
     }
-    ctx.fillText(expiryStr, 300, 360);
+    ctx.fillText(expiryStr, 300, 350);
+
+    // Bottom note
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
 
     const link = document.createElement('a');
     link.download = `${brand}_Account_${username}.png`;
@@ -98,7 +128,7 @@ function SuccessContent() {
             <CheckCircle className="w-16 h-16 text-white" />
           </div>
           <h2 className="text-3xl font-black font-headline text-slate-800">Thanh Toán Xong!</h2>
-          <p className="text-slate-500 text-sm px-6">PayOS đã xác nhận giao dịch của bạn. Hệ thống đang đồng bộ dữ liệu tới Router MikroTik trong giây lát.</p>
+          <p className="text-slate-500 text-sm px-6">Hệ thống đang đồng bộ dữ liệu tới Router MikroTik trong giây lát.</p>
           
           <div className="grid grid-cols-1 gap-3 px-6">
             <Button 
