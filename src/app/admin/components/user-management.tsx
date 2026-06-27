@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Search, Trash2, Loader2, Calendar, User, Zap, Plus, Lock, UserCircle, UserX, UserMinus, AlertTriangle } from 'lucide-react';
+import { Search, Trash2, Loader2, Calendar, User, Zap, Plus, Lock, UserCircle, UserX, UserMinus, AlertTriangle, Ticket, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +31,8 @@ export default function UserManagement() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showExpiredOnly, setShowExpiredOnly] = useState(false);
   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
+  const [siteName, setSiteName] = useState('HOTSPOT MANAGER');
+  const [paymentConfig, setPaymentConfig] = useState<any>(null);
   
   // Create User States
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -54,6 +56,18 @@ export default function UserManagement() {
 
   useEffect(() => {
     if (!db || !user) return;
+
+    // Load Site Name
+    const systemRef = doc(db, 'admins', user.uid, 'settings', 'system');
+    getDoc(systemRef).then(snap => {
+      if (snap.exists()) setSiteName(snap.data().siteName || 'HOTSPOT MANAGER');
+    });
+
+    // Load Payment Config for Hotline
+    const paymentRef = doc(db, 'admins', user.uid, 'settings', 'payment');
+    getDoc(paymentRef).then(snap => {
+      if (snap.exists()) setPaymentConfig(snap.data());
+    });
 
     const usersRef = collection(db, 'admins', user.uid, 'hotspot_users');
     const qUsers = query(usersRef, orderBy('updatedAt', 'desc'));
@@ -101,6 +115,89 @@ export default function UserManagement() {
     if (d.includes('ngày') || d.includes('day')) return addDays(start, Math.round(val * m));
     if (d.includes('tháng') || d.includes('month')) return addDays(start, Math.round(val * 30 * m));
     return addMonths(start, Math.round(m));
+  };
+
+  const handleDownloadCard = (u: any) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const brand = siteName.toUpperCase();
+
+    // Background
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Border
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    // Header
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 28px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 65);
+
+    // Hotline right under header
+    if (paymentConfig?.phone) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 100);
+    }
+
+    // Divider
+    ctx.strokeStyle = '#ffffff22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(100, 120);
+    ctx.lineTo(500, 120);
+    ctx.stroke();
+
+    // Data labels
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '22px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Họ và tên:', 100, 170);
+    ctx.fillText('Tên tài khoản:', 100, 215);
+    ctx.fillText('Mật khẩu:', 100, 260);
+    ctx.fillText('Gói cước:', 100, 305);
+    ctx.fillText('Hết hạn:', 100, 350);
+
+    // Data values
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px Arial';
+    ctx.fillText(u.fullName || 'Khách hàng', 300, 170);
+    ctx.fillText(u.username || 'N/A', 300, 215);
+    ctx.fillText(u.password || '---', 300, 260);
+    ctx.fillText(u.planName || 'Gói cước', 300, 305);
+    
+    ctx.fillStyle = '#38bdf8';
+    let expiryStr = '---';
+    if (u.expiredAt?.toDate) {
+      expiryStr = format(u.expiredAt.toDate(), 'dd/MM/yyyy');
+    }
+    ctx.fillText(expiryStr, 300, 350);
+
+    // Bottom note
+    ctx.fillStyle = '#ffffff44';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vui lòng lưu lại thẻ này để đăng nhập Wi-Fi.', canvas.width / 2, 385);
+
+    // Download
+    const link = document.createElement('a');
+    link.download = `${brand}_${u.username}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    
+    toast({
+      title: "Đã tạo thẻ",
+      description: `Đã tải xuống ảnh thẻ cho tài khoản ${u.username}`,
+    });
   };
 
   const handleCreateUser = async () => {
@@ -283,7 +380,7 @@ export default function UserManagement() {
       <Card className="bg-white border-slate-100 shadow-sm overflow-hidden rounded-2xl">
         <CardContent className="p-0">
           <div className="w-full overflow-x-auto custom-scrollbar">
-            <div className="min-w-[950px] w-full">
+            <div className="min-w-[1000px] w-full">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-slate-50/50">
@@ -338,6 +435,15 @@ export default function UserManagement() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handleDownloadCard(u)} 
+                                className="h-8 w-8 text-emerald-500 hover:bg-emerald-50"
+                                title="Tải ảnh thẻ Wi-Fi"
+                              >
+                                <Ticket className="w-4 h-4" />
+                              </Button>
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
