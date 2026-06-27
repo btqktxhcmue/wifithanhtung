@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, Suspense } from 'react';
@@ -191,38 +192,57 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="plans" className="py-16 sm:py-24 bg-white">
+        <section id="plans" className="py-10 sm:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4">
-            <div className="text-center mb-16">
+            <div className="text-center mb-10 sm:mb-16">
               <Badge className="bg-primary/10 text-primary border-none px-4 py-1.5 mb-4 text-[10px] font-black uppercase tracking-widest">Bảng giá dịch vụ</Badge>
               <h2 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">Lựa Chọn Truy Cập</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
               {isLoadingPlans ? (
                 [1, 2, 3].map(i => <div key={i} className="h-96 bg-slate-50 rounded-[3rem] animate-pulse" />)
               ) : (
                 plans.map((plan) => {
                   const styles = getPlanStyles(plan.color || 'blue');
                   return (
-                    <Card key={plan.id} className={cn("flex flex-col rounded-[3.5rem] overflow-hidden border transition-all duration-500 hover:shadow-2xl hover:scale-[1.02] group", styles.border)}>
-                      <CardHeader className={cn("pt-12 pb-8 text-center", styles.bg)}>
+                    <Card key={plan.id} className={cn("flex flex-col rounded-[2.5rem] sm:rounded-[3.5rem] overflow-hidden border transition-all duration-500 hover:shadow-2xl hover:scale-[1.02] group", styles.border)}>
+                      <CardHeader className={cn("sm:pt-12 sm:pb-8 pt-6 pb-4 text-center", styles.bg)}>
                         {plan.popular && <div className="flex justify-center mb-4"><Badge className={cn("px-4 py-1 text-[10px] font-black shadow-lg", styles.badge)}>PHỔ BIẾN</Badge></div>}
-                        <CardTitle className="text-3xl font-black uppercase tracking-tighter">{plan.name}</CardTitle>
-                        <CardDescription className="text-xs font-bold text-slate-500 uppercase mt-2">{plan.description || "Internet siêu tốc."}</CardDescription>
+                        <CardTitle className="sm:text-3xl text-xl font-black uppercase tracking-tighter">{plan.name}</CardTitle>
+                        <CardDescription className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase mt-1 sm:mt-2">{plan.description || "Internet siêu tốc."}</CardDescription>
                       </CardHeader>
-                      <CardContent className="flex-grow p-10 text-center space-y-8">
+                      <CardContent className="flex-grow sm:p-10 p-5 text-center space-y-4 sm:space-y-8">
                         <div className="flex items-baseline justify-center gap-1">
-                          <span className={cn("text-6xl font-black tracking-tighter", styles.text)}>{plan.price}</span>
+                          <span className={cn("sm:text-6xl text-4xl font-black tracking-tighter", styles.text)}>{plan.price}</span>
                           <span className="text-slate-400 font-bold text-lg">đ</span>
                         </div>
-                        <div className="space-y-4 pt-8 border-t border-slate-50">
-                          <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-3xl"><Zap className={cn("w-6 h-6", styles.icon)} /><div className="text-left"><p className="text-[10px] font-black text-slate-400 uppercase">Tốc độ</p><p className="font-black text-slate-800">{plan.speed}</p></div></div>
-                          <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-3xl"><Clock className={cn("w-6 h-6", styles.icon)} /><div className="text-left"><p className="text-[10px] font-black text-slate-400 uppercase">Thời hạn</p><p className="font-black text-slate-800">{plan.duration}</p></div></div>
+                        <div className="space-y-2 sm:space-y-4 pt-4 sm:pt-8 border-t border-slate-50">
+                          <div className="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 sm:p-4 rounded-[1.5rem] sm:rounded-3xl">
+                            <Zap className={cn("w-5 h-5 sm:w-6 sm:h-6", styles.icon)} />
+                            <div className="text-left">
+                              <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase">Tốc độ</p>
+                              <p className="text-sm sm:text-base font-black text-slate-800">{plan.speed}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 sm:p-4 rounded-[1.5rem] sm:rounded-3xl">
+                            <Clock className={cn("w-5 h-5 sm:w-6 sm:h-6", styles.icon)} />
+                            <div className="text-left">
+                              <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase">Thời hạn</p>
+                              <p className="text-sm sm:text-base font-black text-slate-800">{plan.duration}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 sm:p-4 rounded-[1.5rem] sm:rounded-3xl">
+                            <Smartphone className={cn("w-5 h-5 sm:w-6 sm:h-6", styles.icon)} />
+                            <div className="text-left">
+                              <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase">Thiết bị</p>
+                              <p className="text-sm sm:text-base font-black text-slate-800">{plan.devices || "1 Thiết bị"}</p>
+                            </div>
+                          </div>
                         </div>
                       </CardContent>
-                      <CardFooter className="p-10 pt-0">
-                        <Button className={cn("w-full h-16 rounded-3xl font-black text-xl shadow-xl uppercase tracking-widest", styles.button)} asChild>
+                      <CardFooter className="sm:p-10 p-5 pt-0">
+                        <Button className={cn("w-full sm:h-16 h-12 rounded-2xl sm:rounded-3xl font-black sm:text-xl text-base shadow-xl uppercase tracking-widest", styles.button)} asChild>
                           <Link href={`/plans/signup?planId=${plan.id}`}>Mua Ngay</Link>
                         </Button>
                       </CardFooter>
