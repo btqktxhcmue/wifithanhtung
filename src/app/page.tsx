@@ -341,7 +341,7 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
               <div className="relative group flex flex-col items-center h-full">
                 <div className="absolute -inset-2 bg-gradient-to-r from-indigo-500/30 to-primary/30 rounded-[2.5rem] blur-2xl opacity-60" />
-                <Card className="relative bg-white/95 backdrop-blur p-6 sm:p-12 rounded-[2rem] sm:rounded-[2.5rem] border-none shadow-2xl flex flex-col justify-center items-center text-center w-full flex-grow">
+                <Card className="relative bg-white/95 backdrop-blur p-6 sm:p-12 rounded-[2rem] sm:rounded-[2.5rem] border border-slate-200 shadow-sm flex flex-col justify-center items-center text-center w-full flex-grow">
                   <h2 className="text-xl sm:text-4xl lg:text-5xl font-bold text-slate-900 font-headline mb-4 sm:mb-6">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
                   <p className="text-xs sm:text-base lg:text-lg text-slate-500 leading-relaxed max-w-md mb-4 sm:mb-8">
                     Kiểm tra thời gian sử dụng và gia hạn tài khoản chỉ với vài thao tác. Hệ thống tự động cộng dồn thời gian cho bạn.
@@ -353,7 +353,7 @@ export default function LandingPage() {
                 </Card>
               </div>
 
-              <Card className="relative rounded-[2rem] bg-white p-5 sm:p-8 shadow-2xl h-full flex flex-col justify-center">
+              <Card className="relative rounded-[2rem] bg-white p-5 sm:p-8 border border-slate-200 shadow-sm h-full flex flex-col justify-center">
                 <div className="bg-primary/5 p-4 sm:p-8 rounded-[1.5rem] sm:rounded-[2rem] text-center mb-4 sm:mb-8 border border-primary/10">
                   <LogIn className="w-5 h-5 sm:w-8 sm:h-8 text-primary mx-auto mb-2 sm:mb-3" />
                   <h3 className="text-base sm:text-xl font-bold">Tra Cứu & Gia Hạn</h3>
