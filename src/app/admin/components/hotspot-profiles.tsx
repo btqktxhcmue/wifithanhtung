@@ -246,8 +246,8 @@ export default function HotspotProfiles() {
                   <TableRow className="bg-slate-50/50 hover:bg-transparent">
                     <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Tên Profile</TableHead>
                     <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Giới hạn Tốc độ</TableHead>
-                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Shared Users</TableHead>
-                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Keepalive</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Thiết bị dùng chung</TableHead>
+                    <TableHead className="px-4 whitespace-nowrap font-bold text-slate-700">Giữ kết nối</TableHead>
                     <TableHead className="text-right px-4 whitespace-nowrap font-bold text-slate-700">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -275,7 +275,7 @@ export default function HotspotProfiles() {
                         <TableCell className="px-4 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <Shield className="w-3 h-3 text-blue-400" />
-                            <span className="text-xs">{p['shared-users'] || '1'}</span>
+                            <span className="text-xs">{p['shared-users'] || '1'} thiết bị</span>
                           </div>
                         </TableCell>
                         <TableCell className="px-4 whitespace-nowrap">
@@ -325,11 +325,11 @@ export default function HotspotProfiles() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="p-shared" className="text-xs font-bold uppercase text-slate-500">Shared Users</Label>
+                <Label htmlFor="p-shared" className="text-xs font-bold uppercase text-slate-500">Số thiết bị dùng chung</Label>
                 <Input id="p-shared" type="number" value={form['shared-users']} onChange={(e) => setForm({...form, 'shared-users': e.target.value})} className="h-11 rounded-xl" />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="p-keepalive" className="text-xs font-bold uppercase text-slate-500">Keepalive</Label>
+                <Label htmlFor="p-keepalive" className="text-xs font-bold uppercase text-slate-500">Thời gian giữ kết nối</Label>
                 <Input id="p-keepalive" value={form['keepalive-timeout']} onChange={(e) => setForm({...form, 'keepalive-timeout': e.target.value})} className="h-11 rounded-xl" />
               </div>
             </div>
