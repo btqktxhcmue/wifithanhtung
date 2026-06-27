@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info, ShieldAlert, Key, QrCode, Eye } from 'lucide-react';
+import { Cpu, Server, Landmark, Save, RefreshCw, Loader2, Plus, Trash2, Edit3, X, Phone, Info, ShieldAlert, Key, QrCode, Eye, Fingerprint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,6 +42,7 @@ export default function MikroTikConfig() {
     phone: '',
     sepayApiKey: '',
     webhookKey: '16021986',
+    mua4gSignature: '',
   });
 
   useEffect(() => {
@@ -89,6 +90,7 @@ export default function MikroTikConfig() {
             phone: data.phone || '',
             sepayApiKey: data.sepayApiKey || '',
             webhookKey: data.webhookKey || '16021986',
+            mua4gSignature: data.mua4gSignature || '',
           });
         }
       })
@@ -174,7 +176,7 @@ export default function MikroTikConfig() {
     
     setDoc(paymentRef, data, { merge: true })
       .then(() => {
-        toast({ title: "Thành công", description: "Đã cập nhật cấu hình SePay và Bảo mật." });
+        toast({ title: "Thành công", description: "Đã cập nhật cấu hình thanh toán và bảo mật." });
       })
       .catch(async (serverError) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -232,7 +234,7 @@ export default function MikroTikConfig() {
       <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
         <div className="w-full">
           <h2 className="text-3xl font-bold font-headline text-slate-800">Cấu Hình Thiết Bị</h2>
-          <p className="text-muted-foreground">Quản lý các trạm phát MikroTik và thông tin SePay</p>
+          <p className="text-muted-foreground">Quản lý các trạm phát MikroTik và thông tin thanh toán</p>
         </div>
         {!showForm && (
           <Button onClick={handleAddNew} className="gap-2 w-full sm:w-auto shadow-md">
@@ -336,9 +338,9 @@ export default function MikroTikConfig() {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div className="space-y-1 w-full">
             <CardTitle className="text-lg flex items-center justify-center sm:justify-start gap-2 text-emerald-600">
-              <Landmark className="w-5 h-5" /> Cấu Hình VietQR & SePay
+              <Landmark className="w-5 h-5" /> Cấu Hình VietQR & Webhook
             </CardTitle>
-            <CardDescription className="text-center sm:text-left">Thông tin nhận tiền và xác thực tự động</CardDescription>
+            <CardDescription className="text-center sm:text-left">Thông tin nhận tiền và xác thực tự động (SePay / Mua4G)</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="pt-4">
@@ -409,31 +411,34 @@ export default function MikroTikConfig() {
 
           <div className="pt-8 mt-8 border-t border-slate-100 space-y-6">
             <div className="flex items-center gap-2 text-primary font-bold">
-              <ShieldAlert className="w-4 h-4" /> Bảo mật SePay Webhook
+              <ShieldAlert className="w-4 h-4" /> Bảo mật Webhook
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="sepayApiKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">SePay API Key (Option)</Label>
-                <Input 
-                  id="sepayApiKey" 
-                  value={paymentForm.sepayApiKey || ''} 
-                  onChange={handlePaymentInputChange} 
-                  placeholder="Key từ SePay Dashboard (nếu cần dùng API)"
-                  type="password"
-                  className="bg-white"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="webhookKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Key API MacroDroid</Label>
+                <Label htmlFor="webhookKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Key API MacroDroid / SePay</Label>
                 <div className="relative">
                   <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input 
                     id="webhookKey" 
                     value={paymentForm.webhookKey} 
                     onChange={handlePaymentInputChange} 
-                    placeholder="Mã bảo mật cho MacroDroid & SePay Webhook"
+                    placeholder="Mã bảo mật chung"
+                    type="password"
+                    className="pl-10 bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="mua4gSignature" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Mua4G Signature / Token</Label>
+                <div className="relative">
+                  <Fingerprint className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    id="mua4gSignature" 
+                    value={paymentForm.mua4gSignature || ''} 
+                    onChange={handlePaymentInputChange} 
+                    placeholder="Chuỗi Signature từ Mua4G Dashboard"
                     type="password"
                     className="pl-10 bg-white"
                   />

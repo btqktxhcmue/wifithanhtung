@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw, ShieldCheck, Trash2, Link as LinkIcon } from 'lucide-react';
+import { Terminal, Search, Clock, CheckCircle2, XCircle, Loader2, Info, AlertTriangle, Copy, ExternalLink, Settings2, AlertCircle, PlayCircle, MessageSquare, RotateCcw, ShieldCheck, Trash2, Link as LinkIcon, ShoppingBag } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,10 +28,11 @@ export default function WebhookLogs() {
   const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSePayDialogOpen, setIsSePayDialogOpen] = useState(false);
+  const [isMua4GDialogOpen, setIsMua4GDialogOpen] = useState(false);
 
-  // States for SePay Simulation
-  const [sepaySimAmount, setSepaySimAmount] = useState('10000');
-  const [sepaySimContent, setSepaySimContent] = useState('WIFILINK username');
+  // States for SePay/Mua4G Simulation
+  const [simAmount, setSimAmount] = useState('10000');
+  const [simContent, setSimContent] = useState('WIFI username');
 
   const bankSamples = {
     bidv: `BIDV xin thông báo tới Quý khách\nThời gian giao dịch: 22:19 29/01/2026\nTài khoản thanh toán: 5111013476\nSố tiên GD: +10,000 VND\nSố dư cuối: 225,185,848 VND\nNội dung giao dịch: WIFI username \nMa giao dich: 0393BzIW-86WYjwgQF`,
@@ -74,7 +75,7 @@ export default function WebhookLogs() {
     navigator.clipboard.writeText(text);
     toast({
       title: "Đã sao chép",
-      description: "Vui lòng dán vào SePay hoặc MacroDroid.",
+      description: "Vui lòng dán vào SePay hoặc Mua4G Dashboard.",
     });
   };
 
@@ -110,24 +111,52 @@ export default function WebhookLogs() {
         gateway: "Vietcombank",
         transactionDate: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
         accountNumber: "0373187286",
-        subAccount: "",
-        code: null,
-        content: sepaySimContent,
+        content: simContent,
         transferType: "in",
-        transferAmount: Number(sepaySimAmount),
-        accumulated: 105010000,
+        transferAmount: Number(simAmount),
         referenceCode: "FT" + Date.now()
       };
 
-      const response = await fetch(`/api/webhook/sepay`, {
+      await fetch(`/api/webhook/sepay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      
+      toast({ title: "Đã gửi bản tin SePay", description: "Vui lòng xem nhật ký để biết kết quả khớp đơn." });
+      setIsSePayDialogOpen(false);
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Lỗi kết nối", description: e.message });
+    } finally {
+      setIsSimulating(false);
+    }
+  };
+
+  const simulateMua4G = async () => {
+    if (!user) return;
+    setIsSimulating(true);
+    try {
+      // Giả lập Payload từ mua4g.com
+      const payload = {
+        signature: "fccbe125ecbe792c7c483307319023355611e8e959af938d92c49437a55996bd", // Signature mẫu
+        tranId: Date.now(),
+        amount: Number(simAmount),
+        comment: simContent
+      };
+
+      const response = await fetch(`/api/webhook/mua4g`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       
       const result = await response.json();
-      toast({ title: "Đã gửi bản tin SePay", description: "Vui lòng xem nhật ký để biết kết quả khớp đơn." });
-      setIsSePayDialogOpen(false);
+      if (result.success) {
+        toast({ title: "Gửi bản tin Mua4G thành công", description: "Kiểm tra log để xem trạng thái kích hoạt." });
+      } else {
+        toast({ variant: "destructive", title: "Lỗi Mua4G", description: result.message });
+      }
+      setIsMua4GDialogOpen(false);
     } catch (e: any) {
       toast({ variant: "destructive", title: "Lỗi kết nối", description: e.message });
     } finally {
@@ -164,6 +193,7 @@ export default function WebhookLogs() {
 
   const webhookUrl = `${baseUrl}/api/webhook/paymacrodroid`;
   const sepayWebhookUrl = `${baseUrl}/api/webhook/sepay`;
+  const mua4gWebhookUrl = `${baseUrl}/api/webhook/mua4g`;
 
   const filteredLogs = logs.filter(l => 
     l.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -175,7 +205,7 @@ export default function WebhookLogs() {
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div className="w-full sm:w-auto">
           <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Cấu hình & Nhật ký</h2>
-          <p className="text-muted-foreground text-sm">Quản lý kết nối SePay và MacroDroid</p>
+          <p className="text-muted-foreground text-sm">Quản lý kết nối SePay, Mua4G và MacroDroid</p>
         </div>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
@@ -195,45 +225,20 @@ export default function WebhookLogs() {
                 <PlayCircle className="w-4 h-4" /> Thử SMS
               </Button>
             </DialogTrigger>
-            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-left pr-6">Giả lập tin nhắn ngân hàng</DialogTitle>
-                <DialogDescription className="text-xs text-left">Dán tin nhắn để kiểm tra MacroDroid</DialogDescription>
-              </DialogHeader>
+            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden">
+              <DialogHeader><DialogTitle>Giả lập tin nhắn ngân hàng</DialogTitle></DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2">
-                    <LinkIcon className="w-3 h-3" /> Link Webhook (MacroDroid)
-                  </Label>
-                  <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800 w-full overflow-hidden">
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      <code className="text-[10px] break-all block font-mono leading-relaxed">{webhookUrl}</code>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
-                      <Copy className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
+                  <Label className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2"><LinkIcon className="w-3 h-3" /> Link Webhook (MacroDroid)</Label>
+                  <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800"><code className="text-[10px] break-all block flex-1 font-mono">{webhookUrl}</code><Button variant="ghost" size="icon" onClick={() => copyToClipboard(webhookUrl)} className="h-8 w-8 text-slate-400"><Copy className="w-3.5 h-3.5" /></Button></div>
                 </div>
-
-                <div className="pt-2">
-                  <Label className="text-[10px] font-black uppercase text-slate-400 mb-2 block">Chọn mẫu tin nhắn</Label>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.bidv)} className="text-[10px] h-8 rounded-lg">BIDV</Button>
-                    <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.vcb)} className="text-[10px] h-8 rounded-lg">VCB</Button>
-                    <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.tcb)} className="text-[10px] h-8 rounded-lg">TCB</Button>
-                  </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.bidv)} className="text-[10px] h-8">BIDV</Button>
+                  <Button variant="outline" size="sm" onClick={() => setTestMessage(bankSamples.vcb)} className="text-[10px] h-8">VCB</Button>
                 </div>
-                
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-slate-400">Nội dung tin nhắn</Label>
-                  <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[120px] font-mono text-xs rounded-xl" />
-                </div>
+                <Textarea value={testMessage} onChange={(e) => setTestMessage(e.target.value)} className="min-h-[120px] font-mono text-xs rounded-xl" />
               </div>
-              <DialogFooter>
-                <Button onClick={simulateWebhook} disabled={isSimulating} className="w-full h-11 rounded-xl font-bold shadow-lg">
-                  {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Gửi Test SMS"}
-                </Button>
-              </DialogFooter>
+              <DialogFooter><Button onClick={simulateWebhook} disabled={isSimulating} className="w-full h-11 rounded-xl font-bold">Gửi Test SMS</Button></DialogFooter>
             </DialogContent>
           </Dialog>
 
@@ -243,44 +248,42 @@ export default function WebhookLogs() {
                 <ShieldCheck className="w-4 h-4" /> Thử SePay
               </Button>
             </DialogTrigger>
-            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-left pr-6">Giả lập Webhook SePay</DialogTitle>
-                <DialogDescription className="text-xs text-left">Gửi bản tin JSON đúng chuẩn SePay.</DialogDescription>
-              </DialogHeader>
+            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl">
+              <DialogHeader><DialogTitle>Giả lập Webhook SePay</DialogTitle></DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-emerald-600 tracking-widest flex items-center gap-2">
-                    <LinkIcon className="w-3 h-3" /> Link Webhook (SePay)
-                  </Label>
-                  <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800 w-full overflow-hidden">
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      <code className="text-[10px] break-all block font-mono leading-relaxed">{sepayWebhookUrl}</code>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(sepayWebhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
-                      <Copy className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
+                  <Label className="text-[10px] font-black uppercase text-emerald-600 flex items-center gap-2"><LinkIcon className="w-3 h-3" /> Link Webhook (SePay)</Label>
+                  <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800"><code className="text-[10px] break-all block flex-1 font-mono">{sepayWebhookUrl}</code><Button variant="ghost" size="icon" onClick={() => copyToClipboard(sepayWebhookUrl)} className="h-8 w-8 text-slate-400"><Copy className="w-3.5 h-3.5" /></Button></div>
                 </div>
-
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="grid gap-2">
-                    <Label htmlFor="sepay-amount" className="text-[10px] font-black uppercase text-slate-400">Số tiền (VNĐ)</Label>
-                    <Input id="sepay-amount" type="number" value={sepaySimAmount} onChange={(e) => setSepaySimAmount(e.target.value)} className="h-10 rounded-xl" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="sepay-content" className="text-[10px] font-black uppercase text-slate-400">Nội dung (Content)</Label>
-                    <Input id="sepay-content" value={sepaySimContent} onChange={(e) => setSepaySimContent(e.target.value)} className="h-10 rounded-xl" />
-                  </div>
+                  <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Số tiền</Label><Input type="number" value={simAmount} onChange={(e) => setSimAmount(e.target.value)} /></div>
+                  <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Nội dung</Label><Input value={simContent} onChange={(e) => setSimContent(e.target.value)} /></div>
                 </div>
-                <p className="text-[9px] text-muted-foreground italic px-1">SePay logic: Lấy từ cuối làm username. VD: "WIFI user1"</p>
               </div>
-              <DialogFooter>
-                <Button onClick={simulateSePay} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold shadow-lg shadow-emerald-500/20">
-                  {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-                  Gửi Test SePay
-                </Button>
-              </DialogFooter>
+              <DialogFooter><Button onClick={simulateSePay} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold">Gửi Test SePay</Button></DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={isMua4GDialogOpen} onOpenChange={setIsMua4GDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="bg-orange-50 text-orange-600 border-orange-200 hover:bg-orange-100 gap-2 h-11 rounded-xl flex-1 font-bold">
+                <ShoppingBag className="w-4 h-4" /> Thử Mua4G
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl">
+              <DialogHeader><DialogTitle>Giả lập Webhook Mua4G.com</DialogTitle></DialogHeader>
+              <div className="py-4 space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-orange-600 flex items-center gap-2"><LinkIcon className="w-3 h-3" /> Link Webhook (Mua4G)</Label>
+                  <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800"><code className="text-[10px] break-all block flex-1 font-mono">{mua4gWebhookUrl}</code><Button variant="ghost" size="icon" onClick={() => copyToClipboard(mua4gWebhookUrl)} className="h-8 w-8 text-slate-400"><Copy className="w-3.5 h-3.5" /></Button></div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Số tiền (amount)</Label><Input type="number" value={simAmount} onChange={(e) => setSimAmount(e.target.value)} /></div>
+                  <div className="grid gap-2"><Label className="text-[10px] font-black uppercase text-slate-400">Ghi chú (comment)</Label><Input value={simContent} onChange={(e) => setSimContent(e.target.value)} /></div>
+                </div>
+                <p className="text-[9px] text-muted-foreground italic">Lưu ý: Hệ thống sẽ tự kiểm tra Signature nếu bạn đã cấu hình trong mục Thiết bị.</p>
+              </div>
+              <DialogFooter><Button onClick={simulateMua4G} disabled={isSimulating} className="w-full bg-orange-600 hover:bg-orange-700 text-white h-11 rounded-xl font-bold">Gửi Test Mua4G</Button></DialogFooter>
             </DialogContent>
           </Dialog>
         </div>

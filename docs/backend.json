@@ -29,8 +29,8 @@
       "required": ["name", "host", "port", "username"]
     },
     "PaymentConfig": {
-      "title": "SePay Payment Configuration",
-      "description": "Cấu hình thông tin ngân hàng thụ hưởng cho SePay/VietQR",
+      "title": "Payment Configuration",
+      "description": "Cấu hình thanh toán SePay, Mua4G, VietQR",
       "type": "object",
       "properties": {
         "bankName": { "type": "string" },
@@ -39,6 +39,7 @@
         "phone": { "type": "string" },
         "sepayApiKey": { "type": "string" },
         "webhookKey": { "type": "string" },
+        "mua4gSignature": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]
@@ -93,7 +94,7 @@
     },
     "Transaction": {
       "title": "Transaction",
-      "description": "Lịch sử thanh toán SePay/VietQR",
+      "description": "Lịch sử thanh toán",
       "type": "object",
       "properties": {
         "amount": { "type": "string" },
@@ -116,7 +117,7 @@
     },
     "WebhookLog": {
       "title": "Webhook Log",
-      "description": "Nhật ký thô từ SePay và MacroDroid",
+      "description": "Nhật ký thô từ SePay, Mua4G, MacroDroid",
       "type": "object",
       "properties": {
         "rawBody": { "type": "string" },
@@ -145,7 +146,7 @@
     },
     "/admins/{userId}/settings/payment": {
       "schema": "PaymentConfig",
-      "description": "Cấu hình thanh toán SePay của admin"
+      "description": "Cấu hình thanh toán"
     },
     "/admins/{userId}/settings/system": {
       "schema": "SystemConfig",
