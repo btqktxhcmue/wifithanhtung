@@ -39,13 +39,11 @@ export default function LandingPage() {
   useEffect(() => {
     setIsMounted(true);
     
-    // Theo dõi cuộn trang để thay đổi AppBar
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 50);
     };
     window.addEventListener('scroll', handleScroll);
 
-    // Khôi phục dữ liệu từ Cache để hiển thị tức thì
     const cachedPlans = localStorage.getItem('wifilink_plans_cache');
     const cachedConfig = localStorage.getItem('wifilink_config_cache');
     
@@ -62,17 +60,13 @@ export default function LandingPage() {
     async function fetchData() {
       if (!db) return;
       try {
-        // Fetch Plans
         const plansQuery = collectionGroup(db, 'plans');
         const querySnapshot = await getDocs(plansQuery);
         const plansData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setPlans(plansData);
         setIsLoadingPlans(false);
-        
-        // Cập nhật Cache cho lần sau
         localStorage.setItem('wifilink_plans_cache', JSON.stringify(plansData));
 
-        // Fetch Site Config
         const systemQuery = query(collectionGroup(db, 'settings'), limit(10));
         const systemSnapshot = await getDocs(systemQuery);
         const systemDoc = systemSnapshot.docs.find(d => d.id === 'system');
@@ -89,7 +83,6 @@ export default function LandingPage() {
     }
     fetchData();
 
-    // Listen for recent users (Realtime)
     if (db) {
       const recentUsersQuery = query(
         collectionGroup(db, 'hotspot_users'),
@@ -174,76 +167,31 @@ export default function LandingPage() {
 
   const getPlanStyles = (colorName: string) => {
     switch (colorName) {
-      case 'emerald': return {
-        border: 'border-emerald-100 hover:border-emerald-300',
-        ring: 'ring-emerald-500',
-        badge: 'bg-emerald-500 text-white',
-        text: 'text-emerald-600',
-        button: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20',
-        icon: 'text-emerald-500',
-        bg: 'bg-emerald-50/50'
-      };
-      case 'orange': return {
-        border: 'border-orange-100 hover:border-orange-300',
-        ring: 'ring-orange-500',
-        badge: 'bg-orange-500 text-white',
-        text: 'text-orange-600',
-        button: 'bg-orange-600 hover:bg-orange-700 shadow-orange-500/20',
-        icon: 'text-orange-500',
-        bg: 'bg-orange-50/50'
-      };
-      case 'purple': return {
-        border: 'border-purple-100 hover:border-purple-300',
-        ring: 'ring-purple-500',
-        badge: 'bg-purple-500 text-white',
-        text: 'text-purple-600',
-        button: 'bg-purple-600 hover:bg-purple-700 shadow-purple-500/20',
-        icon: 'text-purple-500',
-        bg: 'bg-purple-50/50'
-      };
-      case 'rose': return {
-        border: 'border-rose-100 hover:border-rose-300',
-        ring: 'ring-rose-500',
-        badge: 'bg-rose-500 text-white',
-        text: 'text-rose-600',
-        button: 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/20',
-        icon: 'text-rose-500',
-        bg: 'bg-rose-50/50'
-      };
-      case 'slate': return {
-        border: 'border-slate-200 hover:border-slate-400',
-        ring: 'ring-slate-700',
-        badge: 'bg-slate-700 text-white',
-        text: 'text-slate-800',
-        button: 'bg-slate-700 hover:bg-slate-800 shadow-slate-500/20',
-        icon: 'text-slate-700',
-        bg: 'bg-slate-50'
-      };
-      default: return {
-        border: 'border-blue-100 hover:border-blue-300',
-        ring: 'ring-primary',
-        badge: 'bg-primary text-white',
-        text: 'text-primary',
-        button: 'bg-primary hover:bg-primary/90 shadow-primary/20',
-        icon: 'text-primary',
-        bg: 'bg-blue-50/50'
-      };
+      case 'emerald': return { border: 'border-emerald-100 hover:border-emerald-300', ring: 'ring-emerald-500', badge: 'bg-emerald-500 text-white', text: 'text-emerald-600', button: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20', icon: 'text-emerald-500', bg: 'bg-emerald-50/50' };
+      case 'orange': return { border: 'border-orange-100 hover:border-orange-300', ring: 'ring-orange-500', badge: 'bg-orange-500 text-white', text: 'text-orange-600', button: 'bg-orange-600 hover:bg-orange-700 shadow-orange-500/20', icon: 'text-orange-500', bg: 'bg-orange-50/50' };
+      case 'purple': return { border: 'border-purple-100 hover:border-purple-300', ring: 'ring-purple-500', badge: 'bg-purple-500 text-white', text: 'text-purple-600', button: 'bg-purple-600 hover:bg-purple-700 shadow-purple-500/20', icon: 'text-purple-500', bg: 'bg-purple-50/50' };
+      case 'rose': return { border: 'border-rose-100 hover:border-rose-300', ring: 'ring-rose-500', badge: 'bg-rose-500 text-white', text: 'text-rose-600', button: 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/20', icon: 'text-rose-500', bg: 'bg-rose-50/50' };
+      case 'slate': return { border: 'border-slate-200 hover:border-slate-400', ring: 'ring-slate-700', badge: 'bg-slate-700 text-white', text: 'text-slate-800', button: 'bg-slate-700 hover:bg-slate-800 shadow-slate-500/20', icon: 'text-slate-700', bg: 'bg-slate-50' };
+      default: return { border: 'border-blue-100 hover:border-blue-300', ring: 'ring-primary', badge: 'bg-primary text-white', text: 'text-primary', button: 'bg-primary hover:bg-primary/90 shadow-primary/20', icon: 'text-primary', bg: 'bg-blue-50/50' };
     }
   };
 
+  // Organic cloud/wave pattern SVG data
+  const cloudPattern = `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M800 800H0V0h800v800zM400 405.5c-45.6 0-82.5-36.9-82.5-82.5s36.9-82.5 82.5-82.5 82.5 36.9 82.5 82.5-36.9 82.5-82.5 82.5zm0-10C366.9 395.5 340 368.6 340 333s26.9-62.5 60-62.5 60 26.9 60 62.5-26.9 62.5-60 62.5z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E")`;
+
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
-      {/* AppBar với hiệu ứng thay đổi khi cuộn và họa tiết kẻ ô */}
+      {/* AppBar với màu Navy nhạt hơn và hiệu ứng vân mây khi cuộn */}
       <header 
         className={cn(
-          "fixed top-0 w-full z-50 transition-all duration-500",
+          "fixed top-0 w-full z-50 transition-all duration-700",
           isScrolled 
-            ? "bg-[#0A1128]/95 backdrop-blur-md border-b border-white/10 shadow-2xl py-3" 
+            ? "bg-[#0F172A]/95 backdrop-blur-xl border-b border-white/5 shadow-2xl py-3" 
             : "bg-transparent border-transparent py-5"
         )}
         style={isScrolled ? {
-          backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
-          backgroundSize: '32px 32px'
+          backgroundImage: cloudPattern,
+          backgroundSize: '400px 400px'
         } : {}}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
@@ -280,13 +228,17 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow">
-        {/* HERO SECTION - Deep Navy with topographic pattern */}
-        <section className="relative py-36 lg:py-56 overflow-hidden bg-[#0A1128] border-b border-white/5">
-          {/* Subtle topographic pattern */}
-          <div className="absolute inset-0 opacity-[0.04] pointer-events-none" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M800 800H0V0h800v800zM400 405.5c-45.6 0-82.5-36.9-82.5-82.5s36.9-82.5 82.5-82.5 82.5 36.9 82.5 82.5-36.9 82.5-82.5 82.5zm0-10C366.9 395.5 340 368.6 340 333s26.9-62.5 60-62.5 60 26.9 60 62.5-26.9 62.5-60 62.5z' fill='%23ffffff' fill-rule='evenodd'/%3E%3C/svg%3E")`, backgroundSize: '600px' }} />
+        {/* HERO SECTION - Xanh Navy nhạt hơn với họa tiết vân mây hữu cơ */}
+        <section className="relative py-36 lg:py-56 overflow-hidden bg-[#0F172A] border-b border-white/5">
+          {/* Organic "Vân mây" pattern */}
+          <div className="absolute inset-0 pointer-events-none opacity-[0.4]" 
+            style={{ 
+              backgroundImage: cloudPattern, 
+              backgroundSize: '600px 600px'
+            }} 
+          />
           
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-            {/* Small badge above title */}
             <div className="inline-block px-4 py-1.5 bg-[#F59E0B]/10 border border-[#F59E0B]/20 rounded-full mb-8">
               <span className="text-[10px] font-black uppercase text-[#F59E0B] tracking-[0.3em]">Dịch vụ ổn định 24/7</span>
             </div>
@@ -394,8 +346,8 @@ export default function LandingPage() {
               </Card>
 
               <Card className="relative rounded-[4rem] bg-white p-10 sm:p-16 border border-slate-200 shadow-sm hover:shadow-2xl hover:border-primary/30 transition-all duration-700 flex flex-col justify-center group">
-                <div className="bg-[#0A1128] p-10 sm:p-14 rounded-[3rem] text-center mb-10 border border-white/5 shadow-2xl relative overflow-hidden">
-                  <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='1' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E")` }} />
+                <div className="bg-[#0F172A] p-10 sm:p-14 rounded-[3rem] text-center mb-10 border border-white/5 shadow-2xl relative overflow-hidden">
+                  <div className="absolute inset-0 opacity-[0.2]" style={{ backgroundImage: cloudPattern }} />
                   <LogIn className="w-10 h-10 sm:w-16 sm:h-16 text-primary mx-auto mb-6 relative z-10" />
                   <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tighter relative z-10">Tra Cứu & Gia Hạn</h3>
                 </div>
@@ -461,7 +413,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-[#0A1128] text-white py-20 sm:py-32 px-4 border-t border-white/5">
+      <footer className="bg-[#0F172A] text-white py-20 sm:py-32 px-4 border-t border-white/5">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-16 sm:gap-24">
           <div className="space-y-8 max-w-sm">
             <div className="flex items-center gap-4">
@@ -518,3 +470,4 @@ export default function LandingPage() {
     </div>
   );
 }
+
