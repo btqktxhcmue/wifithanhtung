@@ -220,39 +220,38 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
-      <header className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100">
+      <header className="fixed top-0 w-full z-50 bg-white/20 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="p-1.5 sm:p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
               <Wifi className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <span className="text-lg sm:text-xl font-bold font-headline text-slate-800 truncate max-w-[150px] sm:max-w-none">{siteName}</span>
+            <span className="text-lg sm:text-xl font-bold font-headline text-white truncate max-w-[150px] sm:max-w-none">{siteName}</span>
           </div>
           <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold">
-            <Link href="#plans" className="text-slate-500 hover:text-primary transition-all">Gói Cước</Link>
-            <Link href="#renewal" className="text-slate-500 hover:text-primary transition-all">Gia Hạn</Link>
-            <Link href="#recent" className="text-slate-500 hover:text-primary transition-all">Vừa Kích Hoạt</Link>
+            <Link href="#plans" className="text-white/80 hover:text-white transition-all">Gói Cước</Link>
+            <Link href="#renewal" className="text-white/80 hover:text-white transition-all">Gia Hạn</Link>
+            <Link href="#recent" className="text-white/80 hover:text-white transition-all">Vừa Kích Hoạt</Link>
           </nav>
           <div className="flex items-center gap-2 sm:gap-4">
-            <Link href="/admin/login" className="text-xs sm:text-sm font-semibold text-slate-500 hover:text-primary transition-colors px-2 py-1">Admin</Link>
+            <Link href="/admin/login" className="text-xs sm:text-sm font-semibold text-white/60 hover:text-white transition-colors px-2 py-1">Admin</Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-grow pt-16 sm:pt-24">
-        {/* HERO SECTION */}
-        <section className="relative py-12 lg:py-32 overflow-hidden bg-white border-b border-slate-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary font-bold text-[10px] sm:text-xs uppercase tracking-wider mb-6 sm:mb-10">
-              <Activity className="w-3 h-3" /> Wi-Fi Thế Hệ Mới
-            </div>
-            <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-slate-900 leading-tight font-headline mb-6 sm:mb-10 max-w-5xl mx-auto">
-              {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao Chỉ Với Một Lần Quét"}
+      <main className="flex-grow">
+        {/* HERO SECTION - Updated with Gradient */}
+        <section className="relative py-32 lg:py-48 overflow-hidden bg-gradient-to-br from-blue-400 via-blue-600 to-blue-900 border-b border-white/5">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+            <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-white leading-tight font-headline mb-6 sm:mb-10 max-w-5xl mx-auto drop-shadow-sm">
+              {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao Với Hệ Thống MikroTik"}
             </h1>
-            <p className="text-sm sm:text-lg lg:text-xl text-slate-500 leading-relaxed max-w-3xl mx-auto">
+            <p className="text-sm sm:text-lg lg:text-xl text-blue-50 leading-relaxed max-w-3xl mx-auto opacity-90">
               {systemConfig?.welcomeMessage || "Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi! Dịch vụ tự động, ổn định và bảo mật qua VietQR."}
             </p>
           </div>
+          {/* Decorative background element */}
+          <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 pointer-events-none" />
         </section>
 
         <section id="plans" className="py-12 sm:py-24 bg-white">
