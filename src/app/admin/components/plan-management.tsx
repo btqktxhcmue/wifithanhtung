@@ -176,13 +176,13 @@ export default function PlanManagement() {
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-500 pb-20 px-1 sm:px-0">
-      <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
-        <div className="w-full">
-          <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800 uppercase tracking-tight">Gói cước trên Web</h2>
-          <p className="text-muted-foreground text-sm">Tùy chỉnh các gói hiển thị cho khách hàng</p>
+      <div className="flex flex-col items-center text-center gap-6">
+        <div className="w-full space-y-1">
+          <h2 className="text-2xl sm:text-4xl font-black font-headline text-slate-800 uppercase tracking-tight">Gói cước trên Web</h2>
+          <p className="text-muted-foreground text-sm font-medium">Tùy chỉnh các gói hiển thị cho khách hàng</p>
         </div>
         {!showForm && (
-          <Button onClick={handleAddNew} className="gap-2 h-11 px-6 shadow-lg shadow-primary/20 w-full sm:w-auto rounded-xl font-bold transition-all active:scale-95">
+          <Button onClick={handleAddNew} className="gap-2 h-12 px-8 shadow-lg shadow-primary/20 w-full sm:w-auto rounded-2xl font-bold transition-all active:scale-95 text-base">
             <Plus className="w-5 h-5" /> Tạo Gói Mới
           </Button>
         )}
@@ -285,9 +285,9 @@ export default function PlanManagement() {
 
         {/* List Card */}
         <Card className={cn("bg-white border-slate-100 h-fit shadow-sm rounded-3xl overflow-hidden", !showForm && "max-w-5xl mx-auto")}>
-          <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-6">
-            <CardTitle className="text-center sm:text-left text-lg font-bold text-slate-800">Danh Sách Gói Đang Hiển Thị</CardTitle>
-            <CardDescription className="text-center sm:text-left text-xs">Các thay đổi tại đây sẽ cập nhật ngay lập tức lên trang chủ</CardDescription>
+          <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-6 text-center sm:text-left">
+            <CardTitle className="text-lg font-bold text-slate-800">Danh Sách Gói Đang Hiển Thị</CardTitle>
+            <CardDescription className="text-xs">Các thay đổi tại đây sẽ cập nhật ngay lập tức lên trang chủ</CardDescription>
           </CardHeader>
           <CardContent className="p-4 sm:p-6">
             {isLoading ? (
