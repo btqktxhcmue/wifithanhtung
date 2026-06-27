@@ -6,7 +6,7 @@ import { createMikroTikUser, upsertMikroTikUser, getMikroTikUsers } from '@/acti
 import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 
 /**
- * WEBHOOK CHO SEPAY (Xác thực Key từ Firestore)
+ * WEBHOOK CHO SEPAY (Xác thực nghiêm ngặt)
  */
 
 export async function POST(req: NextRequest) {
@@ -35,8 +35,7 @@ export async function POST(req: NextRequest) {
     };
 
     if (body.transferType !== "in") {
-      await logEvent(`Bỏ qua giao dịch loại: ${body.transferType}`, 'info');
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, message: 'Skipped non-inbound transfer' });
     }
 
     const amountNum = parseInt(body.transferAmount?.toString() || "0");
@@ -72,28 +71,27 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 3. XÁC THỰC WEBHOOK KEY (LẤY TỪ DB)
+    // 3. XÁC THỰC WEBHOOK KEY NGHIÊM NGẶT
     const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
     const paymentSnap = await getDoc(paymentRef);
-    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "") : "";
+    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "").toString().trim() : "";
 
-    // SePay thường gửi API Key qua Header 'Authorization' (dạng 'Apikey xxx') hoặc 'x-api-key'
     const authHeader = req.headers.get('Authorization') || "";
-    const incomingKey = authHeader.replace(/Apikey\s+/i, '') || req.headers.get('x-api-key') || "";
+    const incomingKey = (authHeader.replace(/Apikey\s+/i, '') || req.headers.get('x-api-key') || "").toString().trim();
     
-    if (dbWebhookKey && incomingKey !== dbWebhookKey) {
-      await logEvent(`Lỗi 401: Sai Webhook Key cho Admin ${actualAdminId}.`, 'error', actualAdminId);
+    if (dbWebhookKey !== "" && incomingKey !== dbWebhookKey) {
+      await logEvent(`CẢNH BÁO: Sai API Key SePay cho Admin ${actualAdminId}. Nhận: "${incomingKey}"`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
-    await logEvent(`Xác thực thành công. Đang kích hoạt cho Admin: ${actualAdminId}`, 'info', actualAdminId);
+    await logEvent(`Xác thực thành công. Đang tiến hành kích hoạt tài khoản...`, 'info', actualAdminId);
 
     // 4. LẤY CẤU HÌNH
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi: Thiếu cấu hình Router/Gói cước.`, 'error', actualAdminId);
+      await logEvent(`Lỗi: Thiếu cấu hình Router/Gói cước của Admin ${actualAdminId}`, 'error', actualAdminId);
       return NextResponse.json({ success: true });
     }
 

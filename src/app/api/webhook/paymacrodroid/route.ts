@@ -6,7 +6,7 @@ import { createMikroTikUser, upsertMikroTikUser, getMikroTikUsers } from '@/acti
 import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 
 /**
- * WEBHOOK CHO MACRODROID (Xác thực Key từ Firestore)
+ * WEBHOOK CHO MACRODROID (Xác thực nghiêm ngặt)
  */
 
 export async function POST(req: NextRequest) {
@@ -77,26 +77,28 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 3. KIỂM TRA WEBHOOK KEY CỦA ADMIN (LẤY TỪ DB)
+    // 3. XÁC THỰC KEY NGHIÊM NGẶT
     const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
     const paymentSnap = await getDoc(paymentRef);
-    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "") : "";
+    const dbWebhookKey = paymentSnap.exists() ? (paymentSnap.data().webhookKey || "").toString().trim() : "";
 
-    const incomingKey = (body.webhookKey || body.webhookkey || body.key || req.headers.get('x-api-key') || "").toString();
+    // Lấy Key từ Body hoặc Header
+    const incomingKey = (body.webhookKey || body.webhookkey || body.key || req.headers.get('x-api-key') || "").toString().trim();
     
-    if (dbWebhookKey && incomingKey !== dbWebhookKey) {
-      await logEvent(`Lỗi 401: Sai Webhook Key cho Admin ${actualAdminId}.`, 'error', actualAdminId);
-      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+    // Nếu trong DB có đặt Key, thì bắt buộc Key gửi đến phải khớp
+    if (dbWebhookKey !== "" && incomingKey !== dbWebhookKey) {
+      await logEvent(`CẢNH BÁO BẢO MẬT: Sai API Key từ MacroDroid. Nhận: "${incomingKey}", Cần: "${dbWebhookKey}"`, 'error', actualAdminId);
+      return NextResponse.json({ success: false, message: 'Unauthorized: Invalid API Key' }, { status: 401 });
     }
 
-    await logEvent(`Xác thực thành công. Đang kích hoạt cho ${usernamePart}`, 'info', actualAdminId);
+    await logEvent(`Xác thực thành công cho Admin ${actualAdminId}. Đang kích hoạt ${usernamePart}`, 'info', actualAdminId);
 
     // 4. LẤY CẤU HÌNH VÀ KÍCH HOẠT
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi: Thiếu cấu hình Router/Gói cước.`, 'error', actualAdminId);
+      await logEvent(`Lỗi: Thiếu cấu hình Router/Gói cước của Admin ${actualAdminId}`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: 'Config missing' });
     }
 
@@ -160,14 +162,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (!mtResult.success) {
-      await logEvent(`Lỗi MikroTik: ${mtResult.message}`, 'error', actualAdminId);
+      await logEvent(`Lỗi MikroTik (${routerConfig.name}): ${mtResult.message}`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
     // 5. CẬP NHẬT TRẠNG THÁI
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `SMS OK. Hạn mới: ${expiryStr}`,
+      webhookLog: `Xác thực SMS thành công. Hạn mới: ${expiryStr}`,
       activatedAt: serverTimestamp()
     });
     
