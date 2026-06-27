@@ -42,6 +42,7 @@ export default function MikroTikConfig() {
     phone: '',
     sepayApiKey: '',
     webhookKey: '16021986',
+    mua4gToken: '',
     mua4gSignature: '',
   });
 
@@ -90,6 +91,7 @@ export default function MikroTikConfig() {
             phone: data.phone || '',
             sepayApiKey: data.sepayApiKey || '',
             webhookKey: data.webhookKey || '16021986',
+            mua4gToken: data.mua4gToken || '',
             mua4gSignature: data.mua4gSignature || '',
           });
         }
@@ -430,18 +432,34 @@ export default function MikroTikConfig() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="mua4gSignature" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Mua4G Signature / Token</Label>
-                <div className="relative">
-                  <Fingerprint className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                  <Input 
-                    id="mua4gSignature" 
-                    value={paymentForm.mua4gSignature || ''} 
-                    onChange={handlePaymentInputChange} 
-                    placeholder="Chuỗi Signature từ Mua4G Dashboard"
-                    type="password"
-                    className="pl-10 bg-white"
-                  />
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="mua4gToken" className="text-[10px] font-black uppercase text-orange-400 tracking-widest">Mua4G Token</Label>
+                  <div className="relative">
+                    <Fingerprint className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="mua4gToken" 
+                      value={paymentForm.mua4gToken || ''} 
+                      onChange={handlePaymentInputChange} 
+                      placeholder="Mã Token từ Mua4G Dashboard"
+                      type="password"
+                      className="pl-10 bg-white"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="mua4gSignature" className="text-[10px] font-black uppercase text-orange-400 tracking-widest">Mua4G Signature</Label>
+                  <div className="relative">
+                    <ShieldAlert className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="mua4gSignature" 
+                      value={paymentForm.mua4gSignature || ''} 
+                      onChange={handlePaymentInputChange} 
+                      placeholder="Chuỗi Signature để xác thực Webhook"
+                      type="password"
+                      className="pl-10 bg-white"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

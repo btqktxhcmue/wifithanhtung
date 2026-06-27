@@ -39,6 +39,7 @@
         "phone": { "type": "string" },
         "sepayApiKey": { "type": "string" },
         "webhookKey": { "type": "string" },
+        "mua4gToken": { "type": "string" },
         "mua4gSignature": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
