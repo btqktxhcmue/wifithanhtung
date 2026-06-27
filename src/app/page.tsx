@@ -220,10 +220,11 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
-      <header className="fixed top-0 w-full z-50 bg-white/20 backdrop-blur-xl border-b border-white/10">
+      {/* Header with permanent gradient */}
+      <header className="fixed top-0 w-full z-50 bg-gradient-to-r from-blue-400 via-blue-600 to-blue-900 border-b border-white/10 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="p-1.5 sm:p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
+            <div className="p-1.5 sm:p-2 bg-white/10 backdrop-blur rounded-xl border border-white/20 shadow-lg">
               <Wifi className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
             <span className="text-lg sm:text-xl font-bold font-headline text-white truncate max-w-[150px] sm:max-w-none">{siteName}</span>
@@ -240,7 +241,7 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow">
-        {/* HERO SECTION - Updated with Gradient */}
+        {/* HERO SECTION - Matching Header Gradient */}
         <section className="relative py-32 lg:py-48 overflow-hidden bg-gradient-to-br from-blue-400 via-blue-600 to-blue-900 border-b border-white/5">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
             <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-white leading-tight font-headline mb-6 sm:mb-10 max-w-5xl mx-auto drop-shadow-sm">
