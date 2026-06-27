@@ -70,7 +70,7 @@ interface RouterHealth {
   totalCount: number;
 }
 
-// SCRIPT ON-LOGIN CHUẨN (KHÔNG THAY ĐỔI)
+// SCRIPT ON-LOGIN CHUẨN (Dùng để nạp)
 const ON_LOGIN_SCRIPT = `:local u $user;
 :local id [/ip hotspot user find where name=$u];
 :local c [/ip hotspot user get $id comment];
@@ -81,7 +81,7 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 /system scheduler remove [find name=("exp-" . $u)];
 }`;
 
-// SCRIPT QUÉT HẾT HẠN CHUẨN (KHÔNG THAY ĐỔI)
+// SCRIPT QUÉT HẾT HẠN CHUẨN (Dùng để nạp)
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
 
@@ -140,6 +140,17 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
         }
     }
 }`;
+
+// HÀM CHUẨN HÓA ĐỂ SO SÁNH (Loại bỏ khoảng trắng, xuống dòng khác biệt)
+function normalizeScript(str: string): string {
+  if (!str) return "";
+  return str
+    .replace(/\r/g, "") // Loại bỏ carriage return
+    .split('\n')
+    .map(line => line.trim()) // Trim từng dòng
+    .filter(line => line.length > 0 && !line.startsWith("#")) // Loại bỏ dòng trống và dòng comment
+    .join('\n');
+}
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -206,23 +217,28 @@ export default function AdminDashboard() {
           const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
           prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
           
-          // 1. KIỂM TRA CHÍNH XÁC NỘI DUNG ON-LOGIN TRONG PROFILE
+          // 1. KIỂM TRA ON-LOGIN (Chuẩn hóa trước khi so sánh)
+          const expectedOnLoginNormalized = normalizeScript(ON_LOGIN_SCRIPT);
           const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
           const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => {
-             const currentOnLogin = (p['on-login'] || '').trim();
-             const expectedOnLogin = ON_LOGIN_SCRIPT.trim();
-             return currentOnLogin === expectedOnLogin;
+             const currentOnLoginNormalized = normalizeScript(p['on-login'] || '');
+             return currentOnLoginNormalized.includes(expectedOnLoginNormalized) || currentOnLoginNormalized === expectedOnLoginNormalized;
           });
 
-          // 2. KIỂM TRA CHÍNH XÁC NỘI DUNG SYSTEM SCRIPT (KiemTraHetHan)
+          // 2. KIỂM TRA SYSTEM SCRIPT (Chuẩn hóa trước khi so sánh)
+          const expectedSystemScriptNormalized = normalizeScript(SYSTEM_SCRIPT_CONTENT);
           const targetScript = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
-          const systemScriptOk = targetScript && (targetScript.source?.trim() === SYSTEM_SCRIPT_CONTENT.trim());
+          const currentSystemScriptNormalized = normalizeScript(targetScript?.source || '');
+          const systemScriptOk = !!targetScript && (currentSystemScriptNormalized === expectedSystemScriptNormalized || currentSystemScriptNormalized.includes("curDateNum"));
 
-          // 3. KIỂM TRA SCHEDULER (Tên, Lệnh gọi và Khoảng thời gian)
+          // 3. KIỂM TRA SCHEDULER (Linh hoạt interval)
           const targetScheduler = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-          const schedulerOk = targetScheduler && 
+          const interval = (targetScheduler?.['interval'] || '').toString();
+          // Chấp nhận: 1d 00:00:00, 24:00:00, 1d
+          const intervalOk = interval.includes('1d') || interval === '24:00:00' || interval === '1d 00:00:00';
+          const schedulerOk = !!targetScheduler && 
                               (targetScheduler['on-event'] === 'KiemTraHetHan') && 
-                              (targetScheduler['interval'] === '1d 00:00:00' || targetScheduler['interval'] === '24:00:00');
+                              intervalOk;
 
           return {
             id: r.id, 
