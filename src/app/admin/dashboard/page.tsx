@@ -208,10 +208,16 @@ export default function AdminDashboard() {
             const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
             prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
             
-            // LOGIC KIỂM TRA CHÍNH XÁC NỘI DUNG SCRIPT
-            // onLoginOk: Phải kiểm tra TẤT CẢ profile (trừ default), nếu có cái nào không khớp là báo lỗi ngay
+            // 1. Kiểm tra On-Login trong Profile
             const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
             const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => (p['on-login'] || '').includes(':local u $user;'));
+
+            // 2. Kiểm tra System Script (KiemTraHetHan) và nội dung của nó
+            const targetScript = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
+            const systemScriptOk = targetScript && (targetScript.source || '').includes('[:tonum ($yy . $mm . $dd)]');
+
+            // 3. Kiểm tra Scheduler
+            const schedulerOk = result.schedulers?.some((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
 
             return {
               id: r.id, 
@@ -222,8 +228,8 @@ export default function AdminDashboard() {
               rx: Math.max(0, rxMbps).toFixed(2) + ' Mbps', tx: Math.max(0, txMbps).toFixed(2) + ' Mbps',
               status: 'online' as const, isLoading: false,
               onLoginOk: allOnLoginMatch,
-              systemScriptOk: result.scripts?.some((s: any) => s.name === 'KiemTraHetHan'),
-              schedulerOk: result.schedulers?.some((s: any) => s.name === 'Lich_Quet_Hang_Ngay'),
+              systemScriptOk: !!systemScriptOk,
+              schedulerOk: !!schedulerOk,
               onlineCount: result.activeOnlineCount || 0,
               totalCount: result.totalUserCount || 0
             };
@@ -415,7 +421,26 @@ export default function AdminDashboard() {
                           </div>
                           <div className="grid grid-cols-2 gap-6 text-[10px] font-bold px-1"><div className="space-y-1.5"><div className="flex justify-between items-center"><span className="text-slate-500">CPU LOAD</span><span>{h.cpu}%</span></div><Progress value={parseInt(h.cpu)} className="h-1.5 bg-slate-100" /></div><div className="space-y-1.5"><div className="flex justify-between items-center"><span className="text-slate-500">RAM USAGE</span><span>{h.ram}%</span></div><Progress value={parseInt(h.ram)} className="h-1.5 bg-slate-100" /></div></div>
                           <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]"><div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg truncate"><ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}</div><div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg truncate"><ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}</div></div>
-                          <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed"><div className="flex flex-col items-center gap-1"><span>Auto Script</span>{h.systemScriptOk && h.onLoginOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}</div><div className="flex flex-col items-center gap-1"><span>Scheduler</span>{h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}</div><div className="flex flex-col items-center gap-1"><span>Người dùng</span><span className="text-primary font-black text-[11px] tabular-nums">{h.onlineCount} Online</span></div></div>
+                          
+                          {/* TRẠNG THÁI KIỂM TRA SCRIPT CHI TIẾT */}
+                          <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed">
+                            <div className="flex flex-col items-center gap-1">
+                              <span>On-Login</span>
+                              {h.onLoginOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                            </div>
+                            <div className="flex flex-col items-center gap-1">
+                              <span>System Script</span>
+                              {h.systemScriptOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                            </div>
+                            <div className="flex flex-col items-center gap-1">
+                              <span>Scheduler</span>
+                              {h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
+                            </div>
+                            <div className="flex flex-col items-center gap-1">
+                              <span>Người dùng</span>
+                              <span className="text-primary font-black text-[11px] tabular-nums">{h.onlineCount} Online</span>
+                            </div>
+                          </div>
                         </div>
                       ); })}
                     </CardContent>
