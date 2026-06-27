@@ -134,11 +134,17 @@ export default function MikroTikConfig() {
     const routerRef = doc(db, 'admins', user.uid, 'routers', routerId);
     
     const { id, ...formData } = routerForm;
-    const data = {
+    
+    // Khởi tạo đối tượng data mà không có createdAt
+    const data: any = {
       ...formData,
-      createdAt: routerForm.id ? undefined : serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
+    
+    // Chỉ thêm createdAt nếu là tạo mới (không có id)
+    if (!routerForm.id) {
+      data.createdAt = serverTimestamp();
+    }
     
     setDoc(routerRef, data, { merge: true })
       .then(() => {
