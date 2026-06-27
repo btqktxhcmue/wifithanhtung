@@ -4,7 +4,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Calendar, UserCircle, ShieldCheck } from 'lucide-react';
+import { User, Lock, ChevronLeft, Wifi, MapPin, Loader2, Calendar, UserCircle, ShieldCheck, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -78,7 +78,7 @@ function SignupContent() {
       }
 
       const basePrice = parseInt(selPlan.price.toString().replace(/\D/g, '')) || 0;
-      const totalPrice = basePrice * parseInt(selectedMonths);
+      const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
       
       // Tạo giao dịch tạm trong Firestore cho SePay đối soát
       const newTxRef = doc(collection(db, 'admins', selRouter.adminId, 'transactions'));
@@ -95,7 +95,7 @@ function SignupContent() {
         createdAt: serverTimestamp(),
       });
 
-      // Chuyển hướng đến trang thanh toán VietQR (trang trung gian nội bộ)
+      // Chuyển hướng đến trang thanh toán VietQR
       const q = new URLSearchParams({ 
         planId: selectedPlanId, 
         planName: selPlan.name, 
@@ -116,23 +116,127 @@ function SignupContent() {
     }
   };
 
+  const currentPlan = plans.find(p => p.id === selectedPlanId);
+  const basePrice = currentPlan ? parseInt(currentPlan.price.toString().replace(/\D/g, '')) || 0 : 0;
+  const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
-      <Card className="w-full max-w-md bg-white rounded-[2rem] shadow-xl overflow-hidden">
-        <CardHeader className="text-center pt-8"><CardTitle className="text-2xl font-bold">Đăng Ký Truy Cập</CardTitle><CardDescription>Tạo tài khoản tại <span className="text-primary font-bold">{siteName}</span></CardDescription></CardHeader>
-        <CardContent>
-          {isFetchingData ? <div className="flex justify-center p-10"><Loader2 className="animate-spin text-primary" /></div> : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="p-4 bg-slate-50 rounded-xl flex justify-between"><div><p className="text-[10px] font-bold text-muted-foreground uppercase">Gói cước</p><p className="font-bold">{plans.find(p => p.id === selectedPlanId)?.name}</p></div><Badge>{plans.find(p => p.id === selectedPlanId)?.price}đ</Badge></div>
-              <div className="space-y-2"><Label className="text-xs font-bold uppercase">Địa điểm</Label><Select value={selectedRouterId} onValueChange={setSelectedRouterId}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent>{routers.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></div>
-              <div className="space-y-2"><Label className="text-xs font-bold uppercase">Họ và tên</Label><Input value={fullName} onChange={e => setFullName(e.target.value)} required className="h-11" /></div>
-              <div className="space-y-2"><Label className="text-xs font-bold uppercase">Tên đăng nhập Wi-Fi</Label><Input value={username} onChange={e => setUsername(e.target.value)} required className="h-11" /></div>
-              <div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label className="text-[10px]">Mật khẩu</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} required /></div><div className="space-y-1"><Label className="text-[10px]">Xác nhận</Label><Input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></div></div>
-              <Button type="submit" className="w-full h-14 font-bold text-lg rounded-xl shadow-lg shadow-primary/20 mt-4" disabled={isLoading}>{isLoading ? <Loader2 className="animate-spin" /> : "Thanh Toán Ngay"}</Button>
+      <Card className="w-full max-w-lg bg-white rounded-[2rem] shadow-2xl overflow-hidden border-none">
+        <CardHeader className="text-center pt-10 pb-6 bg-slate-50/50 border-b border-slate-100">
+          <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <Wifi className="w-8 h-8 text-primary" />
+          </div>
+          <CardTitle className="text-3xl font-black text-slate-800">Đăng Ký Truy Cập</CardTitle>
+          <CardDescription className="text-sm">Tạo tài khoản tại <span className="text-primary font-bold">{siteName}</span></CardDescription>
+        </CardHeader>
+        <CardContent className="p-6 sm:p-10">
+          {isFetchingData ? (
+            <div className="flex flex-col items-center justify-center p-10 gap-4">
+              <Loader2 className="animate-spin text-primary w-10 h-10" />
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Đang tải dữ liệu...</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Plan & Duration Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Chọn Gói Cước</Label>
+                  <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
+                    <SelectTrigger className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 font-bold shadow-inner">
+                      <SelectValue placeholder="Chọn gói" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl border-slate-100">
+                      {plans.map(p => (
+                        <SelectItem key={p.id} value={p.id} className="rounded-xl h-12">
+                          {p.name} ({p.price}đ)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Thời Gian</Label>
+                  <Select value={selectedMonths} onValueChange={setSelectedMonths}>
+                    <SelectTrigger className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 font-bold shadow-inner">
+                      <SelectValue placeholder="Thời hạn" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl border-slate-100">
+                      <SelectItem value="0.25" className="rounded-xl h-12">1 Tuần</SelectItem>
+                      <SelectItem value="1" className="rounded-xl h-12">1 Tháng (30 Ngày)</SelectItem>
+                      <SelectItem value="3" className="rounded-xl h-12">3 Tháng</SelectItem>
+                      <SelectItem value="6" className="rounded-xl h-12">6 Tháng</SelectItem>
+                      <SelectItem value="12" className="rounded-xl h-12">1 Năm</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Địa điểm kết nối</Label>
+                <Select value={selectedRouterId} onValueChange={setSelectedRouterId}>
+                  <SelectTrigger className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 font-bold shadow-inner">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-orange-500" />
+                      <SelectValue placeholder="Chọn địa điểm" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl border-slate-100">
+                    {routers.map(r => <SelectItem key={r.id} value={r.id} className="rounded-xl h-12">{r.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Họ và tên của bạn</Label>
+                <Input value={fullName} onChange={e => setFullName(e.target.value)} required className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 shadow-inner px-5 font-medium" placeholder="Nguyễn Văn A" />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Tên đăng nhập Wi-Fi</Label>
+                <div className="relative">
+                  <User className="absolute left-4 top-4.5 w-5 h-5 text-slate-400" />
+                  <Input value={username} onChange={e => setUsername(e.target.value)} required className="h-14 pl-12 rounded-2xl border-slate-100 bg-slate-50/50 shadow-inner font-mono font-bold" placeholder="user123" />
+                </div>
+                <p className="text-[9px] text-muted-foreground px-1 italic">Tên này dùng để đăng nhập vào trang chào Wi-Fi.</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Mật khẩu</Label>
+                  <Input type="password" value={password} onChange={e => setPassword(e.target.value)} required className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 shadow-inner px-5" placeholder="••••••" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Xác nhận</Label>
+                  <Input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required className="h-14 rounded-2xl border-slate-100 bg-slate-50/50 shadow-inner px-5" placeholder="••••••" />
+                </div>
+              </div>
+
+              {/* Total Summary */}
+              <div className="p-6 bg-slate-900 rounded-[2rem] text-white flex justify-between items-center shadow-xl shadow-primary/20 border-4 border-slate-800 animate-in zoom-in-95 duration-500">
+                <div className="space-y-0.5">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Tổng tiền thanh toán</p>
+                  <p className="text-2xl font-black text-primary tabular-nums">{totalPrice.toLocaleString()}đ</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Thời hạn mua</p>
+                  <Badge variant="outline" className="text-white border-white/20 bg-white/5 font-bold">{selectedMonths === '0.25' ? '1 Tuần' : selectedMonths + ' Tháng'}</Badge>
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full h-16 font-black text-xl rounded-2xl shadow-2xl shadow-primary/30 mt-4 transition-transform hover:scale-[1.02] active:scale-95 bg-primary hover:bg-primary/90" disabled={isLoading}>
+                {isLoading ? <Loader2 className="animate-spin mr-2" /> : <Zap className="w-6 h-6 mr-2 fill-current" />} 
+                Thanh Toán Ngay
+              </Button>
             </form>
           )}
         </CardContent>
-        <CardFooter className="bg-slate-50 p-4 text-center"><p className="text-[10px] text-muted-foreground">Bằng cách tiếp tục, bạn đồng ý với các điều khoản sử dụng.</p></CardFooter>
+        <CardFooter className="bg-slate-50/50 p-6 flex flex-col gap-4 border-t border-slate-100">
+          <p className="text-[10px] text-muted-foreground text-center">Bằng cách nhấn Thanh Toán, bạn đồng ý với các Điều khoản sử dụng của hệ thống Wi-Fi chúng tôi.</p>
+          <Button variant="ghost" asChild className="text-slate-400 font-bold hover:bg-transparent hover:text-primary">
+            <Link href="/"><ChevronLeft className="w-4 h-4 mr-1" /> Quay lại trang chủ</Link>
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   );

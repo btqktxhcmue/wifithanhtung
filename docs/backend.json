@@ -37,8 +37,8 @@
         "accountNo": { "type": "string" },
         "accountName": { "type": "string" },
         "phone": { "type": "string" },
-        "sepayApiKey": { "type": "string", "description": "API Key từ SePay Dashboard (nếu cần)" },
-        "webhookKey": { "type": "string", "description": "Mã Webhook Key/Token để xác thực bản tin từ SePay" },
+        "sepayApiKey": { "type": "string" },
+        "webhookKey": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]
@@ -49,12 +49,12 @@
       "type": "object",
       "properties": {
         "siteName": { "type": "string" },
-        "heroHeadline": { "type": "string", "description": "Tiêu đề chính hiển thị trên trang chủ" },
+        "heroHeadline": { "type": "string" },
         "welcomeMessage": { "type": "string" },
         "redirectUrl": { "type": "string" },
-        "contactPhone": { "type": "string", "description": "Số điện thoại liên hệ chính" },
-        "zaloPhone": { "type": "string", "description": "Số điện thoại dùng cho Zalo" },
-        "facebookUrl": { "type": "string", "description": "Đường dẫn trang Facebook cá nhân/Fanpage" },
+        "contactPhone": { "type": "string" },
+        "zaloPhone": { "type": "string" },
+        "facebookUrl": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },
@@ -71,7 +71,7 @@
         "mikrotikProfile": { "type": "string" },
         "popular": { "type": "boolean" },
         "devices": { "type": "string" },
-        "color": { "type": "string", "description": "Màu sắc hiển thị của thẻ gói cước" }
+        "color": { "type": "string" }
       },
       "required": ["name", "price", "mikrotikProfile"]
     },
@@ -98,11 +98,19 @@
       "properties": {
         "amount": { "type": "string" },
         "username": { "type": "string" },
+        "fullName": { "type": "string" },
+        "password": { "type": "string" },
         "planName": { "type": "string" },
+        "planId": { "type": "string" },
+        "routerId": { "type": "string" },
+        "months": { "type": "string" },
+        "isRenewal": { "type": "boolean" },
+        "userId": { "type": "string" },
         "status": { "type": "string", "enum": ["pending", "success", "failed"] },
         "webhookLog": { "type": "string" },
         "referenceCode": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "activatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["amount", "username", "status"]
     },
