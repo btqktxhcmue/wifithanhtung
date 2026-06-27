@@ -13,8 +13,6 @@ import { useFirestore } from '@/firebase';
 import { collectionGroup, getDocs, query, limit, where, orderBy, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { formatDistanceToNow } from 'date-fns';
-import { vi } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
 export default function LandingPage() {
@@ -139,9 +137,9 @@ export default function LandingPage() {
   };
 
   // Topographic pattern SVG
-  const topoPattern = `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.12' stroke-width='1.2'%3E%3Cpath d='M-100 100 Q 100 50 200 150 T 400 100 T 600 200 T 900 150' /%3E%3Cpath d='M-100 200 Q 150 150 250 250 T 450 200 T 650 300 T 950 250' /%3E%3Cpath d='M-100 300 Q 100 250 200 350 T 400 300 T 600 400 T 900 350' /%3E%3Cpath d='M-100 400 Q 150 350 250 450 T 450 400 T 650 500 T 950 450' /%3E%3Cpath d='M-100 500 Q 100 450 200 550 T 400 500 T 600 600 T 900 550' /%3E%3Cpath d='M-100 600 Q 150 550 250 650 T 450 600 T 650 700 T 950 650' /%3E%3Cpath d='M-100 700 Q 100 650 200 750 T 400 700 T 600 800 T 900 750' /%3E%3C/g%3E%3C/svg%3E")`;
+  const cloudPattern = `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.15' stroke-width='1.5'%3E%3Cpath d='M-100 100 Q 100 50 200 150 T 400 100 T 600 200 T 900 150' /%3E%3Cpath d='M-100 200 Q 150 150 250 250 T 450 200 T 650 300 T 950 250' /%3E%3Cpath d='M-100 300 Q 100 250 200 350 T 400 300 T 600 400 T 900 350' /%3E%3Cpath d='M-100 400 Q 150 350 250 450 T 450 400 T 650 500 T 950 450' /%3E%3Cpath d='M-100 500 Q 100 450 200 550 T 400 500 T 600 600 T 900 550' /%3E%3Cpath d='M-100 600 Q 150 550 250 650 T 450 600 T 650 700 T 950 650' /%3E%3Cpath d='M-100 700 Q 100 650 200 750 T 400 700 T 600 800 T 900 750' /%3E%3C/g%3E%3C/svg%3E")`;
 
-  const themeBgColor = "bg-[#3B82F6]"; // Lighter, vibrant blue
+  const themeBgColor = "bg-[#3B82F6]"; 
 
   return (
     <div className="flex flex-col min-h-screen bg-white text-slate-900">
@@ -150,17 +148,17 @@ export default function LandingPage() {
         className={cn(
           "fixed top-0 w-full z-50 transition-all duration-500",
           isScrolled 
-            ? `${themeBgColor} shadow-xl py-3` 
-            : "bg-transparent py-5"
+            ? `${themeBgColor} shadow-xl py-3 border-b border-white/10` 
+            : "bg-transparent py-6"
         )}
         style={{
-          backgroundImage: isScrolled ? topoPattern : 'none',
+          backgroundImage: isScrolled ? cloudPattern : 'none',
           backgroundSize: '800px 800px'
         }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-white/20 border border-white/20 shadow-lg">
+            <div className="p-2 rounded-xl bg-white/20 border border-white/20 shadow-lg backdrop-blur-md">
               <Wifi className="w-6 h-6 text-white" />
             </div>
             <span className="text-xl font-black font-headline text-white uppercase tracking-tight">{siteName}</span>
@@ -176,9 +174,9 @@ export default function LandingPage() {
       <main className="flex-grow">
         {/* HERO SECTION */}
         <section className={cn("relative h-[200px] lg:h-[300px] flex items-center justify-center overflow-hidden", themeBgColor)}>
-          <div className="absolute inset-0 opacity-100" style={{ backgroundImage: topoPattern, backgroundSize: '800px 800px' }} />
-          <div className="max-w-7xl mx-auto px-4 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-8">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight uppercase tracking-tighter mb-4">
+          <div className="absolute inset-0 opacity-100" style={{ backgroundImage: cloudPattern, backgroundSize: '800px 800px' }} />
+          <div className="max-w-7xl mx-auto px-4 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-12 sm:mt-16">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight uppercase tracking-tighter mb-3">
               {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao"}
             </h1>
             <p className="text-xs sm:text-lg text-white/80 max-w-2xl mx-auto font-medium line-clamp-2">
@@ -238,17 +236,17 @@ export default function LandingPage() {
               <h2 className="text-4xl sm:text-6xl font-black text-slate-900 leading-none tracking-tighter uppercase">Gia Hạn <span className="text-primary">Tài Khoản</span></h2>
               <p className="text-slate-500 text-lg font-medium max-w-md mx-auto lg:mx-0">Kiểm tra thời gian sử dụng và cộng dồn gói cước chỉ với vài thao tác đơn giản.</p>
             </div>
-            <Card className="rounded-[3rem] p-8 sm:p-12 shadow-sm border border-slate-200 hover:shadow-2xl hover:border-primary/20 transition-all duration-500">
+            <Card className="rounded-[3rem] p-8 sm:p-12 shadow-sm border border-slate-200 transition-all duration-500 hover:shadow-2xl hover:border-primary/30 group bg-white">
                <form onSubmit={handleRenewalLogin} className="space-y-6">
                  <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase text-slate-400 ml-2 tracking-widest">Tên đăng nhập</Label>
+                   <Label className="text-[10px] font-black uppercase text-slate-900 ml-2 tracking-widest">Tên đăng nhập</Label>
                    <Input placeholder="Nhập username..." className="h-16 rounded-2xl border-slate-100 bg-white font-bold px-8 focus:ring-primary shadow-inner text-lg" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} required />
                  </div>
                  <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase text-slate-400 ml-2 tracking-widest">Mật khẩu</Label>
+                   <Label className="text-[10px] font-black uppercase text-slate-900 ml-2 tracking-widest">Mật khẩu</Label>
                    <Input type="password" placeholder="••••••••" className="h-16 rounded-2xl border-slate-100 bg-white font-bold px-8 focus:ring-primary shadow-inner text-lg" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                  </div>
-                 <Button type="submit" className="w-full h-16 rounded-2xl font-black text-xl bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 uppercase tracking-widest" disabled={isLoggingIn}>
+                 <Button type="submit" className="w-full h-16 rounded-2xl font-black text-xl bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 uppercase tracking-widest transition-all active:scale-95" disabled={isLoggingIn}>
                    {isLoggingIn ? <Loader2 className="animate-spin" /> : "Vào Trang Gia Hạn"}
                  </Button>
                </form>
@@ -275,13 +273,14 @@ export default function LandingPage() {
 
       {/* FOOTER */}
       <footer className={cn("text-white py-20 relative overflow-hidden", themeBgColor)}>
-        <div className="absolute inset-0 opacity-100" style={{ backgroundImage: topoPattern, backgroundSize: '800px 800px' }} />
+        <div className="absolute inset-0 opacity-100" style={{ backgroundImage: cloudPattern, backgroundSize: '800px 800px' }} />
         <div className="max-w-7xl mx-auto px-4 relative z-10 grid grid-cols-1 md:grid-cols-3 gap-16">
           <div className="flex flex-col items-center text-center space-y-6">
-            <div className="p-3 bg-white/20 rounded-2xl shadow-xl"><Wifi className="w-10 h-10 text-white" /></div>
+            <div className="p-3 bg-white/20 rounded-2xl shadow-xl backdrop-blur-md"><Wifi className="w-10 h-10 text-white" /></div>
             <h4 className="text-3xl font-black uppercase tracking-tighter">{siteName}</h4>
             <p className="text-white/70 text-sm max-w-xs font-medium">Hệ thống hotspot chuyên nghiệp với quản lý tập trung qua MikroTik.</p>
           </div>
+          
           <div className="flex flex-col items-center text-center space-y-6">
             <h5 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/50 border-b border-white/10 pb-2 w-32">Liên Kết</h5>
             <nav className="flex flex-col gap-4 text-sm font-bold text-white/90">
@@ -290,12 +289,25 @@ export default function LandingPage() {
               <Link href="/admin/login" className="hover:text-white transition-all">Quản Trị</Link>
             </nav>
           </div>
+          
           <div className="flex flex-col items-center text-center space-y-6">
             <h5 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/50 border-b border-white/10 pb-2 w-32">Hỗ Trợ</h5>
             <div className="flex gap-4">
-              {systemConfig?.contactPhone && <a href={`tel:${systemConfig.contactPhone}`} className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-white hover:text-primary transition-all shadow-lg"><Phone /></a>}
-              {systemConfig?.zaloPhone && <a href={`https://zalo.me/${systemConfig.zaloPhone}`} target="_blank" className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-[#0068ff] transition-all shadow-lg"><MessageCircle /></a>}
-              {systemConfig?.facebookUrl && <a href={systemConfig.facebookUrl} target="_blank" className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-[#1877f2] transition-all shadow-lg"><Facebook /></a>}
+              {systemConfig?.contactPhone && (
+                <a href={`tel:${systemConfig.contactPhone}`} className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-white hover:text-primary transition-all shadow-lg backdrop-blur-md">
+                  <Phone className="w-6 h-6" />
+                </a>
+              )}
+              {systemConfig?.zaloPhone && (
+                <a href={`https://zalo.me/${systemConfig.zaloPhone}`} target="_blank" className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-[#0068ff] transition-all shadow-lg backdrop-blur-md">
+                  <MessageCircle className="w-6 h-6" />
+                </a>
+              )}
+              {systemConfig?.facebookUrl && (
+                <a href={systemConfig.facebookUrl} target="_blank" className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-[#1877f2] transition-all shadow-lg backdrop-blur-md">
+                  <Facebook className="w-6 h-6" />
+                </a>
+              )}
             </div>
             <p className="text-[10px] font-black uppercase tracking-widest text-white/30">© {new Date().getFullYear()} {siteName}</p>
           </div>
