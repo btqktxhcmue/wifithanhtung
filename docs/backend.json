@@ -52,6 +52,9 @@
         "heroHeadline": { "type": "string", "description": "Tiêu đề chính hiển thị trên trang chủ" },
         "welcomeMessage": { "type": "string" },
         "redirectUrl": { "type": "string" },
+        "contactPhone": { "type": "string", "description": "Số điện thoại liên hệ chính" },
+        "zaloPhone": { "type": "string", "description": "Số điện thoại dùng cho Zalo" },
+        "facebookUrl": { "type": "string", "description": "Đường dẫn trang Facebook cá nhân/Fanpage" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },

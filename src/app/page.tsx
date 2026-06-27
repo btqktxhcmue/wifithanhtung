@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, Users, Smartphone } from 'lucide-react';
+import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, Users, Smartphone, Phone, MessageCircle, Facebook } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -264,7 +264,6 @@ export default function LandingPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {isLoadingPlans && plans.length === 0 ? (
-                // SKELETON LOADER CHO GÓI CƯỚC
                 [1, 2, 3].map(i => (
                   <Card key={i} className="flex flex-col rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm animate-pulse h-[450px]">
                     <div className="h-40 bg-slate-100" />
@@ -387,7 +386,6 @@ export default function LandingPage() {
 
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
               {isLoadingRecent && recentUsers.length === 0 ? (
-                // SKELETON LOADER CHO NGƯỜI DÙNG GẦN ĐÂY
                 [1, 2, 3, 4, 5].map(i => (
                   <Card key={i} className="bg-white border-slate-100 shadow-sm animate-pulse h-32 rounded-2xl">
                     <CardContent className="p-4 flex flex-col items-center gap-2">
@@ -421,8 +419,44 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-slate-900 text-white py-8 sm:py-12 text-center px-4">
-        <p className="text-[10px] sm:text-sm">© {isMounted ? new Date().getFullYear() : "..."} {siteName}</p>
+      <footer className="bg-slate-900 text-white py-12 sm:py-16 px-4">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 text-center md:text-left">
+          <div className="space-y-4">
+            <div className="flex items-center justify-center md:justify-start gap-3">
+              <div className="p-1.5 bg-primary rounded-lg shadow-lg">
+                <Wifi className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xl font-bold font-headline tracking-wider text-white uppercase">{siteName}</span>
+            </div>
+            <p className="text-slate-400 text-xs sm:text-sm max-w-xs leading-relaxed mx-auto md:mx-0">
+              Hệ thống quản lý và truy cập hotspot chuyên nghiệp, an toàn và ổn định qua cổng thanh toán VietQR.
+            </p>
+          </div>
+
+          <div className="flex flex-col items-center md:items-end gap-6">
+            <div className="flex items-center gap-4">
+              {systemConfig?.contactPhone && (
+                <a href={`tel:${systemConfig.contactPhone}`} className="w-10 h-10 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-primary transition-all group shadow-inner" title="Gọi hỗ trợ">
+                  <Phone className="w-5 h-5 text-slate-400 group-hover:text-white" />
+                </a>
+              )}
+              {systemConfig?.zaloPhone && (
+                <a href={`https://zalo.me/${systemConfig.zaloPhone}`} target="_blank" rel="noreferrer" className="w-10 h-10 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-500 transition-all group shadow-inner" title="Chat Zalo">
+                  <MessageCircle className="w-5 h-5 text-slate-400 group-hover:text-white" />
+                </a>
+              )}
+              {systemConfig?.facebookUrl && (
+                <a href={systemConfig.facebookUrl} target="_blank" rel="noreferrer" className="w-10 h-10 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-600 transition-all group shadow-inner" title="Facebook">
+                  <Facebook className="w-5 h-5 text-slate-400 group-hover:text-white" />
+                </a>
+              )}
+            </div>
+            <div className="space-y-1 text-center md:text-right">
+              <p className="text-[10px] sm:text-xs text-slate-500 font-bold uppercase tracking-widest">© {isMounted ? new Date().getFullYear() : "..."} {siteName}</p>
+              <p className="text-[8px] text-slate-600 uppercase font-black">All rights reserved.</p>
+            </div>
+          </div>
+        </div>
       </footer>
     </div>
   );
