@@ -70,7 +70,15 @@ interface RouterHealth {
   totalCount: number;
 }
 
-const ON_LOGIN_SCRIPT = `:local u $user; :local id [/ip hotspot user find where name=$u]; :local c [/ip hotspot user get $id comment]; :if ($c = "") do={ /system scheduler add name=("exp-" . $u) interval=30d start-date=[/system clock get date] start-time=[/system clock get time]; :local exp [/system scheduler get [find name=("exp-" . $u)] next-run]; /ip hotspot user set $id comment=[:pick $exp 0 10]; /system scheduler remove [find name=("exp-" . $u)]; }`;
+const ON_LOGIN_SCRIPT = `:local u $user;
+:local id [/ip hotspot user find where name=$u];
+:local c [/ip hotspot user get $id comment];
+:if ($c = "") do={
+/system scheduler add name=("exp-" . $u) interval=30d start-date=[/system clock get date] start-time=[/system clock get time];
+:local exp [/system scheduler get [find name=("exp-" . $u)] next-run];
+/ip hotspot user set $id comment=[:pick $exp 0 10];
+/system scheduler remove [find name=("exp-" . $u)];
+}`;
 
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
