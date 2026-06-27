@@ -230,7 +230,7 @@ export default function LandingPage() {
 
       <main className="flex-grow">
         {/* HERO SECTION */}
-        <section className={cn("relative h-[150px] lg:h-[300px] flex items-center justify-center overflow-hidden border-b border-white/5", themeBgColor)}>
+        <section className={cn("relative h-[200px] lg:h-[300px] flex items-center justify-center overflow-hidden border-b border-white/5", themeBgColor)}>
           {/* Topographic pattern background */}
           <div className="absolute inset-0 pointer-events-none opacity-[0.6]" 
             style={{ 
@@ -256,8 +256,8 @@ export default function LandingPage() {
               <div className="inline-block px-4 py-1.5 bg-primary/5 rounded-full mb-2">
                 <span className="text-[10px] font-black uppercase text-primary tracking-[0.3em]">Bảng giá dịch vụ</span>
               </div>
-              <h2 className="text-3xl sm:text-6xl font-black text-slate-900 font-headline tracking-tight">Lựa Chọn Truy Cập</h2>
-              <p className="text-sm sm:text-lg text-slate-500 max-w-2xl mx-auto">Thanh toán tự động qua VietQR - Tài khoản kích hoạt ngay lập tức.</p>
+              <h2 className="text-3xl sm:text-6xl font-black text-slate-900 font-headline tracking-tight text-center">Lựa Chọn Truy Cập</h2>
+              <p className="text-sm sm:text-lg text-slate-500 max-w-2xl mx-auto text-center">Thanh toán tự động qua VietQR - Tài khoản kích hoạt ngay lập tức.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
@@ -375,8 +375,8 @@ export default function LandingPage() {
               <div className="flex items-center justify-center gap-3 text-primary font-black text-[10px] sm:text-xs uppercase tracking-[0.4em]">
                 <Activity className="w-5 h-5" /> Trạng thái hệ thống
               </div>
-              <h2 className="text-3xl sm:text-5xl font-black font-headline tracking-tight text-slate-900">Vừa Kích Hoạt Thành Công</h2>
-              <p className="text-sm sm:text-lg text-slate-500 font-medium">Lịch sử đăng ký và gia hạn gần nhất trong mạng lưới.</p>
+              <h2 className="text-3xl sm:text-5xl font-black font-headline tracking-tight text-slate-900 text-center">Vừa Kích Hoạt Thành Công</h2>
+              <p className="text-sm sm:text-lg text-slate-500 font-medium text-center">Lịch sử đăng ký và gia hạn gần nhất trong mạng lưới.</p>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6 sm:gap-8">
