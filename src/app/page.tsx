@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -178,6 +177,9 @@ export default function LandingPage() {
   // Topographic "Vân mây" pattern SVG
   const topoPattern = `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M-100 100 Q 100 50 200 150 T 400 100 T 600 200 T 900 150' /%3E%3Cpath d='M-100 200 Q 150 150 250 250 T 450 200 T 650 300 T 950 250' /%3E%3Cpath d='M-100 300 Q 100 250 200 350 T 400 300 T 600 400 T 900 350' /%3E%3Cpath d='M-100 400 Q 150 350 250 450 T 450 400 T 650 500 T 950 450' /%3E%3Cpath d='M-100 500 Q 100 450 200 550 T 400 500 T 600 600 T 900 550' /%3E%3Cpath d='M-100 600 Q 150 550 250 650 T 450 600 T 650 700 T 950 650' /%3E%3Cpath d='M-100 700 Q 100 650 200 750 T 400 700 T 600 800 T 900 750' /%3E%3C/g%3E%3C/svg%3E")`;
 
+  // Color theme: Light Blue shade for professional tech feel
+  const themeBgColor = "bg-[#1E40AF]"; // Blue-800
+
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
       {/* AppBar */}
@@ -185,7 +187,7 @@ export default function LandingPage() {
         className={cn(
           "fixed top-0 w-full z-50 transition-all duration-700",
           isScrolled 
-            ? "bg-[#0F172A]/95 backdrop-blur-xl border-b border-white/5 shadow-2xl py-3" 
+            ? `${themeBgColor}/95 backdrop-blur-xl border-b border-white/5 shadow-2xl py-3` 
             : "bg-transparent border-transparent py-5"
         )}
         style={isScrolled ? {
@@ -197,17 +199,17 @@ export default function LandingPage() {
           <div className="flex items-center gap-2 sm:gap-3 group">
             <div className={cn(
               "p-1.5 sm:p-2 rounded-xl border transition-all duration-500 shadow-lg group-hover:scale-110",
-              isScrolled ? "bg-primary border-white/10" : "bg-white/5 border-white/10"
+              isScrolled ? "bg-white/20 border-white/20" : "bg-white/5 border-white/10"
             )}>
               <Wifi className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <span className="text-lg sm:text-xl font-bold font-headline text-white tracking-tight truncate max-w-[150px] sm:max-w-none">{siteName}</span>
+            <span className="text-lg sm:text-xl font-bold font-headline text-white tracking-tight truncate max-w-[150px] sm:max-w-none uppercase">{siteName}</span>
           </div>
           
-          <nav className="hidden lg:flex items-center gap-10 text-[11px] font-black uppercase tracking-[0.2em]">
-            <Link href="#plans" className="text-slate-300 hover:text-primary transition-all">Sản phẩm</Link>
-            <Link href="#renewal" className="text-slate-300 hover:text-primary transition-all">Gia hạn</Link>
-            <Link href="#recent" className="text-slate-300 hover:text-primary transition-all">Hoạt động</Link>
+          <nav className="hidden lg:flex items-center gap-10 text-[10px] font-black uppercase tracking-[0.2em]">
+            <Link href="#plans" className="text-white/80 hover:text-white transition-all">Gói cước</Link>
+            <Link href="#renewal" className="text-white/80 hover:text-white transition-all">Gia hạn</Link>
+            <Link href="#recent" className="text-white/80 hover:text-white transition-all">Hoạt động</Link>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -227,8 +229,8 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow">
-        {/* HERO SECTION - Height: 150px (Mobile) / 300px (Desktop) */}
-        <section className="relative h-[150px] lg:h-[300px] flex items-center justify-center overflow-hidden bg-[#0F172A] border-b border-white/5">
+        {/* HERO SECTION */}
+        <section className={cn("relative h-[150px] lg:h-[300px] flex items-center justify-center overflow-hidden border-b border-white/5", themeBgColor)}>
           {/* Topographic pattern background */}
           <div className="absolute inset-0 pointer-events-none opacity-[0.6]" 
             style={{ 
@@ -238,20 +240,21 @@ export default function LandingPage() {
           />
           
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-10">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight font-headline mb-4 tracking-tighter">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight font-headline mb-4 tracking-tighter uppercase">
               {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao Với MikroTik"}
             </h1>
-            <p className="text-xs sm:text-base lg:text-lg text-slate-400 leading-relaxed max-w-3xl mx-auto font-medium line-clamp-2 sm:line-clamp-none">
+            <p className="text-xs sm:text-base lg:text-lg text-white/70 leading-relaxed max-w-3xl mx-auto font-medium line-clamp-2 sm:line-clamp-none">
               {systemConfig?.welcomeMessage || "Dịch vụ Wi-Fi ổn định và bảo mật qua VietQR."}
             </p>
           </div>
         </section>
 
+        {/* PLANS SECTION */}
         <section id="plans" className="py-16 sm:py-32 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-4 mb-16 sm:mb-24">
               <div className="inline-block px-4 py-1.5 bg-primary/5 rounded-full mb-2">
-                <span className="text-[10px] font-black uppercase text-primary tracking-[0.3em]">Bảng giá gói cước</span>
+                <span className="text-[10px] font-black uppercase text-primary tracking-[0.3em]">Bảng giá dịch vụ</span>
               </div>
               <h2 className="text-3xl sm:text-6xl font-black text-slate-900 font-headline tracking-tight">Lựa Chọn Truy Cập</h2>
               <p className="text-sm sm:text-lg text-slate-500 max-w-2xl mx-auto">Thanh toán tự động qua VietQR - Tài khoản kích hoạt ngay lập tức.</p>
@@ -323,6 +326,7 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* RENEWAL SECTION */}
         <section id="renewal" className="py-20 sm:py-40 bg-slate-50 overflow-hidden border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 items-stretch">
@@ -341,9 +345,9 @@ export default function LandingPage() {
               </Card>
 
               <Card className="relative rounded-[4rem] bg-white p-10 sm:p-16 border border-slate-200 shadow-sm hover:shadow-2xl hover:border-primary/30 transition-all duration-700 flex flex-col justify-center group">
-                <div className="bg-[#0F172A] p-10 sm:p-14 rounded-[3rem] text-center mb-10 border border-white/5 shadow-2xl relative overflow-hidden">
+                <div className={cn("p-10 sm:p-14 rounded-[3rem] text-center mb-10 border border-white/5 shadow-2xl relative overflow-hidden", themeBgColor)}>
                   <div className="absolute inset-0 opacity-[0.2]" style={{ backgroundImage: topoPattern }} />
-                  <LogIn className="w-10 h-10 sm:w-16 sm:h-16 text-primary mx-auto mb-6 relative z-10" />
+                  <LogIn className="w-10 h-10 sm:w-16 sm:h-16 text-white mx-auto mb-6 relative z-10" />
                   <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tighter relative z-10">Tra Cứu & Gia Hạn</h3>
                 </div>
                 <form onSubmit={handleRenewalLogin} className="space-y-6 sm:space-y-8">
@@ -364,6 +368,7 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* RECENT ACTIVITY SECTION */}
         <section id="recent" className="py-20 sm:py-32 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-4 mb-16 sm:mb-24">
@@ -408,67 +413,71 @@ export default function LandingPage() {
         </section>
       </main>
 
+      {/* FOOTER */}
       <footer 
-        className="bg-[#0F172A] text-white py-20 sm:py-32 px-4 border-t border-white/5 relative overflow-hidden"
+        className={cn("text-white py-20 sm:py-24 px-4 border-t border-white/5 relative overflow-hidden", themeBgColor)}
         style={{ 
           backgroundImage: topoPattern, 
           backgroundSize: '800px 800px'
         }}
       >
-        <div className="max-w-7xl mx-auto flex flex-col items-center text-center gap-16 sm:gap-24 relative z-10">
-          <div className="space-y-8 max-w-2xl">
-            <div className="flex flex-col items-center gap-4">
-              <div className="p-3 bg-primary rounded-2xl shadow-2xl animate-pulse">
-                <Wifi className="w-10 h-10 text-white" />
-              </div>
-              <span className="text-4xl sm:text-5xl font-black font-headline tracking-tighter text-white uppercase">{siteName}</span>
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-16 sm:gap-12 relative z-10">
+          {/* Column 1: Info */}
+          <div className="flex flex-col items-center text-center space-y-6">
+            <div className="p-3 bg-white/20 rounded-2xl shadow-xl backdrop-blur-md">
+              <Wifi className="w-10 h-10 text-white" />
             </div>
-            <p className="text-slate-400 text-base sm:text-xl leading-relaxed font-medium">
-              Hệ thống quản lý và truy cập hotspot chuyên nghiệp, an toàn và ổn định qua cổng thanh toán VietQR dành cho MikroTik RouterOS.
-            </p>
+            <div className="space-y-3">
+              <span className="text-3xl font-black font-headline tracking-tighter text-white uppercase">{siteName}</span>
+              <p className="text-white/60 text-sm leading-relaxed font-medium max-w-xs">
+                Hệ thống quản lý và truy cập hotspot chuyên nghiệp, an toàn qua VietQR dành cho MikroTik RouterOS.
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-16 sm:gap-40 w-full max-w-4xl">
-            <div className="space-y-8">
-              <h4 className="text-xs font-black uppercase tracking-[0.5em] text-primary">Điều hướng</h4>
-              <nav className="flex flex-col gap-5 text-base sm:text-lg font-bold text-slate-400">
-                <Link href="#plans" className="hover:text-white transition-colors">Gói cước Wi-Fi</Link>
-                <Link href="#renewal" className="hover:text-white transition-colors">Gia hạn sử dụng</Link>
-                <Link href="#recent" className="hover:text-white transition-colors">Trạng thái mạng</Link>
-              </nav>
+          {/* Column 2: Navigation */}
+          <div className="flex flex-col items-center text-center space-y-6">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/50 border-b border-white/10 pb-2 w-32">Điều hướng</h4>
+            <nav className="flex flex-col gap-4 text-sm font-bold text-white/80">
+              <Link href="#plans" className="hover:text-white transition-colors">Gói cước Wi-Fi</Link>
+              <Link href="#renewal" className="hover:text-white transition-colors">Gia hạn sử dụng</Link>
+              <Link href="#recent" className="hover:text-white transition-colors">Trạng thái mạng</Link>
+              <Link href="/admin/login" className="hover:text-white transition-colors">Quản trị viên</Link>
+            </nav>
+          </div>
+
+          {/* Column 3: Support */}
+          <div className="flex flex-col items-center text-center space-y-6">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/50 border-b border-white/10 pb-2 w-32">Hỗ trợ 24/7</h4>
+            <div className="flex justify-center gap-4">
+              {systemConfig?.contactPhone && (
+                <a href={`tel:${systemConfig.contactPhone}`} className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-white hover:text-primary transition-all border border-white/10 group shadow-lg" title="Gọi ngay">
+                  <Phone className="w-6 h-6 text-white group-hover:text-primary" />
+                </a>
+              )}
+              {systemConfig?.zaloPhone && (
+                <a href={`https://zalo.me/${systemConfig.zaloPhone}`} target="_blank" rel="noreferrer" className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-[#0068ff] transition-all border border-white/10 group shadow-lg" title="Chat Zalo">
+                  <MessageCircle className="w-6 h-6 text-white" />
+                </a>
+              )}
+              {systemConfig?.facebookUrl && (
+                <a href={systemConfig.facebookUrl} target="_blank" rel="noreferrer" className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center hover:bg-[#1877f2] transition-all border border-white/10 group shadow-lg" title="Facebook">
+                  <Facebook className="w-6 h-6 text-white" />
+                </a>
+              )}
             </div>
-            <div className="space-y-8">
-              <h4 className="text-xs font-black uppercase tracking-[0.5em] text-indigo-400">Hỗ trợ 24/7</h4>
-              <div className="flex justify-center gap-6">
-                {systemConfig?.contactPhone && (
-                  <a href={`tel:${systemConfig.contactPhone}`} className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-primary transition-all border border-white/10 group shadow-2xl" title="Gọi ngay">
-                    <Phone className="w-8 h-8 text-slate-400 group-hover:text-white" />
-                  </a>
-                )}
-                {systemConfig?.zaloPhone && (
-                  <a href={`https://zalo.me/${systemConfig.zaloPhone}`} target="_blank" rel="noreferrer" className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-500 transition-all border border-white/10 group shadow-2xl" title="Chat Zalo">
-                    <MessageCircle className="w-8 h-8 text-slate-400 group-hover:text-white" />
-                  </a>
-                )}
-                {systemConfig?.facebookUrl && (
-                  <a href={systemConfig.facebookUrl} target="_blank" rel="noreferrer" className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-600 transition-all border border-white/10 group shadow-2xl" title="Facebook">
-                    <Facebook className="w-8 h-8 text-slate-400 group-hover:text-white" />
-                  </a>
-                )}
-              </div>
-            </div>
+            <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Kết nối với chúng tôi</p>
           </div>
         </div>
         
-        <div className="max-w-7xl mx-auto mt-24 pt-10 border-t border-white/5 flex flex-col items-center gap-6 text-center relative z-10">
-          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-slate-500">© {isMounted ? new Date().getFullYear() : "..."} {siteName}. Secure Network Access.</p>
-          <div className="flex items-center gap-10 text-[11px] font-black uppercase tracking-widest text-slate-600">
-             <Link href="#" className="hover:text-slate-400 transition-colors">Điều khoản</Link>
-             <Link href="#" className="hover:text-slate-400 transition-colors">Bảo mật</Link>
+        <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-white/5 flex flex-col items-center gap-4 text-center relative z-10">
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">© {isMounted ? new Date().getFullYear() : "..."} {siteName}. Secure Network Access.</p>
+          <div className="flex items-center gap-8 text-[9px] font-black uppercase tracking-widest text-white/20">
+             <Link href="#" className="hover:text-white/40 transition-colors">Điều khoản</Link>
+             <Link href="#" className="hover:text-white/40 transition-colors">Bảo mật</Link>
           </div>
         </div>
       </footer>
     </div>
   );
 }
-
