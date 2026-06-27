@@ -425,14 +425,14 @@ export default function MikroTikConfig() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="webhookKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Webhook Token / Key</Label>
+                <Label htmlFor="webhookKey" className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Key API MacroDroid</Label>
                 <div className="relative">
                   <Key className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input 
                     id="webhookKey" 
                     value={paymentForm.webhookKey} 
                     onChange={handlePaymentInputChange} 
-                    placeholder="Mã xác thực bản tin SePay"
+                    placeholder="Mã bảo mật cho MacroDroid & SePay Webhook"
                     type="password"
                     className="pl-10 bg-white"
                   />
