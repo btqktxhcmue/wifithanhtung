@@ -185,9 +185,9 @@ export default function PlanManagement() {
         </Button>
       </div>
 
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-7xl mx-auto">
         <Card className="bg-white border-slate-100 h-fit shadow-sm rounded-3xl overflow-hidden">
-          <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-6 text-center sm:text-left">
+          <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-6 text-center">
             <CardTitle className="text-lg font-bold text-slate-800">Danh Sách Gói Đang Hiển Thị</CardTitle>
             <CardDescription className="text-xs">Các thay đổi tại đây sẽ cập nhật ngay lập tức lên trang chủ</CardDescription>
           </CardHeader>
@@ -203,7 +203,7 @@ export default function PlanManagement() {
                 <p className="font-bold text-slate-400">Chưa có gói cước nào được tạo.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {plans.map((p) => (
                   <div 
                     key={p.id} 
