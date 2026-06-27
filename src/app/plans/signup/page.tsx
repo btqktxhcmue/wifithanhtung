@@ -14,7 +14,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useFirestore } from '@/firebase';
 import { collectionGroup, getDocs, query, limit, doc, getDoc, setDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { createPayOSPaymentLink } from '@/actions/payos';
 
 function SignupContent() {
   const router = useRouter();
@@ -81,20 +80,7 @@ function SignupContent() {
       const basePrice = parseInt(selPlan.price.toString().replace(/\D/g, '')) || 0;
       const totalPrice = basePrice * parseInt(selectedMonths);
       
-      // Dùng khoảng trắng để ngân hàng nào cũng chấp nhận
-      const sitePrefix = siteName.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const description = `${sitePrefix} ${username.trim()}`;
-
-      // 1. Gửi yêu cầu tạo Checkout URL từ Server Action
-      const payosResult = await createPayOSPaymentLink({
-        adminId: selRouter.adminId,
-        amount: totalPrice,
-        description: description,
-        returnUrl: `${window.location.origin}/payment/success?adminId=${selRouter.adminId}&username=${username.trim()}`,
-        cancelUrl: `${window.location.origin}/payment/cancel?adminId=${selRouter.adminId}`
-      });
-
-      // 2. Tạo giao dịch tạm trong Firestore
+      // Tạo giao dịch tạm trong Firestore cho SePay đối soát
       const newTxRef = doc(collection(db, 'admins', selRouter.adminId, 'transactions'));
       await setDoc(newTxRef, {
         amount: totalPrice.toString(),
@@ -106,28 +92,24 @@ function SignupContent() {
         routerId: selectedRouterId,
         months: selectedMonths,
         status: 'pending',
-        orderCode: payosResult.success ? payosResult.orderCode : null,
         createdAt: serverTimestamp(),
       });
 
-      // 3. Chuyển hướng
-      if (payosResult.success && payosResult.checkoutUrl) {
-        window.location.href = payosResult.checkoutUrl;
-      } else {
-        // Nếu không có PayOS keys (Manual QR Fallback)
-        const q = new URLSearchParams({ 
-          planId: selectedPlanId, 
-          planName: selPlan.name, 
-          amount: totalPrice.toString(), 
-          months: selectedMonths, 
-          username: username.trim(), 
-          fullName: fullName.trim(), 
-          adminId: selRouter.adminId, 
-          routerId: selectedRouterId, 
-          password 
-        }).toString();
-        router.push(`/payment?${q}`);
-      }
+      // Chuyển hướng đến trang thanh toán VietQR (trang trung gian nội bộ)
+      const q = new URLSearchParams({ 
+        planId: selectedPlanId, 
+        planName: selPlan.name, 
+        amount: totalPrice.toString(), 
+        months: selectedMonths, 
+        username: username.trim(), 
+        fullName: fullName.trim(), 
+        adminId: selRouter.adminId, 
+        routerId: selectedRouterId, 
+        password 
+      }).toString();
+      
+      router.push(`/payment?${q}`);
+      
     } catch (e: any) { 
       toast({ variant: "destructive", title: "Lỗi hệ thống", description: e.message });
       setIsLoading(false); 

@@ -29,18 +29,16 @@
       "required": ["name", "host", "port", "username"]
     },
     "PaymentConfig": {
-      "title": "VietQR Payment Configuration",
-      "description": "Cấu hình thông tin ngân hàng thụ hưởng cho VietQR",
+      "title": "SePay Payment Configuration",
+      "description": "Cấu hình thông tin ngân hàng thụ hưởng cho SePay/VietQR",
       "type": "object",
       "properties": {
         "bankName": { "type": "string" },
         "accountNo": { "type": "string" },
         "accountName": { "type": "string" },
         "phone": { "type": "string" },
-        "checksumKey": { "type": "string", "description": "Mã Checksum Key từ PayOS để xác thực Webhook" },
-        "webhookKey": { "type": "string", "description": "Mã Webhook Key từ MacroDroid để xác thực SMS" },
-        "payosClientId": { "type": "string", "description": "Client ID từ PayOS Dashboard" },
-        "payosApiKey": { "type": "string", "description": "API Key từ PayOS Dashboard" },
+        "sepayApiKey": { "type": "string", "description": "API Key từ SePay Dashboard (nếu cần)" },
+        "webhookKey": { "type": "string", "description": "Mã Webhook Key/Token để xác thực bản tin từ SePay" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["bankName", "accountNo", "accountName"]
@@ -92,7 +90,7 @@
     },
     "Transaction": {
       "title": "Transaction",
-      "description": "Lịch sử thanh toán VietQR",
+      "description": "Lịch sử thanh toán SePay/VietQR",
       "type": "object",
       "properties": {
         "amount": { "type": "string" },
@@ -100,14 +98,14 @@
         "planName": { "type": "string" },
         "status": { "type": "string", "enum": ["pending", "success", "failed"] },
         "webhookLog": { "type": "string" },
-        "orderCode": { "type": "number" },
+        "referenceCode": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["amount", "username", "status"]
     },
     "WebhookLog": {
       "title": "Webhook Log",
-      "description": "Nhật ký thô từ MacroDroid và hệ thống thanh toán",
+      "description": "Nhật ký thô từ SePay và MacroDroid",
       "type": "object",
       "properties": {
         "rawBody": { "type": "string" },
@@ -136,7 +134,7 @@
     },
     "/admins/{userId}/settings/payment": {
       "schema": "PaymentConfig",
-      "description": "Cấu hình thanh toán VietQR của admin"
+      "description": "Cấu hình thanh toán SePay của admin"
     },
     "/admins/{userId}/settings/system": {
       "schema": "SystemConfig",

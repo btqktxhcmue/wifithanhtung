@@ -14,7 +14,6 @@ import { useFirestore } from '@/firebase';
 import { doc, getDoc, collectionGroup, getDocs, collection, setDoc, serverTimestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { createPayOSPaymentLink } from '@/actions/payos';
 import { useToast } from '@/hooks/use-toast';
 
 function RenewContent() {
@@ -92,19 +91,7 @@ function RenewContent() {
       const basePrice = parseInt(plan.price.toString().replace(/\D/g, '')) || 0;
       const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
       
-      const sitePrefix = siteName.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const description = `${sitePrefix} ${user.username}`;
-
-      // 1. Tạo Link PayOS
-      const payosResult = await createPayOSPaymentLink({
-        adminId: adminId,
-        amount: totalPrice,
-        description: description,
-        returnUrl: `${window.location.origin}/payment/success?adminId=${adminId}&username=${user.username}`,
-        cancelUrl: `${window.location.origin}/payment/cancel?adminId=${adminId}&username=${user.username}`
-      });
-
-      // 2. Lưu giao dịch
+      // Lưu giao dịch tạm trong Firestore cho SePay đối soát
       const newTxRef = doc(collection(db, 'admins', adminId, 'transactions'));
       await setDoc(newTxRef, {
         amount: totalPrice.toString(),
@@ -118,29 +105,26 @@ function RenewContent() {
         isRenewal: true,
         userId: userId,
         status: 'pending',
-        orderCode: payosResult.success ? payosResult.orderCode : null,
         createdAt: serverTimestamp(),
       });
 
-      if (payosResult.success && payosResult.checkoutUrl) {
-        window.location.href = payosResult.checkoutUrl;
-      } else {
-        // Fallback Manual QR
-        const queryParams = new URLSearchParams({
-          planId: plan.id, 
-          planName: plan.name, 
-          amount: totalPrice.toString(), 
-          months: selectedMonths,
-          username: user.username, 
-          fullName: user.fullName || '', 
-          password: user.password,
-          adminId: adminId, 
-          routerId: selRouter.id, 
-          isRenewal: 'true', 
-          userId: userId!
-        }).toString();
-        router.push(`/payment?${queryParams}`);
-      }
+      // Chuyển hướng đến trang thanh toán VietQR (Manual QR)
+      const queryParams = new URLSearchParams({
+        planId: plan.id, 
+        planName: plan.name, 
+        amount: totalPrice.toString(), 
+        months: selectedMonths,
+        username: user.username, 
+        fullName: user.fullName || '', 
+        password: user.password,
+        adminId: adminId, 
+        routerId: selRouter.id, 
+        isRenewal: 'true', 
+        userId: userId!
+      }).toString();
+      
+      router.push(`/payment?${queryParams}`);
+      
     } catch (e: any) {
       toast({ variant: "destructive", title: "Lỗi", description: e.message });
       setIsProcessing(false);

@@ -27,11 +27,11 @@ export default function WebhookLogs() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isPayOSDialogOpen, setIsPayOSDialogOpen] = useState(false);
+  const [isSePayDialogOpen, setIsSePayDialogOpen] = useState(false);
 
-  // States for PayOS Simulation
-  const [payosSimAmount, setPayosSimAmount] = useState('10000');
-  const [payosSimDescription, setPayosSimDescription] = useState('WIFILINK username');
+  // States for SePay Simulation
+  const [sepaySimAmount, setSepaySimAmount] = useState('10000');
+  const [sepaySimContent, setSepaySimContent] = useState('WIFILINK username');
 
   const bankSamples = {
     bidv: `BIDV xin thông báo tới Quý khách\nThời gian giao dịch: 22:19 29/01/2026\nTài khoản thanh toán: 5111013476\nSố tiên GD: +10,000 VND\nSố dư cuối: 225,185,848 VND\nNội dung giao dịch: WIFI username \nMa giao dich: 0393BzIW-86WYjwgQF`,
@@ -74,7 +74,7 @@ export default function WebhookLogs() {
     navigator.clipboard.writeText(text);
     toast({
       title: "Đã sao chép",
-      description: "Vui lòng dán vào PayOS hoặc MacroDroid.",
+      description: "Vui lòng dán vào SePay hoặc MacroDroid.",
     });
   };
 
@@ -101,37 +101,33 @@ export default function WebhookLogs() {
     }
   };
 
-  const simulatePayOS = async () => {
+  const simulateSePay = async () => {
     if (!user) return;
     setIsSimulating(true);
     try {
       const payload = {
-        code: "00",
-        desc: "success",
-        data: {
-          orderCode: Number(Date.now().toString().slice(-6)),
-          amount: Number(payosSimAmount),
-          description: payosSimDescription,
-          accountNumber: "0373187286",
-          reference: "FT" + Date.now(),
-          transactionDateTime: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
-          currency: "VND",
-          paymentLinkId: "pl_" + Math.random().toString(36).substring(7),
-          code: "00",
-          desc: "success"
-        },
-        signature: "test_signature_from_admin" 
+        id: 92704,
+        gateway: "Vietcombank",
+        transactionDate: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
+        accountNumber: "0373187286",
+        subAccount: "",
+        code: null,
+        content: sepaySimContent,
+        transferType: "in",
+        transferAmount: Number(sepaySimAmount),
+        accumulated: 105010000,
+        referenceCode: "FT" + Date.now()
       };
 
-      const response = await fetch(`/api/webhook/payos`, {
+      const response = await fetch(`/api/webhook/sepay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       
       const result = await response.json();
-      toast({ title: "Đã gửi tin PayOS", description: "Vui lòng xem nhật ký để biết kết quả khớp đơn." });
-      setIsPayOSDialogOpen(false);
+      toast({ title: "Đã gửi bản tin SePay", description: "Vui lòng xem nhật ký để biết kết quả khớp đơn." });
+      setIsSePayDialogOpen(false);
     } catch (e: any) {
       toast({ variant: "destructive", title: "Lỗi kết nối", description: e.message });
     } finally {
@@ -167,7 +163,7 @@ export default function WebhookLogs() {
   };
 
   const webhookUrl = `${baseUrl}/api/webhook/paymacrodroid`;
-  const payosWebhookUrl = `${baseUrl}/api/webhook/payos`;
+  const sepayWebhookUrl = `${baseUrl}/api/webhook/sepay`;
 
   const filteredLogs = logs.filter(l => 
     l.message?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -179,7 +175,7 @@ export default function WebhookLogs() {
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <div className="w-full sm:w-auto">
           <h2 className="text-2xl sm:text-3xl font-bold font-headline text-slate-800">Cấu hình & Nhật ký</h2>
-          <p className="text-muted-foreground text-sm">Quản lý kết nối PayOS và MacroDroid</p>
+          <p className="text-muted-foreground text-sm">Quản lý kết nối SePay và MacroDroid</p>
         </div>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
@@ -241,27 +237,27 @@ export default function WebhookLogs() {
             </DialogContent>
           </Dialog>
 
-          <Dialog open={isPayOSDialogOpen} onOpenChange={setIsPayOSDialogOpen}>
+          <Dialog open={isSePayDialogOpen} onOpenChange={setIsSePayDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100 gap-2 h-11 rounded-xl flex-1 font-bold">
-                <ShieldCheck className="w-4 h-4" /> Thử PayOS
+                <ShieldCheck className="w-4 h-4" /> Thử SePay
               </Button>
             </DialogTrigger>
             <DialogContent className="w-[95%] sm:max-w-[500px] rounded-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle className="text-left pr-6">Giả lập Webhook PayOS</DialogTitle>
-                <DialogDescription className="text-xs text-left">Gửi bản tin JSON chuẩn PayOS tới hệ thống.</DialogDescription>
+                <DialogTitle className="text-left pr-6">Giả lập Webhook SePay</DialogTitle>
+                <DialogDescription className="text-xs text-left">Gửi bản tin JSON đúng chuẩn SePay.</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-emerald-600 tracking-widest flex items-center gap-2">
-                    <LinkIcon className="w-3 h-3" /> Link Webhook (PayOS)
+                    <LinkIcon className="w-3 h-3" /> Link Webhook (SePay)
                   </Label>
                   <div className="flex items-center gap-2 bg-slate-950 text-emerald-400 p-3 rounded-xl border border-slate-800 w-full overflow-hidden">
                     <div className="min-w-0 flex-1 overflow-hidden">
-                      <code className="text-[10px] break-all block font-mono leading-relaxed">{payosWebhookUrl}</code>
+                      <code className="text-[10px] break-all block font-mono leading-relaxed">{sepayWebhookUrl}</code>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(payosWebhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
+                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(sepayWebhookUrl)} className="h-8 w-8 text-slate-400 hover:text-white shrink-0">
                       <Copy className="w-3.5 h-3.5" />
                     </Button>
                   </div>
@@ -269,20 +265,20 @@ export default function WebhookLogs() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="grid gap-2">
-                    <Label htmlFor="payos-amount" className="text-[10px] font-black uppercase text-slate-400">Số tiền (VNĐ)</Label>
-                    <Input id="payos-amount" type="number" value={payosSimAmount} onChange={(e) => setPayosSimAmount(e.target.value)} className="h-10 rounded-xl" />
+                    <Label htmlFor="sepay-amount" className="text-[10px] font-black uppercase text-slate-400">Số tiền (VNĐ)</Label>
+                    <Input id="sepay-amount" type="number" value={sepaySimAmount} onChange={(e) => setSepaySimAmount(e.target.value)} className="h-10 rounded-xl" />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="payos-desc" className="text-[10px] font-black uppercase text-slate-400">Nội dung (Site + User)</Label>
-                    <Input id="payos-desc" value={payosSimDescription} onChange={(e) => setPayosSimDescription(e.target.value)} className="h-10 rounded-xl" />
+                    <Label htmlFor="sepay-content" className="text-[10px] font-black uppercase text-slate-400">Nội dung (Content)</Label>
+                    <Input id="sepay-content" value={sepaySimContent} onChange={(e) => setSepaySimContent(e.target.value)} className="h-10 rounded-xl" />
                   </div>
                 </div>
-                <p className="text-[9px] text-muted-foreground italic px-1">Gợi ý nội dung: WIFILINK user1</p>
+                <p className="text-[9px] text-muted-foreground italic px-1">SePay logic: Lấy từ cuối làm username. VD: "WIFI user1"</p>
               </div>
               <DialogFooter>
-                <Button onClick={simulatePayOS} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold shadow-lg shadow-emerald-500/20">
+                <Button onClick={simulateSePay} disabled={isSimulating} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 rounded-xl font-bold shadow-lg shadow-emerald-500/20">
                   {isSimulating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-                  Gửi Test Webhook
+                  Gửi Test SePay
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -340,4 +336,3 @@ export default function WebhookLogs() {
     </div>
   );
 }
-
