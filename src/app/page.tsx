@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, Users, Smartphone, Phone, MessageCircle, Facebook } from 'lucide-react';
+import { Wifi, Zap, Activity, Loader2, LogIn, Clock, CheckCircle2, Users, Smartphone, Phone, MessageCircle, Facebook, Home, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -408,45 +408,51 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-[#0F172A] text-white py-20 sm:py-32 px-4 border-t border-white/5">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-16 sm:gap-24">
-          <div className="space-y-8 max-w-sm">
-            <div className="flex items-center gap-4">
-              <div className="p-2.5 bg-primary rounded-2xl shadow-2xl">
-                <Wifi className="w-7 h-7 text-white" />
+      <footer 
+        className="bg-[#0F172A] text-white py-20 sm:py-32 px-4 border-t border-white/5 relative overflow-hidden"
+        style={{ 
+          backgroundImage: topoPattern, 
+          backgroundSize: '800px 800px'
+        }}
+      >
+        <div className="max-w-7xl mx-auto flex flex-col items-center text-center gap-16 sm:gap-24 relative z-10">
+          <div className="space-y-8 max-w-2xl">
+            <div className="flex flex-col items-center gap-4">
+              <div className="p-3 bg-primary rounded-2xl shadow-2xl animate-pulse">
+                <Wifi className="w-10 h-10 text-white" />
               </div>
-              <span className="text-3xl font-black font-headline tracking-tighter text-white uppercase">{siteName}</span>
+              <span className="text-4xl sm:text-5xl font-black font-headline tracking-tighter text-white uppercase">{siteName}</span>
             </div>
-            <p className="text-slate-400 text-sm sm:text-lg leading-relaxed font-medium">
+            <p className="text-slate-400 text-base sm:text-xl leading-relaxed font-medium">
               Hệ thống quản lý và truy cập hotspot chuyên nghiệp, an toàn và ổn định qua cổng thanh toán VietQR dành cho MikroTik RouterOS.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-16 sm:gap-32">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-16 sm:gap-40 w-full max-w-4xl">
             <div className="space-y-8">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Điều hướng</h4>
-              <nav className="flex flex-col gap-5 text-sm sm:text-base font-bold text-slate-400">
+              <h4 className="text-xs font-black uppercase tracking-[0.5em] text-primary">Điều hướng</h4>
+              <nav className="flex flex-col gap-5 text-base sm:text-lg font-bold text-slate-400">
                 <Link href="#plans" className="hover:text-white transition-colors">Gói cước Wi-Fi</Link>
                 <Link href="#renewal" className="hover:text-white transition-colors">Gia hạn sử dụng</Link>
                 <Link href="#recent" className="hover:text-white transition-colors">Trạng thái mạng</Link>
               </nav>
             </div>
             <div className="space-y-8">
-              <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-indigo-400">Hỗ trợ 24/7</h4>
-              <div className="flex gap-5">
+              <h4 className="text-xs font-black uppercase tracking-[0.5em] text-indigo-400">Hỗ trợ 24/7</h4>
+              <div className="flex justify-center gap-6">
                 {systemConfig?.contactPhone && (
-                  <a href={`tel:${systemConfig.contactPhone}`} className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-primary transition-all border border-white/10 group shadow-2xl" title="Gọi ngay">
-                    <Phone className="w-6 h-6 text-slate-400 group-hover:text-white" />
+                  <a href={`tel:${systemConfig.contactPhone}`} className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-primary transition-all border border-white/10 group shadow-2xl" title="Gọi ngay">
+                    <Phone className="w-8 h-8 text-slate-400 group-hover:text-white" />
                   </a>
                 )}
                 {systemConfig?.zaloPhone && (
-                  <a href={`https://zalo.me/${systemConfig.zaloPhone}`} target="_blank" rel="noreferrer" className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-500 transition-all border border-white/10 group shadow-2xl" title="Chat Zalo">
-                    <MessageCircle className="w-6 h-6 text-slate-400 group-hover:text-white" />
+                  <a href={`https://zalo.me/${systemConfig.zaloPhone}`} target="_blank" rel="noreferrer" className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-500 transition-all border border-white/10 group shadow-2xl" title="Chat Zalo">
+                    <MessageCircle className="w-8 h-8 text-slate-400 group-hover:text-white" />
                   </a>
                 )}
                 {systemConfig?.facebookUrl && (
-                  <a href={systemConfig.facebookUrl} target="_blank" rel="noreferrer" className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-600 transition-all border border-white/10 group shadow-2xl" title="Facebook">
-                    <Facebook className="w-6 h-6 text-slate-400 group-hover:text-white" />
+                  <a href={systemConfig.facebookUrl} target="_blank" rel="noreferrer" className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center hover:bg-blue-600 transition-all border border-white/10 group shadow-2xl" title="Facebook">
+                    <Facebook className="w-8 h-8 text-slate-400 group-hover:text-white" />
                   </a>
                 )}
               </div>
@@ -454,14 +460,15 @@ export default function LandingPage() {
           </div>
         </div>
         
-        <div className="max-w-7xl mx-auto mt-24 pt-10 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-6 text-center sm:text-left">
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">© {isMounted ? new Date().getFullYear() : "..."} {siteName}. Secure Network Access.</p>
-          <div className="flex items-center gap-8 text-[10px] font-black uppercase tracking-widest text-slate-600">
-             <Link href="#" className="hover:text-slate-400 transition-colors">Terms of Service</Link>
-             <Link href="#" className="hover:text-slate-400 transition-colors">Privacy Policy</Link>
+        <div className="max-w-7xl mx-auto mt-24 pt-10 border-t border-white/5 flex flex-col items-center gap-6 text-center relative z-10">
+          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-slate-500">© {isMounted ? new Date().getFullYear() : "..."} {siteName}. Secure Network Access.</p>
+          <div className="flex items-center gap-10 text-[11px] font-black uppercase tracking-widest text-slate-600">
+             <Link href="#" className="hover:text-slate-400 transition-colors">Điều khoản</Link>
+             <Link href="#" className="hover:text-slate-400 transition-colors">Bảo mật</Link>
           </div>
         </div>
       </footer>
     </div>
   );
 }
+
