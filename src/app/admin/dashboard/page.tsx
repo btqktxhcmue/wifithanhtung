@@ -241,36 +241,76 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
-      <aside className="hidden lg:flex w-64 border-r bg-white flex-col">
-        <div className="p-6 font-bold flex items-center gap-2 text-primary mb-4"><Activity className="w-5 h-5" /> {siteName}</div>
+      {/* Sidebar - Cập nhật sang màu Slate 900 (Tối) */}
+      <aside className="hidden lg:flex w-64 border-r bg-slate-900 flex-col text-white">
+        <div className="p-6 font-bold flex items-center gap-2 text-primary mb-4">
+          <Activity className="w-5 h-5" /> 
+          <span className="text-white uppercase tracking-wider">{siteName}</span>
+        </div>
         <nav className="flex-1 px-3 space-y-1">
           {navItems.map(item => (
-            <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${activeTab === item.id ? 'bg-primary text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}>
+            <button 
+              key={item.id} 
+              onClick={() => setActiveTab(item.id)} 
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
+                activeTab === item.id 
+                  ? 'bg-primary text-white shadow-lg shadow-primary/20' 
+                  : 'text-slate-400 hover:bg-white/10 hover:text-white'
+              }`}
+            >
               <item.icon className="w-4 h-4" /> {item.label}
             </button>
           ))}
         </nav>
-        <div className="p-6 border-t"><Button variant="ghost" className="w-full justify-start text-red-500" onClick={() => signOut(auth!)}><LogOut className="w-4 h-4 mr-2" /> Thoát</Button></div>
+        <div className="p-6 border-t border-white/5">
+          <Button 
+            variant="ghost" 
+            className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10" 
+            onClick={() => signOut(auth!)}
+          >
+            <LogOut className="w-4 h-4 mr-2" /> Thoát
+          </Button>
+        </div>
       </aside>
+
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b flex items-center justify-between px-6 bg-white shrink-0">
+        <header className="h-16 border-b flex items-center justify-between px-6 bg-white shrink-0 shadow-sm z-10">
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild><Button variant="ghost" size="icon" className="lg:hidden"><Menu /></Button></SheetTrigger>
-            <SheetContent side="left" className="p-0 w-64">
-               <SheetHeader className="p-6 border-b text-left space-y-0">
+            <SheetContent side="left" className="p-0 w-64 bg-slate-900 border-none text-white">
+               <SheetHeader className="p-6 border-b border-white/5 text-left space-y-0">
                  <SheetTitle className="font-bold text-lg flex items-center gap-2 text-primary">
-                   <Activity className="w-5 h-5" /> {siteName}
+                   <Activity className="w-5 h-5" /> <span className="text-white">{siteName}</span>
                  </SheetTitle>
                </SheetHeader>
                <nav className="p-3 space-y-1">
                  {navItems.map(item => (
-                   <button key={item.id} onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${activeTab === item.id ? 'bg-primary text-white shadow-lg' : 'text-slate-500 hover:bg-slate-50'}`}><item.icon className="w-4 h-4" /> {item.label}</button>
+                   <button 
+                     key={item.id} 
+                     onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }} 
+                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
+                       activeTab === item.id 
+                         ? 'bg-primary text-white shadow-lg' 
+                         : 'text-slate-400 hover:bg-white/10 hover:text-white'
+                     }`}
+                   >
+                     <item.icon className="w-4 h-4" /> {item.label}
+                   </button>
                  ))}
                </nav>
             </SheetContent>
           </Sheet>
-          <div className="flex items-center gap-4"><div className="text-right hidden sm:block"><p className="text-xs font-bold">{user?.displayName}</p><p className="text-[10px] text-muted-foreground">{user?.email}</p></div><Link href="/" className="w-9 h-9 bg-slate-100 rounded-lg flex items-center justify-center hover:bg-primary hover:text-white transition-all"><Home className="w-4 h-4" /></Link></div>
+          <div className="flex items-center gap-4">
+            <div className="text-right hidden sm:block">
+              <p className="text-xs font-bold text-slate-800">{user?.displayName}</p>
+              <p className="text-[10px] text-muted-foreground">{user?.email}</p>
+            </div>
+            <Link href="/" className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center hover:bg-primary hover:text-white transition-all shadow-inner">
+              <Home className="w-4 h-4" />
+            </Link>
+          </div>
         </header>
+
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-6 bg-slate-50/50">
           <div className="max-w-full">
             {activeTab === 'overview' && (
@@ -282,15 +322,15 @@ export default function AdminDashboard() {
                     {l: 'Tổng doanh thu', v: stats.totalRevenue, i: CreditCard, c: 'text-indigo-500'}, 
                     {l: 'GD Chờ (Pending)', v: stats.pendingTx, i: RefreshCw, c: 'text-amber-500'} 
                   ].map((s, idx) => (
-                    <Card key={idx} className="overflow-hidden"><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground truncate w-full">{s.l}</p><h3 className="text-sm sm:text-lg font-black tabular-nums truncate w-full">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
+                    <Card key={idx} className="overflow-hidden border-slate-100 shadow-sm"><CardContent className="p-4 flex flex-col items-center text-center"><div className={`p-2 rounded-lg bg-slate-50 ${s.c} mb-2`}><s.i className="w-4 h-4" /></div><p className="text-[10px] uppercase font-bold text-muted-foreground truncate w-full">{s.l}</p><h3 className="text-sm sm:text-lg font-black tabular-nums truncate w-full">{isMounted ? s.v.toLocaleString() : "..."}</h3></CardContent></Card>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                   <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-none overflow-hidden"><CardContent className="p-6 flex items-center justify-between"><div className="min-w-0"><p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tổng Tài khoản Web</p><h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.totalUsers.toLocaleString() : "..."}</h3></div><div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><Globe className="w-6 h-6 sm:w-8 sm:h-8" /></div></CardContent></Card>
-                   <Card className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-none overflow-hidden"><CardContent className="p-6 flex items-center justify-between"><div className="min-w-0"><p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tài khoản Hết hạn</p><h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.expiredUsers.toLocaleString() : "..."}</h3></div><div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><UserX className="w-6 h-6 sm:w-8 sm:h-8" /></div></CardContent></Card>
+                   <Card className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white border-none overflow-hidden shadow-lg shadow-blue-200"><CardContent className="p-6 flex items-center justify-between"><div className="min-w-0"><p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tổng Tài khoản Web</p><h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.totalUsers.toLocaleString() : "..."}</h3></div><div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><Globe className="w-6 h-6 sm:w-8 sm:h-8" /></div></CardContent></Card>
+                   <Card className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-none overflow-hidden shadow-lg shadow-red-200"><CardContent className="p-6 flex items-center justify-between"><div className="min-w-0"><p className="text-[10px] sm:text-xs font-bold uppercase opacity-80 mb-1 truncate">Tài khoản Hết hạn</p><h3 className="text-2xl sm:text-3xl font-black tabular-nums">{isMounted ? stats.expiredUsers.toLocaleString() : "..."}</h3></div><div className="p-3 sm:p-4 bg-white/10 rounded-2xl backdrop-blur-sm shrink-0"><UserX className="w-6 h-6 sm:w-8 sm:h-8" /></div></CardContent></Card>
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <Card className="lg:col-span-2">
+                  <Card className="lg:col-span-2 border-slate-100 shadow-sm">
                     <CardHeader className="text-center"><CardTitle className="text-sm uppercase tracking-[0.2em] font-black flex items-center justify-center gap-3 text-slate-800"><Activity className="w-5 h-5 text-primary" /> GIÁM SÁT THIẾT BỊ</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                       {routers.map(r => { const h = routersHealth[r.id]; if(!h) return null; return (
@@ -306,7 +346,7 @@ export default function AdminDashboard() {
                       ); })}
                     </CardContent>
                   </Card>
-                  <Card><CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader><CardContent className="space-y-4 text-center"><div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10"><Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} /></div><div className="space-y-2"><p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p><p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ngắt kết nối khi user hết hạn ngay trên thiết bị.</p></div><Button className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}</Button></CardContent></Card>
+                  <Card className="border-slate-100 shadow-sm"><CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader><CardContent className="space-y-4 text-center"><div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10"><Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} /></div><div className="space-y-2"><p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p><p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ngắt kết nối khi user hết hạn ngay trên thiết bị.</p></div><Button className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}</Button></CardContent></Card>
                 </div>
               </div>
             )}
