@@ -70,7 +70,6 @@ interface RouterHealth {
   totalCount: number;
 }
 
-// SCRIPT ON-LOGIN CHUẨN (Đúng 100% yêu cầu)
 const ON_LOGIN_SCRIPT = `:local u $user;
 :local id [/ip hotspot user find where name=$u];
 :local c [/ip hotspot user get $id comment];
@@ -81,11 +80,9 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 /system scheduler remove [find name=("exp-" . $u)];
 }`;
 
-// SCRIPT QUÉT HẾT HẠN CHUẨN (Đúng 100% yêu cầu)
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
 
-# Kiem tra neu ngay co dang mmm/dd/yyyy (kieu cu feb/27/2026)
 :if ($today ~ ".../../....") do={
     :local months "janfebmaraprmayjunjulaugsepoctnovdec"
     :local m [:pick $today 0 3]
@@ -94,7 +91,6 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
     :set dd [:pick $today 4 6]
     :set yy [:pick $today 7 11]
 } else={
-    # Kiem tra neu ngay co dang yyyy-mm-dd (kieu moi 2026-02-27)
     :set yy [:pick $today 0 4]
     :set mm [:pick $today 5 7]
     :set dd [:pick $today 8 10]
@@ -103,7 +99,6 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local curDateNum [:tonum ($yy . $mm . $dd)]
 :log info "MAY QUET: Hom nay la $yy-$mm-$dd (So: $curDateNum)"
 
-# --- XU LY HOTSPOT ---
 /ip hotspot user {
     :foreach i in=[find where comment~"^[0-9]"] do={
         :local uCom [get $i comment]
@@ -111,7 +106,6 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
             :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
             :local expDateNum [:tonum ($eY . $eM . $eD)]
             
-            # Xoa neu ngay het han NHO HON HOAC BANG ngay hom nay
             :if ($expDateNum <= $curDateNum) do={
                 :local uName [get $i name]
                 /ip hotspot active remove [find where user=$uName]
@@ -123,7 +117,6 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
     }
 }
 
-# --- XU LY PPPOE ---
 /ppp secret {
     :foreach i in=[find where comment~"^[0-9]"] do={
         :local uCom [get $i comment]
@@ -141,15 +134,14 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
     }
 }`;
 
-// HÀM CHUẨN HÓA CỰC KỲ KHẮT KHE (Giữ nguyên nội dung, chỉ xử lý ký tự điều khiển hệ điều hành)
 function strictNormalize(str: string): string {
   if (!str) return "";
   return str
-    .replace(/\r/g, "") // Loại bỏ Carriage Return (Windows)
+    .replace(/\r/g, "")
     .split('\n')
-    .map(line => line.trimEnd()) // Xóa khoảng trắng thừa ở cuối dòng nhưng GIỮ dòng trống
+    .map(line => line.trimEnd())
     .join('\n')
-    .trim(); // Xóa trắng ở cực đầu và cực cuối khối
+    .trim();
 }
 
 export default function AdminDashboard() {
@@ -217,22 +209,18 @@ export default function AdminDashboard() {
           const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
           prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
           
-          // 1. KIỂM TRA ON-LOGIN TUYỆT ĐỐI (Toàn bộ Profile trừ default)
           const targetOnLoginNorm = strictNormalize(ON_LOGIN_SCRIPT);
           const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
           const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => {
              return strictNormalize(p['on-login'] || '') === targetOnLoginNorm;
           });
 
-          // 2. KIỂM TRA SYSTEM SCRIPT TUYỆT ĐỐI (Script KiemTraHetHan)
           const targetSystemScriptNorm = strictNormalize(SYSTEM_SCRIPT_CONTENT);
           const scriptFound = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
           const systemScriptOk = !!scriptFound && (strictNormalize(scriptFound.source || '') === targetSystemScriptNorm);
 
-          // 3. KIỂM TRA SCHEDULER TUYỆT ĐỐI
           const schedFound = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
           const interval = (schedFound?.['interval'] || '').toString();
-          // Chấp nhận logic thời gian 24h của MikroTik
           const intervalValid = interval.includes('1d') || interval === '24:00:00' || interval === '1d 00:00:00';
           const schedulerOk = !!schedFound && (schedFound['on-event'] === 'KiemTraHetHan') && intervalValid;
 
@@ -265,7 +253,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (activeTab !== 'overview') return;
     fetchAllHealth();
-    const interval = setInterval(fetchAllHealth, 10000); // 10s một lần để tiết kiệm tài nguyên
+    const interval = setInterval(fetchAllHealth, 10000);
     return () => clearInterval(interval);
   }, [activeTab, fetchAllHealth]);
 
@@ -313,7 +301,6 @@ export default function AdminDashboard() {
   const handleUpdateScripts = async () => {
     setIsUpdatingScript(true);
     for (const r of routers) {
-      // Đẩy nguyên bản không thay đổi 1 dòng nào
       await syncMikroTikAutomation({ host: r.host, port: r.port, username: r.username, password: r.password }, {
         onLoginScript: ON_LOGIN_SCRIPT,
         systemScript: { name: 'KiemTraHetHan', source: SYSTEM_SCRIPT_CONTENT },
@@ -321,8 +308,6 @@ export default function AdminDashboard() {
       });
     }
     toast({ title: "Đã đồng bộ tuyệt đối tập lệnh." });
-    
-    // Kiểm tra lại tức thì để ẩn nút
     await fetchAllHealth();
     setIsUpdatingScript(false);
   };
@@ -340,7 +325,6 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt' },
   ];
 
-  // Logic xác định xem có Router nào CHƯA KHỚP TUYỆT ĐỐI không
   const needsSync = routers.some(r => { 
     const h = routersHealth[r.id]; 
     return h && h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk); 
@@ -348,7 +332,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
-      {/* Sidebar */}
       <aside className="hidden lg:flex w-64 border-r bg-slate-900 flex-col text-white">
         <div className="p-6 font-bold flex items-center gap-2 text-primary mb-4">
           <Activity className="w-5 h-5" /> 
@@ -372,7 +355,7 @@ export default function AdminDashboard() {
         <div className="p-6 border-t border-white/5">
           <Button 
             variant="ghost" 
-            className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10" 
+            className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl" 
             onClick={() => signOut(auth!)}
           >
             <LogOut className="w-4 h-4 mr-2" /> Thoát
@@ -384,13 +367,13 @@ export default function AdminDashboard() {
         <header className="h-16 border-b flex items-center justify-between px-6 bg-white shrink-0 shadow-sm z-10">
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild><Button variant="ghost" size="icon" className="lg:hidden"><Menu /></Button></SheetTrigger>
-            <SheetContent side="left" className="p-0 w-64 bg-slate-900 border-none text-white">
-               <SheetHeader className="p-6 border-b border-white/5 text-left space-y-0">
+            <SheetContent side="left" className="p-0 w-64 bg-slate-900 border-none text-white flex flex-col">
+               <SheetHeader className="p-6 border-b border-white/5 text-left space-y-0 shrink-0">
                  <SheetTitle className="font-bold text-lg flex items-center gap-2 text-primary">
-                   <Activity className="w-5 h-5" /> <span className="text-white">{siteName}</span>
+                   <Activity className="w-5 h-5" /> <span className="text-white uppercase">{siteName}</span>
                  </SheetTitle>
                </SheetHeader>
-               <nav className="p-3 space-y-1">
+               <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
                  {navItems.map(item => (
                    <button 
                      key={item.id} 
@@ -405,6 +388,15 @@ export default function AdminDashboard() {
                    </button>
                  ))}
                </nav>
+               <div className="p-4 border-t border-white/5 shrink-0">
+                  <Button 
+                    variant="ghost" 
+                    className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl" 
+                    onClick={() => { signOut(auth!); setIsMobileMenuOpen(false); }}
+                  >
+                    <LogOut className="w-4 h-4 mr-2" /> Thoát Đăng Nhập
+                  </Button>
+               </div>
             </SheetContent>
           </Sheet>
           <div className="flex items-center gap-4">
