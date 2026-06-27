@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
@@ -190,68 +190,72 @@ export default function AdminDashboard() {
     });
   }, [db, user]);
 
+  const fetchAllHealth = useCallback(async () => {
+    if (routers.length === 0) return;
+    
+    const results = await Promise.all(routers.map(async (r) => {
+      try {
+        const result = await getMikroTikSystemStats({ host: r.host, port: r.port, username: r.username, password: r.password });
+        if (result.success) {
+          const now = Date.now();
+          const prev = prevTrafficMapRef.current[r.id] || { rx: 0, tx: 0, time: now };
+          let rxBytes = 0, txBytes = 0;
+          if (Array.isArray(result.interfaces)) result.interfaces.forEach((i: any) => { rxBytes += parseInt(i['rx-byte'] || '0'); txBytes += parseInt(i['tx-byte'] || '0'); });
+          const timeDiff = (now - prev.time) / 1000;
+          const rxMbps = timeDiff > 0 ? ((rxBytes - prev.rx) * 8) / timeDiff / (1024 * 1024) : 0;
+          const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
+          prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
+          
+          // 1. KIỂM TRA CHÍNH XÁC NỘI DUNG ON-LOGIN TRONG PROFILE
+          const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
+          const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => {
+             const currentOnLogin = (p['on-login'] || '').trim();
+             const expectedOnLogin = ON_LOGIN_SCRIPT.trim();
+             return currentOnLogin === expectedOnLogin;
+          });
+
+          // 2. KIỂM TRA CHÍNH XÁC NỘI DUNG SYSTEM SCRIPT (KiemTraHetHan)
+          const targetScript = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
+          const systemScriptOk = targetScript && (targetScript.source?.trim() === SYSTEM_SCRIPT_CONTENT.trim());
+
+          // 3. KIỂM TRA SCHEDULER (Tên, Lệnh gọi và Khoảng thời gian)
+          const targetScheduler = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
+          const schedulerOk = targetScheduler && 
+                              (targetScheduler['on-event'] === 'KiemTraHetHan') && 
+                              (targetScheduler['interval'] === '1d 00:00:00' || targetScheduler['interval'] === '24:00:00');
+
+          return {
+            id: r.id, 
+            name: r.name,
+            configName: r.name,
+            cpu: result.resource['cpu-load'] || '0',
+            ram: Math.round(((parseInt(result.resource['total-memory']) - parseInt(result.resource['free-memory'])) / parseInt(result.resource['total-memory'])) * 100).toString(),
+            rx: Math.max(0, rxMbps).toFixed(2) + ' Mbps', tx: Math.max(0, txMbps).toFixed(2) + ' Mbps',
+            status: 'online' as const, isLoading: false,
+            onLoginOk: allOnLoginMatch,
+            systemScriptOk: !!systemScriptOk,
+            schedulerOk: !!schedulerOk,
+            onlineCount: result.activeOnlineCount || 0,
+            totalCount: result.totalUserCount || 0
+          };
+        }
+        return { id: r.id, name: r.name, configName: r.name, status: 'offline' as const, isLoading: false };
+      } catch (e) { return { id: r.id, name: r.name, configName: r.name, status: 'offline' as const, isLoading: false }; }
+    }));
+
+    setRoutersHealth(prev => {
+      const next = { ...prev };
+      results.forEach(res => { next[res.id] = { ...next[res.id], ...res }; });
+      return next;
+    });
+  }, [routers]);
+
   useEffect(() => {
-    if (routers.length === 0 || activeTab !== 'overview') return;
-    const fetchAllHealth = async () => {
-      const results = await Promise.all(routers.map(async (r) => {
-        try {
-          const result = await getMikroTikSystemStats({ host: r.host, port: r.port, username: r.username, password: r.password });
-          if (result.success) {
-            const now = Date.now();
-            const prev = prevTrafficMapRef.current[r.id] || { rx: 0, tx: 0, time: now };
-            let rxBytes = 0, txBytes = 0;
-            if (Array.isArray(result.interfaces)) result.interfaces.forEach((i: any) => { rxBytes += parseInt(i['rx-byte'] || '0'); txBytes += parseInt(i['tx-byte'] || '0'); });
-            const timeDiff = (now - prev.time) / 1000;
-            const rxMbps = timeDiff > 0 ? ((rxBytes - prev.rx) * 8) / timeDiff / (1024 * 1024) : 0;
-            const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
-            prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
-            
-            // 1. KIỂM TRA CHÍNH XÁC NỘI DUNG ON-LOGIN TRONG PROFILE
-            const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
-            const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => {
-               const currentOnLogin = (p['on-login'] || '').trim();
-               const expectedOnLogin = ON_LOGIN_SCRIPT.trim();
-               return currentOnLogin === expectedOnLogin;
-            });
-
-            // 2. KIỂM TRA CHÍNH XÁC NỘI DUNG SYSTEM SCRIPT (KiemTraHetHan)
-            const targetScript = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
-            const systemScriptOk = targetScript && (targetScript.source?.trim() === SYSTEM_SCRIPT_CONTENT.trim());
-
-            // 3. KIỂM TRA SCHEDULER (Tên, Lệnh gọi và Khoảng thời gian)
-            const targetScheduler = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-            const schedulerOk = targetScheduler && 
-                                (targetScheduler['on-event'] === 'KiemTraHetHan') && 
-                                (targetScheduler['interval'] === '1d 00:00:00' || targetScheduler['interval'] === '24:00:00');
-
-            return {
-              id: r.id, 
-              name: r.name,
-              configName: r.name,
-              cpu: result.resource['cpu-load'] || '0',
-              ram: Math.round(((parseInt(result.resource['total-memory']) - parseInt(result.resource['free-memory'])) / parseInt(result.resource['total-memory'])) * 100).toString(),
-              rx: Math.max(0, rxMbps).toFixed(2) + ' Mbps', tx: Math.max(0, txMbps).toFixed(2) + ' Mbps',
-              status: 'online' as const, isLoading: false,
-              onLoginOk: allOnLoginMatch,
-              systemScriptOk: !!systemScriptOk,
-              schedulerOk: !!schedulerOk,
-              onlineCount: result.activeOnlineCount || 0,
-              totalCount: result.totalUserCount || 0
-            };
-          }
-          return { id: r.id, name: r.name, configName: r.name, status: 'offline' as const, isLoading: false };
-        } catch (e) { return { id: r.id, name: r.name, configName: r.name, status: 'offline' as const, isLoading: false }; }
-      }));
-      setRoutersHealth(prev => {
-        const next = { ...prev };
-        results.forEach(res => { next[res.id] = { ...next[res.id], ...res }; });
-        return next;
-      });
-    };
+    if (activeTab !== 'overview') return;
     fetchAllHealth();
     const interval = setInterval(fetchAllHealth, 5000);
     return () => clearInterval(interval);
-  }, [routers, activeTab]);
+  }, [activeTab, fetchAllHealth]);
 
   useEffect(() => {
     if (!db || !user) return;
@@ -304,6 +308,9 @@ export default function AdminDashboard() {
       });
     }
     toast({ title: "Đã đồng bộ tập lệnh tự động hóa." });
+    
+    // YÊU CẦU KIỂM TRA LẠI TỨC THÌ
+    await fetchAllHealth();
     setIsUpdatingScript(false);
   };
 
@@ -320,6 +327,7 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt' },
   ];
 
+  // Logic xác định xem có bất kỳ Router nào chưa chuẩn script không
   const needsSync = routers.some(r => { 
     const h = routersHealth[r.id]; 
     return h && h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk); 
@@ -450,7 +458,42 @@ export default function AdminDashboard() {
                       ); })}
                     </CardContent>
                   </Card>
-                  <Card className="border-slate-100 shadow-sm"><CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader><CardContent className="space-y-4 text-center"><div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10"><Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} /></div><div className="space-y-2"><p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p><p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ghi đè cấu hình chuẩn nếu phát hiện sai lệch.</p></div><Button className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}</Button></CardContent></Card>
+                  <Card className="border-slate-100 shadow-sm">
+                    <CardHeader className="text-center">
+                      <CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-center">
+                      {needsSync ? (
+                        <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+                          <div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10">
+                            <Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} />
+                          </div>
+                          <div className="space-y-2">
+                            <p className="text-xs text-slate-700 font-medium">Phát hiện cấu hình trên Router chưa khớp với hệ thống.</p>
+                            <p className="text-[10px] text-muted-foreground italic px-4">Nhấn nút bên dưới để tự động ghi đè On-login và Script chuẩn.</p>
+                          </div>
+                          <Button 
+                            className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold transition-all active:scale-95" 
+                            onClick={handleUpdateScripts} 
+                            disabled={isUpdatingScript}
+                          >
+                            {isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} 
+                            Cấu hình ngay
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-4 animate-in fade-in zoom-in duration-500">
+                          <div className="p-4 bg-emerald-50 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-emerald-500 shadow-inner border border-emerald-100">
+                            <CheckCircle2 className="w-8 h-8" />
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-xs text-emerald-700 font-black uppercase tracking-wider">Hệ thống tối ưu</p>
+                            <p className="text-[10px] text-muted-foreground italic px-4">Tất cả kịch bản tự động hóa đang hoạt động chuẩn xác.</p>
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                 </div>
               </div>
             )}
