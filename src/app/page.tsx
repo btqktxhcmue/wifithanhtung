@@ -143,32 +143,43 @@ export default function LandingPage() {
       <header 
         className={cn(
           "fixed top-0 w-full z-50 transition-all duration-500",
-          isScrolled 
-            ? `${themeBgColor} shadow-xl py-3 border-b border-white/10` 
-            : "bg-transparent py-6"
+          "bg-white shadow-sm py-3 sm:shadow-none sm:py-6 sm:bg-transparent",
+          isScrolled && "sm:bg-[#3B82F6] sm:shadow-xl sm:py-3"
         )}
         style={{
-          backgroundImage: isScrolled ? cloudPattern : 'none',
+          backgroundImage: (isScrolled && isMounted && window.innerWidth >= 640) ? cloudPattern : 'none',
           backgroundSize: '800px 800px'
         }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-white/20 border border-white/20 shadow-lg backdrop-blur-md">
-              <Wifi className="w-6 h-6 text-white" />
+            <div className={cn(
+              "p-2 rounded-xl border shadow-lg backdrop-blur-md transition-colors",
+              "bg-primary/10 border-primary/20 sm:bg-white/20 sm:border-white/20"
+            )}>
+              <Wifi className="w-6 h-6 text-primary sm:text-white" />
             </div>
-            <span className="text-xl font-black font-headline text-white uppercase tracking-tight">{siteName}</span>
+            <span className="text-xl font-black font-headline uppercase tracking-tight text-slate-900 sm:text-white">
+              {siteName}
+            </span>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/admin/login" className="text-[10px] font-black uppercase tracking-widest px-6 py-2.5 rounded-full bg-white/10 text-white border border-white/20 hover:bg-white hover:text-primary transition-all">
+            <Link 
+              href="/admin/login" 
+              className={cn(
+                "text-[10px] font-black uppercase tracking-widest px-6 py-2.5 rounded-full transition-all border",
+                "bg-slate-100 text-slate-600 border-slate-200 hover:bg-primary hover:text-white",
+                "sm:bg-white/10 sm:text-white sm:border-white/20 sm:hover:bg-white sm:hover:text-primary"
+              )}
+            >
               Quản trị
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-grow">
-        <section className={cn("relative h-[250px] lg:h-[300px] flex items-center justify-center overflow-hidden", themeBgColor)}>
+      <main className="flex-grow pt-[64px] sm:pt-0">
+        <section className={cn("hidden sm:flex relative h-[250px] lg:h-[300px] items-center justify-center overflow-hidden", themeBgColor)}>
           <div className="absolute inset-0 opacity-100" style={{ backgroundImage: cloudPattern, backgroundSize: '800px 800px' }} />
           <div className="max-w-7xl mx-auto px-4 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-12 sm:mt-16">
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight tracking-tighter mb-3">
