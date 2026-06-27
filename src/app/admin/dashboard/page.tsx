@@ -193,12 +193,10 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (routers.length === 0 || activeTab !== 'overview') return;
     const fetchAllHealth = async () => {
-      let totalOnline = 0;
       const results = await Promise.all(routers.map(async (r) => {
         try {
           const result = await getMikroTikSystemStats({ host: r.host, port: r.port, username: r.username, password: r.password });
           if (result.success) {
-            totalOnline += (result.activeOnlineCount || 0);
             const now = Date.now();
             const prev = prevTrafficMapRef.current[r.id] || { rx: 0, tx: 0, time: now };
             let rxBytes = 0, txBytes = 0;
@@ -210,7 +208,6 @@ export default function AdminDashboard() {
             
             // 1. KIỂM TRA CHÍNH XÁC NỘI DUNG ON-LOGIN TRONG PROFILE
             const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
-            // So sánh từng dòng nội dung on-login với ON_LOGIN_SCRIPT chuẩn
             const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => {
                const currentOnLogin = (p['on-login'] || '').trim();
                const expectedOnLogin = ON_LOGIN_SCRIPT.trim();
@@ -219,14 +216,13 @@ export default function AdminDashboard() {
 
             // 2. KIỂM TRA CHÍNH XÁC NỘI DUNG SYSTEM SCRIPT (KiemTraHetHan)
             const targetScript = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
-            const currentScriptSource = (targetScript?.source || '').trim();
-            const expectedScriptSource = SYSTEM_SCRIPT_CONTENT.trim();
-            const systemScriptOk = targetScript && (currentScriptSource === expectedScriptSource);
+            const systemScriptOk = targetScript && (targetScript.source?.trim() === SYSTEM_SCRIPT_CONTENT.trim());
 
-            // 3. KIỂM TRA SCHEDULER
+            // 3. KIỂM TRA SCHEDULER (Tên, Lệnh gọi và Khoảng thời gian)
             const targetScheduler = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-            // Scheduler OK nếu nó tồn tại và gọi đúng tên script 'KiemTraHetHan'
-            const schedulerOk = targetScheduler && (targetScheduler['on-event'] === 'KiemTraHetHan');
+            const schedulerOk = targetScheduler && 
+                                (targetScheduler['on-event'] === 'KiemTraHetHan') && 
+                                (targetScheduler['interval'] === '1d 00:00:00' || targetScheduler['interval'] === '24:00:00');
 
             return {
               id: r.id, 
@@ -251,7 +247,6 @@ export default function AdminDashboard() {
         results.forEach(res => { next[res.id] = { ...next[res.id], ...res }; });
         return next;
       });
-      setStats(prev => ({ ...prev, activeUsers: totalOnline }));
     };
     fetchAllHealth();
     const interval = setInterval(fetchAllHealth, 5000);
@@ -325,8 +320,10 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt' },
   ];
 
-  // Chỉ báo đồng bộ cần thiết khi script chưa đúng mẫu
-  const needsSync = routers.some(r => { const h = routersHealth[r.id]; return h && h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk); });
+  const needsSync = routers.some(r => { 
+    const h = routersHealth[r.id]; 
+    return h && h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk); 
+  });
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
@@ -431,7 +428,6 @@ export default function AdminDashboard() {
                           <div className="grid grid-cols-2 gap-6 text-[10px] font-bold px-1"><div className="space-y-1.5"><div className="flex justify-between items-center"><span className="text-slate-500">CPU LOAD</span><span>{h.cpu}%</span></div><Progress value={parseInt(h.cpu)} className="h-1.5 bg-slate-100" /></div><div className="space-y-1.5"><div className="flex justify-between items-center"><span className="text-slate-500">RAM USAGE</span><span>{h.ram}%</span></div><Progress value={parseInt(h.ram)} className="h-1.5 bg-slate-100" /></div></div>
                           <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]"><div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg truncate"><ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}</div><div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg truncate"><ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}</div></div>
                           
-                          {/* TRẠNG THÁI KIỂM TRA NỘI DUNG SCRIPT CHI TIẾT */}
                           <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed">
                             <div className="flex flex-col items-center gap-1">
                               <span>On-Login</span>
@@ -446,7 +442,7 @@ export default function AdminDashboard() {
                               {h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
                             </div>
                             <div className="flex flex-col items-center gap-1">
-                              <span>Người dùng</span>
+                              <span>Trạng thái</span>
                               <span className="text-primary font-black text-[11px] tabular-nums">{h.onlineCount} Online</span>
                             </div>
                           </div>
@@ -454,7 +450,7 @@ export default function AdminDashboard() {
                       ); })}
                     </CardContent>
                   </Card>
-                  <Card className="border-slate-100 shadow-sm"><CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader><CardContent className="space-y-4 text-center"><div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10"><Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} /></div><div className="space-y-2"><p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p><p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ngắt kết nối khi user hết hạn ngay trên thiết bị.</p></div><Button className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}</Button></CardContent></Card>
+                  <Card className="border-slate-100 shadow-sm"><CardHeader className="text-center"><CardTitle className="text-sm font-bold uppercase tracking-wider">Hệ thống Tự động</CardTitle></CardHeader><CardContent className="space-y-4 text-center"><div className="p-4 bg-primary/5 rounded-full w-16 h-16 mx-auto flex items-center justify-center text-primary shadow-inner border border-primary/10"><Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} /></div><div className="space-y-2"><p className="text-xs text-slate-700 font-medium">Đồng bộ tập lệnh quét hết hạn và On-login script cho MikroTik.</p><p className="text-[10px] text-muted-foreground italic">Giúp hệ thống tự động ghi đè cấu hình chuẩn nếu phát hiện sai lệch.</p></div><Button className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold" onClick={handleUpdateScripts} disabled={isUpdatingScript || !needsSync}>{isUpdatingScript ? <RefreshCw className="animate-spin mr-2" /> : <Zap className="mr-2" />} {needsSync ? 'Cấu hình ngay' : 'Đã tối ưu hóa'}</Button></CardContent></Card>
                 </div>
               </div>
             )}

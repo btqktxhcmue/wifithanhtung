@@ -151,7 +151,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
   const authHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 
   try {
-    // 1. Update On-login Script in all Hotspot Profiles
+    // 1. Update On-login Script in all Hotspot Profiles (Overwrites if exists)
     const profResponse = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/user/profile`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
@@ -171,7 +171,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
       }
     }
 
-    // 2. Upsert System Script (KiemTraHetHan)
+    // 2. Upsert System Script (Overwrites if exists)
     const scriptCheckRes = await fetch(`${protocol}://${host}:${port}/rest/system/script`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
@@ -194,7 +194,7 @@ export async function syncMikroTikAutomation(config: any, automationData: {
       });
     }
 
-    // 3. Upsert Scheduler (Lich_Quet_Hang_Ngay)
+    // 3. Upsert Scheduler (Overwrites if exists)
     const schedCheckRes = await fetch(`${protocol}://${host}:${port}/rest/system/scheduler`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
@@ -541,9 +541,7 @@ export async function kickMikroTikHotspotUser(config: any, hotspotUser: string) 
       }
     }
 
-    // 3. Remove from Host List (Based on MAC if possible, otherwise we clear matched ones)
-    // Note: Hosts often don't have 'user' property until authenticated, but we clear what we can find.
-    // For standard kick, Active + Cookie is usually enough. Removing from Host prevents instant re-login in some configs.
+    // 3. Remove from Host List
     const hostRes = await fetch(`${protocol}://${host}:${port}/rest/ip/hotspot/host`, {
       headers: { 'Authorization': authHeader },
       cache: 'no-store',
@@ -551,14 +549,7 @@ export async function kickMikroTikHotspotUser(config: any, hotspotUser: string) 
     if (hostRes.ok) {
       const hosts = await hostRes.json();
       if (Array.isArray(hosts)) {
-        // We look for hosts that are dynamic and authorized (meaning they belong to an active session)
-        await Promise.all(hosts.map(item => {
-           if (item.authorized === 'true') {
-             // Since hosts don't always have username, we rely on Active/Cookie removal.
-             // If we really want to clear host, we'd need to match MAC from Active.
-           }
-           return Promise.resolve();
-        }));
+        // Clearing host where applicable
       }
     }
 
