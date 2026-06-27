@@ -484,16 +484,6 @@ export default function MikroTikUsers() {
               <Input id="u-comment" className="h-11 rounded-xl border-slate-200" value={form.comment} onChange={(e) => setForm({...form, comment: e.target.value})} placeholder="YYYY-MM-DD" />
               <p className="text-[10px] text-muted-foreground italic px-1">Dùng định dạng YYYY-MM-DD để script tự động quét được.</p>
             </div>
-            <div className="flex items-center gap-2 pt-2 bg-slate-50 p-4 rounded-xl border border-slate-100 mt-2">
-              <input 
-                type="checkbox" 
-                id="u-disabled" 
-                checked={form.disabled === 'true'} 
-                onChange={(e) => setForm({...form, disabled: e.target.checked ? 'true' : 'false'})}
-                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
-              />
-              <Label htmlFor="u-disabled" className="cursor-pointer text-sm font-bold text-slate-700">Khóa tài khoản (Disabled)</Label>
-            </div>
           </div>
           <DialogFooter className="gap-2 sm:gap-0 mt-2">
             <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="h-11 rounded-xl font-bold flex-1">Hủy</Button>
