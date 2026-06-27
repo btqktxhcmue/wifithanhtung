@@ -7,7 +7,7 @@ import { format, addHours, addDays, addMonths, isAfter } from 'date-fns';
 
 /**
  * WEBHOOK CHO MUA4G.COM
- * Nhận diện Admin dựa trên giao dịch khớp và xác thực Signature
+ * Nhận diện Admin dựa trên giao dịch khớp và xác thực Signature từ cấu hình Admin đó
  */
 
 export async function POST(req: NextRequest) {
@@ -40,16 +40,15 @@ export async function POST(req: NextRequest) {
     const incomingSignature = (body.signature || "").toString().trim();
     
     // 1. TRÍCH XUẤT USERNAME TỪ COMMENT
-    // Mẫu comment: "WIFI user123" hoặc "user123"
     const contentParts = comment.split(/[ _]/);
     const usernamePart = contentParts.pop()?.trim() || "";
 
     if (amountNum <= 0 || !usernamePart || !incomingSignature) {
-      await logEvent(`Lỗi: Thiếu dữ liệu quan trọng (Tiền: ${amountNum}, User: ${usernamePart}, Sig: ${incomingSignature ? 'Có' : 'Không'})`, 'error');
+      await logEvent(`Lỗi: Dữ liệu không hợp lệ hoặc thiếu Signature từ Mua4G.`, 'error');
       return NextResponse.json({ success: false, message: 'Invalid data' });
     }
 
-    // 2. TÌM GIAO DỊCH TRONG TOÀN HỆ THỐNG (COLLECTION GROUP)
+    // 2. TÌM GIAO DỊCH TRONG TOÀN HỆ THỐNG ĐỂ XÁC ĐỊNH ADMIN
     const txGroupQuery = query(collectionGroup(db, 'transactions'));
     const txSnapshot = await getDocs(txGroupQuery);
     
@@ -64,7 +63,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!targetTxDoc) {
-      await logEvent(`Thất bại: Không tìm thấy GD PENDING khớp với ${usernamePart} (${amountNum}đ)`, 'error');
+      await logEvent(`Thất bại: Không tìm thấy giao dịch đang chờ khớp với User: ${usernamePart} (${amountNum}đ)`, 'error');
       return NextResponse.json({ success: false, message: 'Transaction not found' });
     }
 
@@ -72,31 +71,36 @@ export async function POST(req: NextRequest) {
     const txData = targetTxDoc.data();
     const actualAdminId = targetTxRef.path.split('/')[1];
 
-    // 3. XÁC THỰC SIGNATURE CỦA ADMIN
+    // 3. XÁC THỰC SIGNATURE TỪ CẤU HÌNH CỦA ADMIN ĐÓ
     const paymentRef = doc(db, 'admins', actualAdminId, 'settings', 'payment');
     const paymentSnap = await getDoc(paymentRef);
     const dbSignature = paymentSnap.exists() ? (paymentSnap.data().mua4gSignature || "") : "";
 
-    if (dbSignature && incomingSignature !== dbSignature) {
-      await logEvent(`Lỗi 403: Sai Signature cho Admin ${actualAdminId}.`, 'error', actualAdminId);
+    if (!dbSignature) {
+      await logEvent(`Lỗi: Admin ${actualAdminId} chưa cấu hình Mua4G Signature.`, 'error', actualAdminId);
+      return NextResponse.json({ success: false, message: 'Admin signature not configured' }, { status: 403 });
+    }
+
+    if (incomingSignature !== dbSignature) {
+      await logEvent(`Lỗi 403: Sai Signature. Có thể đây là yêu cầu giả mạo.`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: 'Invalid signature' }, { status: 403 });
     }
 
-    await logEvent(`Xác thực thành công. Đang kích hoạt cho Admin: ${actualAdminId}`, 'info', actualAdminId);
+    await logEvent(`Xác thực Mua4G thành công. Đang tiến hành kích hoạt...`, 'info', actualAdminId);
 
     // 4. LẤY CẤU HÌNH THIẾT BỊ
     const routerSnap = await getDoc(doc(db, 'admins', actualAdminId, 'routers', txData.routerId));
     const planSnap = await getDoc(doc(db, 'admins', actualAdminId, 'plans', txData.planId));
 
     if (!routerSnap.exists() || !planSnap.exists()) {
-      await logEvent(`Lỗi: Thiếu cấu hình Router/Gói cước.`, 'error', actualAdminId);
+      await logEvent(`Lỗi: Không tìm thấy cấu hình Router/Gói cước của Admin.`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: 'Config missing' });
     }
 
     const routerConfig = routerSnap.data();
     const planConfig = planSnap.data();
 
-    // 5. TÍNH TOÁN NGÀY HẾT HẠN
+    // 5. TÍNH TOÁN NGÀY HẾT HẠN (CỘNG DỒN)
     const userFsId = txData.username.replace(/[^a-zA-Z0-9]/g, '_');
     const userRef = doc(db, 'admins', actualAdminId, 'hotspot_users', userFsId);
     const existingUserSnap = await getDoc(userRef);
@@ -123,7 +127,7 @@ export async function POST(req: NextRequest) {
     const expiryDate = calculateExpiry(planConfig.duration, txData.months || "1", currentExpiry);
     const expiryStr = format(expiryDate, 'yyyy-MM-dd');
 
-    // 6. ĐỒNG BỘ MIKROTIK
+    // 6. ĐỒNG BỘ LÊN ROUTER MIKROTIK
     const mtAuth = {
       host: routerConfig.host, port: routerConfig.port,
       username: routerConfig.username, password: routerConfig.password
@@ -149,14 +153,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (!mtResult.success) {
-      await logEvent(`Lỗi MikroTik: ${mtResult.message}`, 'error', actualAdminId);
+      await logEvent(`Lỗi Router MikroTik: ${mtResult.message}`, 'error', actualAdminId);
       return NextResponse.json({ success: false, message: mtResult.message });
     }
 
-    // 7. CẬP NHẬT GIAO DỊCH
+    // 7. CẬP NHẬT TRẠNG THÁI GIAO DỊCH VÀ NGƯỜI DÙNG
     await updateDoc(targetTxRef, { 
       status: 'success', 
-      webhookLog: `Mua4G xác nhận. Mã GD: ${body.tranId || 'N/A'}. Hết hạn: ${expiryStr}`,
+      webhookLog: `Mua4G OK. Mã GD: ${body.tranId || 'N/A'}. Hết hạn: ${expiryStr}`,
       referenceCode: body.tranId?.toString() || '',
       activatedAt: serverTimestamp()
     });
@@ -170,7 +174,7 @@ export async function POST(req: NextRequest) {
     }, { merge: true });
 
     await logEvent(`[THÀNH CÔNG] Đã kích hoạt cho ${txData.username}. Hết hạn mới: ${expiryStr}`, 'success', actualAdminId);
-    return NextResponse.json({ success: true, message: 'OK' });
+    return NextResponse.json({ success: true, message: 'Activated successfully' });
 
   } catch (error: any) {
     console.error("Mua4G Webhook Error:", error);
