@@ -70,7 +70,7 @@ interface RouterHealth {
   totalCount: number;
 }
 
-// SCRIPT ON-LOGIN CHUẨN (Dùng để nạp)
+// SCRIPT ON-LOGIN CHUẨN (Đúng 100% yêu cầu)
 const ON_LOGIN_SCRIPT = `:local u $user;
 :local id [/ip hotspot user find where name=$u];
 :local c [/ip hotspot user get $id comment];
@@ -81,7 +81,7 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 /system scheduler remove [find name=("exp-" . $u)];
 }`;
 
-// SCRIPT QUÉT HẾT HẠN CHUẨN (Dùng để nạp)
+// SCRIPT QUÉT HẾT HẠN CHUẨN (Đúng 100% yêu cầu)
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
 
@@ -141,15 +141,15 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
     }
 }`;
 
-// HÀM CHUẨN HÓA ĐỂ SO SÁNH (Loại bỏ khoảng trắng, xuống dòng khác biệt)
-function normalizeScript(str: string): string {
+// HÀM CHUẨN HÓA CỰC KỲ KHẮT KHE (Giữ nguyên nội dung, chỉ xử lý ký tự điều khiển hệ điều hành)
+function strictNormalize(str: string): string {
   if (!str) return "";
   return str
-    .replace(/\r/g, "") // Loại bỏ carriage return
+    .replace(/\r/g, "") // Loại bỏ Carriage Return (Windows)
     .split('\n')
-    .map(line => line.trim()) // Trim từng dòng
-    .filter(line => line.length > 0 && !line.startsWith("#")) // Loại bỏ dòng trống và dòng comment
-    .join('\n');
+    .map(line => line.trimEnd()) // Xóa khoảng trắng thừa ở cuối dòng nhưng GIỮ dòng trống
+    .join('\n')
+    .trim(); // Xóa trắng ở cực đầu và cực cuối khối
 }
 
 export default function AdminDashboard() {
@@ -217,40 +217,36 @@ export default function AdminDashboard() {
           const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
           prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
           
-          // 1. KIỂM TRA ON-LOGIN (Chuẩn hóa trước khi so sánh)
-          const expectedOnLoginNormalized = normalizeScript(ON_LOGIN_SCRIPT);
+          // 1. KIỂM TRA ON-LOGIN TUYỆT ĐỐI (Toàn bộ Profile trừ default)
+          const targetOnLoginNorm = strictNormalize(ON_LOGIN_SCRIPT);
           const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
           const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => {
-             const currentOnLoginNormalized = normalizeScript(p['on-login'] || '');
-             return currentOnLoginNormalized.includes(expectedOnLoginNormalized) || currentOnLoginNormalized === expectedOnLoginNormalized;
+             return strictNormalize(p['on-login'] || '') === targetOnLoginNorm;
           });
 
-          // 2. KIỂM TRA SYSTEM SCRIPT (Chuẩn hóa trước khi so sánh)
-          const expectedSystemScriptNormalized = normalizeScript(SYSTEM_SCRIPT_CONTENT);
-          const targetScript = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
-          const currentSystemScriptNormalized = normalizeScript(targetScript?.source || '');
-          const systemScriptOk = !!targetScript && (currentSystemScriptNormalized === expectedSystemScriptNormalized || currentSystemScriptNormalized.includes("curDateNum"));
+          // 2. KIỂM TRA SYSTEM SCRIPT TUYỆT ĐỐI (Script KiemTraHetHan)
+          const targetSystemScriptNorm = strictNormalize(SYSTEM_SCRIPT_CONTENT);
+          const scriptFound = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
+          const systemScriptOk = !!scriptFound && (strictNormalize(scriptFound.source || '') === targetSystemScriptNorm);
 
-          // 3. KIỂM TRA SCHEDULER (Linh hoạt interval)
-          const targetScheduler = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
-          const interval = (targetScheduler?.['interval'] || '').toString();
-          // Chấp nhận: 1d 00:00:00, 24:00:00, 1d
-          const intervalOk = interval.includes('1d') || interval === '24:00:00' || interval === '1d 00:00:00';
-          const schedulerOk = !!targetScheduler && 
-                              (targetScheduler['on-event'] === 'KiemTraHetHan') && 
-                              intervalOk;
+          // 3. KIỂM TRA SCHEDULER TUYỆT ĐỐI
+          const schedFound = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
+          const interval = (schedFound?.['interval'] || '').toString();
+          // Chấp nhận logic thời gian 24h của MikroTik
+          const intervalValid = interval.includes('1d') || interval === '24:00:00' || interval === '1d 00:00:00';
+          const schedulerOk = !!schedFound && (schedFound['on-event'] === 'KiemTraHetHan') && intervalValid;
 
           return {
             id: r.id, 
             name: r.name,
             configName: r.name,
             cpu: result.resource['cpu-load'] || '0',
-            ram: Math.round(((parseInt(result.resource['total-memory']) - parseInt(result.resource['free-memory'])) / parseInt(result.resource['total-memory'])) * 100).toString(),
+            ram: result.resource['total-memory'] ? Math.round(((parseInt(result.resource['total-memory']) - parseInt(result.resource['free-memory'])) / parseInt(result.resource['total-memory'])) * 100).toString() : '0',
             rx: Math.max(0, rxMbps).toFixed(2) + ' Mbps', tx: Math.max(0, txMbps).toFixed(2) + ' Mbps',
             status: 'online' as const, isLoading: false,
             onLoginOk: allOnLoginMatch,
-            systemScriptOk: !!systemScriptOk,
-            schedulerOk: !!schedulerOk,
+            systemScriptOk: systemScriptOk,
+            schedulerOk: schedulerOk,
             onlineCount: result.activeOnlineCount || 0,
             totalCount: result.totalUserCount || 0
           };
@@ -269,7 +265,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (activeTab !== 'overview') return;
     fetchAllHealth();
-    const interval = setInterval(fetchAllHealth, 5000);
+    const interval = setInterval(fetchAllHealth, 10000); // 10s một lần để tiết kiệm tài nguyên
     return () => clearInterval(interval);
   }, [activeTab, fetchAllHealth]);
 
@@ -317,15 +313,16 @@ export default function AdminDashboard() {
   const handleUpdateScripts = async () => {
     setIsUpdatingScript(true);
     for (const r of routers) {
+      // Đẩy nguyên bản không thay đổi 1 dòng nào
       await syncMikroTikAutomation({ host: r.host, port: r.port, username: r.username, password: r.password }, {
         onLoginScript: ON_LOGIN_SCRIPT,
         systemScript: { name: 'KiemTraHetHan', source: SYSTEM_SCRIPT_CONTENT },
         scheduler: { name: 'Lich_Quet_Hang_Ngay', onEvent: 'KiemTraHetHan', interval: '1d 00:00:00' }
       });
     }
-    toast({ title: "Đã đồng bộ tập lệnh tự động hóa." });
+    toast({ title: "Đã đồng bộ tuyệt đối tập lệnh." });
     
-    // YÊU CẦU KIỂM TRA LẠI TỨC THÌ
+    // Kiểm tra lại tức thì để ẩn nút
     await fetchAllHealth();
     setIsUpdatingScript(false);
   };
@@ -343,7 +340,7 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt' },
   ];
 
-  // Logic xác định xem có bất kỳ Router nào chưa chuẩn script không
+  // Logic xác định xem có Router nào CHƯA KHỚP TUYỆT ĐỐI không
   const needsSync = routers.some(r => { 
     const h = routersHealth[r.id]; 
     return h && h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk); 
@@ -453,15 +450,15 @@ export default function AdminDashboard() {
                           <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]"><div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg truncate"><ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}</div><div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg truncate"><ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}</div></div>
                           
                           <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed">
-                            <div className="flex flex-col items-center gap-1">
+                            <div className="flex flex-col items-center gap-1" title="Toàn bộ User Profile trừ default phải khớp tuyệt đối">
                               <span>On-Login</span>
                               {h.onLoginOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
                             </div>
-                            <div className="flex flex-col items-center gap-1">
+                            <div className="flex flex-col items-center gap-1" title="Script KiemTraHetHan phải khớp từng chữ">
                               <span>System Script</span>
                               {h.systemScriptOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
                             </div>
-                            <div className="flex flex-col items-center gap-1">
+                            <div className="flex flex-col items-center gap-1" title="Lich_Quet_Hang_Ngay phải đúng on-event và interval">
                               <span>Scheduler</span>
                               {h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
                             </div>
@@ -485,8 +482,8 @@ export default function AdminDashboard() {
                             <Sparkles className={isUpdatingScript ? 'animate-pulse' : ''} />
                           </div>
                           <div className="space-y-2">
-                            <p className="text-xs text-slate-700 font-medium">Phát hiện cấu hình trên Router chưa khớp với hệ thống.</p>
-                            <p className="text-[10px] text-muted-foreground italic px-4">Nhấn nút bên dưới để tự động ghi đè On-login và Script chuẩn.</p>
+                            <p className="text-xs text-slate-700 font-medium text-red-600 font-bold">Phát hiện sai lệch cấu hình!</p>
+                            <p className="text-[10px] text-muted-foreground italic px-4">Nhấn nút bên dưới để ghi đè tập lệnh chuẩn tuyệt đối.</p>
                           </div>
                           <Button 
                             className="w-full h-12 shadow-lg shadow-primary/10 rounded-xl font-bold transition-all active:scale-95" 
@@ -504,7 +501,7 @@ export default function AdminDashboard() {
                           </div>
                           <div className="space-y-1">
                             <p className="text-xs text-emerald-700 font-black uppercase tracking-wider">Hệ thống tối ưu</p>
-                            <p className="text-[10px] text-muted-foreground italic px-4">Tất cả kịch bản tự động hóa đang hoạt động chuẩn xác.</p>
+                            <p className="text-[10px] text-muted-foreground italic px-4">Toàn bộ kịch bản tự động hóa khớp tuyệt đối từng dòng.</p>
                           </div>
                         </div>
                       )}
