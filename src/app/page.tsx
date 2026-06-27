@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, Suspense } from 'react';
@@ -136,14 +135,11 @@ export default function LandingPage() {
     }
   };
 
-  // Topographic pattern SVG
   const cloudPattern = `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.15' stroke-width='1.5'%3E%3Cpath d='M-100 100 Q 100 50 200 150 T 400 100 T 600 200 T 900 150' /%3E%3Cpath d='M-100 200 Q 150 150 250 250 T 450 200 T 650 300 T 950 250' /%3E%3Cpath d='M-100 300 Q 100 250 200 350 T 400 300 T 600 400 T 900 350' /%3E%3Cpath d='M-100 400 Q 150 350 250 450 T 450 400 T 650 500 T 950 450' /%3E%3Cpath d='M-100 500 Q 100 450 200 550 T 400 500 T 600 600 T 900 550' /%3E%3Cpath d='M-100 600 Q 150 550 250 650 T 450 600 T 650 700 T 950 650' /%3E%3Cpath d='M-100 700 Q 100 650 200 750 T 400 700 T 600 800 T 900 750' /%3E%3C/g%3E%3C/svg%3E")`;
-
   const themeBgColor = "bg-[#3B82F6]"; 
 
   return (
     <div className="flex flex-col min-h-screen bg-white text-slate-900">
-      {/* AppBar */}
       <header 
         className={cn(
           "fixed top-0 w-full z-50 transition-all duration-500",
@@ -172,7 +168,6 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow">
-        {/* HERO SECTION */}
         <section className={cn("relative h-[250px] lg:h-[300px] flex items-center justify-center overflow-hidden", themeBgColor)}>
           <div className="absolute inset-0 opacity-100" style={{ backgroundImage: cloudPattern, backgroundSize: '800px 800px' }} />
           <div className="max-w-7xl mx-auto px-4 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-12 sm:mt-16">
@@ -185,7 +180,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* PLANS SECTION */}
         <section id="plans" className="py-16 sm:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4">
             <div className="text-center mb-16">
@@ -229,7 +223,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* RENEWAL SECTION */}
         <section id="renewal" className="py-20 sm:py-32 bg-slate-50 border-y border-slate-100">
           <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-2 gap-12">
             <div className="flex flex-col justify-center space-y-8 text-center lg:text-left">
@@ -254,7 +247,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* RECENT ACTIVITY */}
         <section id="recent" className="py-20 bg-white">
           <div className="max-w-7xl mx-auto px-4">
              <div className="text-center mb-16"><h2 className="text-3xl font-black tracking-tight uppercase">Mới Kích Hoạt</h2></div>
@@ -271,7 +263,6 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* FOOTER */}
       <footer className={cn("text-white py-20 relative overflow-hidden", themeBgColor)}>
         <div className="absolute inset-0 opacity-100" style={{ backgroundImage: cloudPattern, backgroundSize: '800px 800px' }} />
         <div className="max-w-7xl mx-auto px-4 relative z-10 grid grid-cols-1 md:grid-cols-3 gap-16">
