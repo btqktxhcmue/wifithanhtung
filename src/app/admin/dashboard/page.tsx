@@ -70,6 +70,7 @@ interface RouterHealth {
   totalCount: number;
 }
 
+// SCRIPT ON-LOGIN CHUẨN (KHÔNG THAY ĐỔI)
 const ON_LOGIN_SCRIPT = `:local u $user;
 :local id [/ip hotspot user find where name=$u];
 :local c [/ip hotspot user get $id comment];
@@ -80,6 +81,7 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 /system scheduler remove [find name=("exp-" . $u)];
 }`;
 
+// SCRIPT QUÉT HẾT HẠN CHUẨN (KHÔNG THAY ĐỔI)
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
 
@@ -205,6 +207,8 @@ export default function AdminDashboard() {
             const rxMbps = timeDiff > 0 ? ((rxBytes - prev.rx) * 8) / timeDiff / (1024 * 1024) : 0;
             const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
             prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
+            
+            // LOGIC KIỂM TRA CHÍNH XÁC NỘI DUNG SCRIPT
             return {
               id: r.id, 
               name: r.name,
@@ -213,7 +217,8 @@ export default function AdminDashboard() {
               ram: Math.round(((parseInt(result.resource['total-memory']) - parseInt(result.resource['free-memory'])) / parseInt(result.resource['total-memory'])) * 100).toString(),
               rx: Math.max(0, rxMbps).toFixed(2) + ' Mbps', tx: Math.max(0, txMbps).toFixed(2) + ' Mbps',
               status: 'online' as const, isLoading: false,
-              onLoginOk: result.profiles?.some((p: any) => p.name !== 'default' && (p['on-login'] || '').includes('comment')),
+              // Kiểm tra xem on-login có chứa đoạn khởi đầu của script chuẩn không
+              onLoginOk: result.profiles?.some((p: any) => p.name !== 'default' && (p['on-login'] || '').includes(':local u $user;')),
               systemScriptOk: result.scripts?.some((s: any) => s.name === 'KiemTraHetHan'),
               schedulerOk: result.schedulers?.some((s: any) => s.name === 'Lich_Quet_Hang_Ngay'),
               onlineCount: result.activeOnlineCount || 0,
@@ -302,11 +307,12 @@ export default function AdminDashboard() {
     { id: 'settings', icon: Settings, label: 'Cài đặt' },
   ];
 
+  // Chỉ báo đồng bộ cần thiết khi script chưa đúng mẫu
   const needsSync = routers.some(r => { const h = routersHealth[r.id]; return h && h.status === 'online' && (!h.onLoginOk || !h.systemScriptOk || !h.schedulerOk); });
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">
-      {/* Sidebar - Cập nhật sang màu Slate 900 (Tối) */}
+      {/* Sidebar */}
       <aside className="hidden lg:flex w-64 border-r bg-slate-900 flex-col text-white">
         <div className="p-6 font-bold flex items-center gap-2 text-primary mb-4">
           <Activity className="w-5 h-5" /> 
