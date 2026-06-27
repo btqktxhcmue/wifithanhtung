@@ -80,7 +80,7 @@ function SignupContent() {
       const basePrice = parseInt(selPlan.price.toString().replace(/\D/g, '')) || 0;
       const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
       
-      // Tạo giao dịch tạm trong Firestore cho SePay đối soát
+      // 1. Tạo giao dịch ngay tại đây
       const newTxRef = doc(collection(db, 'admins', selRouter.adminId, 'transactions'));
       await setDoc(newTxRef, {
         amount: totalPrice.toString(),
@@ -95,8 +95,9 @@ function SignupContent() {
         createdAt: serverTimestamp(),
       });
 
-      // Chuyển hướng đến trang thanh toán VietQR
+      // 2. Chuyển hướng kèm theo txId để trang payment không tạo mới nữa
       const q = new URLSearchParams({ 
+        txId: newTxRef.id,
         planId: selectedPlanId, 
         planName: selPlan.name, 
         amount: totalPrice.toString(), 
@@ -138,7 +139,6 @@ function SignupContent() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Plan & Duration Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-slate-400 ml-1 tracking-widest">Chọn Gói Cước</Label>
@@ -212,7 +212,6 @@ function SignupContent() {
                 </div>
               </div>
 
-              {/* Total Summary */}
               <div className="p-6 bg-slate-900 rounded-[2rem] text-white flex justify-between items-center shadow-xl shadow-primary/20 border-4 border-slate-800 animate-in zoom-in-95 duration-500">
                 <div className="space-y-0.5">
                   <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Tổng tiền thanh toán</p>

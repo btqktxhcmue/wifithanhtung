@@ -46,7 +46,6 @@ function RenewContent() {
         const userSnap = await getDoc(doc(db, 'admins', adminId, 'hotspot_users', userId));
         if (userSnap.exists()) setUser(userSnap.data());
 
-        // Fetch Plans and Routers to get IDs
         const planSnapshot = await getDocs(collectionGroup(db, 'plans'));
         const planList = planSnapshot.docs
           .filter(d => d.ref.path.includes(`admins/${adminId}`))
@@ -91,7 +90,7 @@ function RenewContent() {
       const basePrice = parseInt(plan.price.toString().replace(/\D/g, '')) || 0;
       const totalPrice = Math.round(basePrice * parseFloat(selectedMonths));
       
-      // Lưu giao dịch tạm trong Firestore cho SePay đối soát
+      // 1. Tạo giao dịch tạm
       const newTxRef = doc(collection(db, 'admins', adminId, 'transactions'));
       await setDoc(newTxRef, {
         amount: totalPrice.toString(),
@@ -108,8 +107,9 @@ function RenewContent() {
         createdAt: serverTimestamp(),
       });
 
-      // Chuyển hướng đến trang thanh toán VietQR (Manual QR)
+      // 2. Chuyển hướng kèm txId
       const queryParams = new URLSearchParams({
+        txId: newTxRef.id,
         planId: plan.id, 
         planName: plan.name, 
         amount: totalPrice.toString(), 
@@ -146,7 +146,6 @@ function RenewContent() {
       
       <main className="container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          {/* USER INFO PANEL */}
           <div className="lg:col-span-1 space-y-6">
             <Card className="rounded-[2rem] overflow-hidden shadow-sm border-none bg-white">
               <div className="bg-gradient-to-br from-primary to-blue-600 h-24" />
@@ -186,7 +185,6 @@ function RenewContent() {
             </Card>
           </div>
 
-          {/* RENEWAL PANEL */}
           <div className="lg:col-span-2">
             <Card className="rounded-[2.5rem] shadow-xl border-none p-6 sm:p-10 space-y-10 bg-white text-center">
               <div className="space-y-2">

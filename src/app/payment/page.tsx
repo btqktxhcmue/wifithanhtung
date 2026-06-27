@@ -32,6 +32,8 @@ function PaymentContent() {
   const { db } = useFirestore();
   const searchParams = useSearchParams();
   
+  // Thông tin từ URL
+  const urlTxId = searchParams.get('txId');
   const planId = searchParams.get('planId');
   const planName = searchParams.get('planName') || planId || 'Gói cước';
   const amount = searchParams.get('amount') || '10000';
@@ -50,21 +52,18 @@ function PaymentContent() {
   const [systemConfig, setSystemConfig] = useState<any>(null);
   const [userData, setUserData] = useState<any>(null);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
-  const [txId, setTxId] = useState<string | null>(null);
-  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [txId, setTxId] = useState<string | null>(urlTxId); // Dùng txId từ URL nếu có
   
   const isCreatedRef = useRef(false);
 
-  // Helper removing accents but KEEPING spaces for bank compatibility
   const cleanStringForQR = (str: string) => {
     return str.normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/Đ/g, 'D')
-      .replace(/[^a-zA-Z0-9 ]/g, '') // Cho phép khoảng trắng
+      .replace(/[^a-zA-Z0-9 ]/g, '')
       .toUpperCase();
   };
 
-  // Helper mapping common banks to BINs for EMVCo generation
   const getBankBin = (bankName: string) => {
     const name = bankName.toLowerCase().replace(/\s/g, '');
     if (name.includes('vcb') || name.includes('vietcom')) return '970436';
@@ -128,9 +127,14 @@ function PaymentContent() {
     return payload + crc16(payload);
   };
 
+  // Logic tạo giao dịch: Chỉ tạo nếu KHÔNG CÓ txId từ URL
   useEffect(() => {
     async function createTransaction() {
-      if (!db || !adminId || !planId || !routerId || isCreatedRef.current) return;
+      // Nếu đã có txId từ URL hoặc đã tạo rồi thì thoát
+      if (urlTxId || isCreatedRef.current || !db || !adminId || !planId || !routerId) {
+        if (urlTxId) setTxId(urlTxId);
+        return;
+      }
       
       isCreatedRef.current = true;
       try {
@@ -158,7 +162,7 @@ function PaymentContent() {
       }
     }
     createTransaction();
-  }, [db, adminId, planId, planName, routerId, amount, username, months, password, fullName, isRenewal, userId]);
+  }, [db, adminId, planId, planName, routerId, amount, username, months, password, fullName, isRenewal, userId, urlTxId]);
 
   useEffect(() => {
     if (!db || !adminId || !txId) return;
@@ -249,14 +253,13 @@ function PaymentContent() {
 
     const sitePrefix = cleanStringForQR(systemConfig?.siteName || 'WIFI');
     const userClean = cleanStringForQR(username);
-    // Dùng khoảng trắng để đảm bảo mở app ngân hàng nào cũng được
     const memo = `${sitePrefix} ${userClean}`;
     
     const qrString = generateEMVCo(bin, acc, amount, memo);
     
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     if (!isMobile) {
-      alert("Tính năng mở App trực tiếp chỉ hoạt động trên ĐIỆN THOẠI.\n\nBạn vui lòng dùng điện thoại mở App ngân hàng để QUÉT MÃ QR đang hiển thị trên màn hình nhé!");
+      alert("Tính năng mở App trực tiếp chỉ hoạt động trên ĐIỆN THOẠI.");
       return;
     }
 
@@ -292,13 +295,11 @@ function PaymentContent() {
     ctx.lineWidth = 10;
     ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
 
-    // Header
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 28px Arial';
     ctx.textAlign = 'center';
     ctx.fillText(`${brand} - THÔNG TIN TRUY CẬP`, canvas.width / 2, 65);
 
-    // Hotline right under header
     if (paymentConfig?.phone) {
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 18px Arial';
@@ -306,7 +307,6 @@ function PaymentContent() {
       ctx.fillText(`HOTLINE HỖ TRỢ: ${paymentConfig.phone}`, canvas.width / 2, 100);
     }
 
-    // Divider
     ctx.strokeStyle = '#ffffff22';
     ctx.lineWidth = 2;
     ctx.beginPath(); 
@@ -314,7 +314,6 @@ function PaymentContent() {
     ctx.lineTo(500, 120); 
     ctx.stroke();
 
-    // Data labels
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '22px Arial';
     ctx.textAlign = 'left';
@@ -324,7 +323,6 @@ function PaymentContent() {
     ctx.fillText('Gói cước:', 100, 305);
     ctx.fillText('Hết hạn:', 100, 350);
 
-    // Data values
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 22px Arial';
     ctx.fillText(userData?.fullName || fullName || 'Khách hàng', 300, 170);
@@ -339,7 +337,6 @@ function PaymentContent() {
     }
     ctx.fillText(expiryStr, 300, 350);
 
-    // Note at bottom
     ctx.fillStyle = '#ffffff44';
     ctx.font = '12px Arial';
     ctx.textAlign = 'center';
@@ -365,7 +362,6 @@ function PaymentContent() {
   };
 
   const bankId = getBankIdShort(paymentConfig?.bankName || '');
-  // Dùng dấu cách cho đồng bộ với mã QR chuẩn
   const qrUrl = paymentConfig ? `https://img.vietqr.io/image/${bankId}-${paymentConfig.accountNo}-print.png?amount=${amount}&addInfo=${encodeURIComponent((systemConfig?.siteName || 'Hotspot') + ' ' + username)}&accountName=${encodeURIComponent(paymentConfig.accountName)}` : '';
 
   if (status === 'success') {
@@ -421,21 +417,9 @@ function PaymentContent() {
             <div className="flex gap-3"><div className="w-5 h-5 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">3</div><p>Hotline hỗ trợ: <span className="text-primary font-bold">{paymentConfig?.phone || 'Liên hệ Admin'}</span></p></div>
           </CardContent></Card>
           
-          {/* Chỉ hiển thị nút mở app nếu admin đã điền Client ID (Config PayOS) */}
-          {paymentConfig?.payosClientId && (
-            <Button 
-              className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black text-lg rounded-2xl shadow-xl shadow-primary/20 gap-3 transition-all active:scale-95"
-              onClick={moTrangTrungGianVietQR}
-              disabled={status === 'verifying'}
-            >
-              <Smartphone className="w-6 h-6" />
-              Mở App Ngân hàng
-            </Button>
-          )}
-
           <Button className="w-full h-16 font-black text-lg rounded-2xl border-2 hover:bg-slate-50 transition-all active:scale-95" variant="outline" onClick={handleManualVerification} disabled={status === 'verifying'}>{status === 'verifying' ? "Đang kiểm tra..." : "Tôi Đã Thanh Toán"}</Button>
           
-          <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+          <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" className="text-slate-400 font-bold hover:bg-red-50 hover:text-red-500 transition-colors h-12 rounded-xl">Quay lại</Button>
             </AlertDialogTrigger>
