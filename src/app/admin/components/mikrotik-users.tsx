@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { getMikroTikUsers, getMikroTikProfiles, upsertMikroTikUser, deleteMikroTikUser } from '@/actions/mikrotik';
+import { getMikroTikUsers, getMikroTikProfiles, upsertMikroTikUser, deleteMikroTikUser, kickMikroTikHotspotUser } from '@/actions/mikrotik';
 import { useFirestore, useUser, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, onSnapshot, query, doc, setDoc, deleteDoc, serverTimestamp, Timestamp, getDoc } from 'firebase/firestore';
 
@@ -277,20 +277,27 @@ export default function MikroTikUsers() {
   };
 
   const handleDelete = async (mtUser: any) => {
-    if (!confirm(`Xóa tài khoản ${mtUser.name} trên cả Router và Cloud?`)) return;
+    if (!confirm(`Xóa tài khoản ${mtUser.name}?\n\nHệ thống sẽ xóa Active Session, Cookies và Host List để khách bị ngắt kết nối hoàn toàn.`)) return;
     const router = routers.find(r => r.id === selectedRouterId);
     if (!router || !db || !user) return;
 
     setIsProcessing(true);
     try {
-      const result = await deleteMikroTikUser({
+      const mtAuth = {
         host: router.host,
         port: router.port,
         username: router.username,
         password: router.password
-      }, mtUser['.id']);
+      };
+
+      // 1. Ngắt kết nối hoàn toàn (Xóa Active, Cookies, Host)
+      await kickMikroTikHotspotUser(mtAuth, mtUser.name);
+
+      // 2. Xóa tài khoản trên Router
+      const result = await deleteMikroTikUser(mtAuth, mtUser['.id']);
 
       if (result.success) {
+        // 3. Xóa trên Firebase
         const fsUserId = mtUser.name.replace(/[^a-zA-Z0-9]/g, '_');
         const userRef = doc(db, 'admins', user.uid, 'hotspot_users', fsUserId);
         deleteDoc(userRef).catch(e => {
@@ -300,7 +307,7 @@ export default function MikroTikUsers() {
           }));
         });
 
-        toast({ title: "Đã xóa", description: "Tài khoản đã được gỡ khỏi Router và Cloud." });
+        toast({ title: "Đã xóa triệt để", description: "Tài khoản đã bị gỡ và ngắt kết nối hoàn toàn." });
         fetchUsers();
       } else {
         toast({ variant: "destructive", title: "Lỗi Router", description: result.message });
@@ -421,9 +428,10 @@ export default function MikroTikUsers() {
                               variant="ghost" 
                               size="icon" 
                               onClick={() => handleDelete(u)} 
+                              disabled={isProcessing}
                               className="h-8 w-8 text-slate-400 hover:text-red-500 shrink-0 hover:bg-red-50"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                             </Button>
                           </div>
                         </TableCell>
