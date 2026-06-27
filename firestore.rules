@@ -4,13 +4,9 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // Hàm kiểm tra người dùng đã đăng nhập (Quản trị viên)
+    // Theo yêu cầu của bạn: Chỉ cần là Admin (đã đăng nhập) là được quyền hết
     function isAdmin() {
       return request.auth != null;
-    }
-
-    // Hàm kiểm tra chủ sở hữu (Admin cụ thể cho các dữ liệu riêng tư)
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
     }
 
     // NHẬT KÝ WEBHOOK CHUNG (GLOBAL LOGS)
@@ -20,40 +16,43 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Quy tắc cho các bộ sưu tập của từng admin
+    // Quy tắc cho các bộ sưu tập của các admin
     match /admins/{userId} {
+      // Cho phép khách xem thông tin trang chủ (Site name, logo...)
       allow read: if true;
-      allow write: if isOwner(userId);
+      // Cho phép bất kỳ admin nào cũng có thể sửa dữ liệu
+      allow write: if isAdmin();
 
       match /routers/{routerId} {
         allow read: if true;
-        allow write: if isOwner(userId);
+        allow write: if isAdmin();
       }
       
       match /plans/{planId} {
         allow read: if true;
-        allow write: if isOwner(userId);
+        allow write: if isAdmin();
       }
       
       match /settings/{settingId} {
         allow read: if true;
-        allow write: if isOwner(userId);
+        allow write: if isAdmin();
       }
 
       match /hotspot_users/{id} {
-        // Cho phép Webhook kích hoạt tài khoản (write) công khai
+        // Cho phép Webhook kích hoạt tài khoản công khai
         allow read, write: if true; 
       }
       
       match /transactions/{id} {
-        // Cho phép tạo, đọc và CẬP NHẬT giao dịch (Webhook cần cập nhật status)
+        // Cho phép tạo, đọc và CẬP NHẬT giao dịch (Webhook cần cập nhật status) công khai
         allow create, read, update: if true;
-        allow delete: if isOwner(userId);
+        // Cho phép bất kỳ admin nào cũng có thể xóa giao dịch
+        allow delete: if isAdmin();
       }
     }
 
     // QUY TẮC CHO COLLECTION GROUP (Hỗ trợ truy vấn xuyên suốt các admin)
-    // Rất quan trọng để Webhook tìm và cập nhật giao dịch đang chờ
+    // Rất quan trọng để Webhook và Landing page tìm dữ liệu mà không cần biết UID admin trước
     match /{path=**}/transactions/{id} {
       allow read, create, update: if true;
     }
