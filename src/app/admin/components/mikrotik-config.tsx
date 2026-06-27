@@ -321,7 +321,7 @@ export default function MikroTikConfig() {
                     <Button variant="ghost" size="icon" onClick={() => editRouter(r)} className="hover:text-primary h-8 w-8">
                       <Edit3 className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteRouter(r.id)} className="hover:text-red-500 h-8 w-8">
+                    <Button variant="ghost" size="icon" onClick={() => handleDeleteRouter(r.id)} className="hover:text-red-50 h-8 w-8">
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
@@ -420,6 +420,7 @@ export default function MikroTikConfig() {
                   value={paymentForm.sepayApiKey || ''} 
                   onChange={handlePaymentInputChange} 
                   placeholder="Key từ SePay Dashboard (nếu cần dùng API)"
+                  type="password"
                   className="bg-white"
                 />
               </div>
