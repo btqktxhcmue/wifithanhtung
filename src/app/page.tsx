@@ -16,7 +16,6 @@ import { useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -176,12 +175,12 @@ export default function LandingPage() {
     }
   };
 
-  // Organic cloud/wave pattern SVG data
-  const cloudPattern = `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M800 800H0V0h800v800zM400 405.5c-45.6 0-82.5-36.9-82.5-82.5s36.9-82.5 82.5-82.5 82.5 36.9 82.5 82.5-36.9 82.5-82.5 82.5zm0-10C366.9 395.5 340 368.6 340 333s26.9-62.5 60-62.5 60 26.9 60 62.5-26.9 62.5-60 62.5z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E")`;
+  // Topographic "Vân mây" pattern SVG
+  const topoPattern = `url("data:image/svg+xml,%3Csvg width='800' height='800' viewBox='0 0 800 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M-100 100 Q 100 50 200 150 T 400 100 T 600 200 T 900 150' /%3E%3Cpath d='M-100 200 Q 150 150 250 250 T 450 200 T 650 300 T 950 250' /%3E%3Cpath d='M-100 300 Q 100 250 200 350 T 400 300 T 600 400 T 900 350' /%3E%3Cpath d='M-100 400 Q 150 350 250 450 T 450 400 T 650 500 T 950 450' /%3E%3Cpath d='M-100 500 Q 100 450 200 550 T 400 500 T 600 600 T 900 550' /%3E%3Cpath d='M-100 600 Q 150 550 250 650 T 450 600 T 650 700 T 950 650' /%3E%3Cpath d='M-100 700 Q 100 650 200 750 T 400 700 T 600 800 T 900 750' /%3E%3C/g%3E%3C/svg%3E")`;
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDFDFF] text-slate-900">
-      {/* AppBar với màu Navy nhạt hơn và hiệu ứng vân mây khi cuộn */}
+      {/* AppBar */}
       <header 
         className={cn(
           "fixed top-0 w-full z-50 transition-all duration-700",
@@ -190,8 +189,8 @@ export default function LandingPage() {
             : "bg-transparent border-transparent py-5"
         )}
         style={isScrolled ? {
-          backgroundImage: cloudPattern,
-          backgroundSize: '400px 400px'
+          backgroundImage: topoPattern,
+          backgroundSize: '800px 800px'
         } : {}}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
@@ -228,26 +227,22 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow">
-        {/* HERO SECTION - Xanh Navy nhạt hơn với họa tiết vân mây hữu cơ */}
-        <section className="relative py-36 lg:py-56 overflow-hidden bg-[#0F172A] border-b border-white/5">
-          {/* Organic "Vân mây" pattern */}
-          <div className="absolute inset-0 pointer-events-none opacity-[0.4]" 
+        {/* HERO SECTION - Height: 150px (Mobile) / 300px (Desktop) */}
+        <section className="relative h-[150px] lg:h-[300px] flex items-center justify-center overflow-hidden bg-[#0F172A] border-b border-white/5">
+          {/* Topographic pattern background */}
+          <div className="absolute inset-0 pointer-events-none opacity-[0.6]" 
             style={{ 
-              backgroundImage: cloudPattern, 
-              backgroundSize: '600px 600px'
+              backgroundImage: topoPattern, 
+              backgroundSize: '800px 800px'
             }} 
           />
           
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-            <div className="inline-block px-4 py-1.5 bg-[#F59E0B]/10 border border-[#F59E0B]/20 rounded-full mb-8">
-              <span className="text-[10px] font-black uppercase text-[#F59E0B] tracking-[0.3em]">Dịch vụ ổn định 24/7</span>
-            </div>
-            
-            <h1 className="text-4xl sm:text-6xl lg:text-8xl font-black text-white leading-[1.1] font-headline mb-10 max-w-5xl mx-auto tracking-tighter">
-              {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao Với Hệ Thống MikroTik"}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-10">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight font-headline mb-4 tracking-tighter">
+              {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao Với MikroTik"}
             </h1>
-            <p className="text-sm sm:text-xl lg:text-2xl text-slate-400 leading-relaxed max-w-3xl mx-auto font-medium">
-              {systemConfig?.welcomeMessage || "Chào mừng bạn đến với mạng Wi-Fi tốc độ cao của chúng tôi! Dịch vụ tự động, ổn định và bảo mật qua VietQR."}
+            <p className="text-xs sm:text-base lg:text-lg text-slate-400 leading-relaxed max-w-3xl mx-auto font-medium line-clamp-2 sm:line-clamp-none">
+              {systemConfig?.welcomeMessage || "Dịch vụ Wi-Fi ổn định và bảo mật qua VietQR."}
             </p>
           </div>
         </section>
@@ -347,7 +342,7 @@ export default function LandingPage() {
 
               <Card className="relative rounded-[4rem] bg-white p-10 sm:p-16 border border-slate-200 shadow-sm hover:shadow-2xl hover:border-primary/30 transition-all duration-700 flex flex-col justify-center group">
                 <div className="bg-[#0F172A] p-10 sm:p-14 rounded-[3rem] text-center mb-10 border border-white/5 shadow-2xl relative overflow-hidden">
-                  <div className="absolute inset-0 opacity-[0.2]" style={{ backgroundImage: cloudPattern }} />
+                  <div className="absolute inset-0 opacity-[0.2]" style={{ backgroundImage: topoPattern }} />
                   <LogIn className="w-10 h-10 sm:w-16 sm:h-16 text-primary mx-auto mb-6 relative z-10" />
                   <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tighter relative z-10">Tra Cứu & Gia Hạn</h3>
                 </div>
@@ -470,4 +465,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
