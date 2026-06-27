@@ -176,7 +176,7 @@ export default function LandingPage() {
         <section className={cn("relative h-[200px] lg:h-[300px] flex items-center justify-center overflow-hidden", themeBgColor)}>
           <div className="absolute inset-0 opacity-100" style={{ backgroundImage: cloudPattern, backgroundSize: '800px 800px' }} />
           <div className="max-w-7xl mx-auto px-4 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-12 sm:mt-16">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight uppercase tracking-tighter mb-3">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight tracking-tighter mb-3">
               {systemConfig?.heroHeadline || "Kết Nối Tốc Độ Cao"}
             </h1>
             <p className="text-xs sm:text-lg text-white/80 max-w-2xl mx-auto font-medium line-clamp-2">
