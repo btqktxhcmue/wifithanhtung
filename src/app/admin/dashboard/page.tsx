@@ -67,6 +67,7 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
 
+# Kiem tra neu ngay co dang mmm/dd/yyyy (kieu cu feb/27/2026)
 :if ($today ~ ".../../....") do={
     :local months "janfebmaraprmayjunjulaugsepoctnovdec"
     :local m [:pick $today 0 3]
@@ -75,6 +76,7 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
     :set dd [:pick $today 4 6]
     :set yy [:pick $today 7 11]
 } else={
+    # Kiem tra neu ngay co dang yyyy-mm-dd (kieu moi 2026-02-27)
     :set yy [:pick $today 0 4]
     :set mm [:pick $today 5 7]
     :set dd [:pick $today 8 10]
@@ -83,6 +85,7 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local curDateNum [:tonum ($yy . $mm . $dd)]
 :log info "MAY QUET: Hom nay la $yy-$mm-$dd (So: $curDateNum)"
 
+# --- XU LY HOTSPOT ---
 /ip hotspot user {
     :foreach i in=[find where comment~"^[0-9]"] do={
         :local uCom [get $i comment]
@@ -90,6 +93,7 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
             :local eY [:pick $uCom 0 4]; :local eM [:pick $uCom 5 7]; :local eD [:pick $uCom 8 10]
             :local expDateNum [:tonum ($eY . $eM . $eD)]
             
+            # Xoa neu ngay het han NHO HON HOAC BANG ngay hom nay
             :if ($expDateNum <= $curDateNum) do={
                 :local uName [get $i name]
                 /ip hotspot active remove [find where user=$uName]
@@ -101,6 +105,7 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
     }
 }
 
+# --- XU LY PPPOE ---
 /ppp secret {
     :foreach i in=[find where comment~"^[0-9]"] do={
         :local uCom [get $i comment]
@@ -116,7 +121,8 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
             }
         }
     }
-}`;
+}
+  `;
 
 /**
  * Hàm chuẩn hóa tuyệt đối:
@@ -320,16 +326,16 @@ export default function AdminDashboard() {
   };
 
   const navItems = [
-    { id: 'overview', icon: LayoutDashboard, label: 'Tổng quan' },
+    { id: 'overview', icon: LayoutDashboard, label: 'Thống kê doanh thu' },
     { id: 'users', icon: Globe, label: 'Tài khoản Web' },
     { id: 'router-users', icon: UserCheck, label: 'Tài khoản MikroTik' },
-    { id: 'payments', icon: CreditCard, label: 'Giao dịch' },
-    { id: 'webhook-logs', icon: Terminal, label: 'Nhật ký' },
+    { id: 'payments', icon: CreditCard, label: 'Trạng thái giao dịch' },
+    { id: 'webhook-logs', icon: Terminal, label: 'Nhật ký Webhook' },
     { id: 'plans', icon: Package, label: 'Gói cước Web' },
     { id: 'server-profiles', icon: ShieldCheck, label: 'Server Profile' },
     { id: 'profiles', icon: Layers, label: 'Profile MikroTik' },
-    { id: 'mikrotik', icon: Cpu, label: 'Cấu hình' },
-    { id: 'settings', icon: Settings, label: 'Cài đặt' },
+    { id: 'mikrotik', icon: Cpu, label: 'Thiết bị & thanh toán'},
+    { id: 'settings', icon: Settings, label: 'Cài đặt giao diện web' },
   ];
 
   const needsSync = routers.some(r => { 
@@ -401,7 +407,7 @@ export default function AdminDashboard() {
                     className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl" 
                     onClick={() => { signOut(auth!); setIsMobileMenuOpen(false); }}
                   >
-                    <LogOut className="w-4 h-4 mr-2" /> Thoát Đăng Nhập
+                    <LogOut className="w-4 h-4 mr-2" /> Thoát
                   </Button>
                </div>
             </SheetContent>

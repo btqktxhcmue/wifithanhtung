@@ -1,6 +1,6 @@
 {
-  "name": "WiFiLink Manager",
-  "short_name": "WiFiLink",
+  "name": "Long Nhi Wifi",
+  "short_name": "Long Nhi Wifi",
   "description": "Hệ thống quản lý và đăng ký Wi-Fi Hotspot chuyên nghiệp",
   "start_url": "/",
   "display": "standalone",

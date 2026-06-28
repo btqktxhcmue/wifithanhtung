@@ -13,7 +13,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Wifi manager',
+  title: 'Long Nhi Wifi',
   description: 'Hệ thống quản lý và truy cập hotspot chuyên nghiệp.',
   manifest: '/manifest.json',
   icons: {
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Wifi manager',
+    title: 'Long Nhi Wifi',
   },
 };
 
