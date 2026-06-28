@@ -141,6 +141,7 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-white text-slate-900">
+      {/* Header đã tối ưu: Trắng trên mobile, Linh hoạt trên desktop */}
       <header 
         className={cn(
           "fixed top-0 w-full z-50 transition-all duration-500",
@@ -148,7 +149,7 @@ export default function LandingPage() {
           isScrolled && "sm:bg-[#3B82F6] sm:shadow-xl sm:py-3"
         )}
         style={{
-          backgroundImage: (isScrolled && isMounted && window.innerWidth >= 640) ? cloudPattern : 'none',
+          backgroundImage: (isScrolled && isMounted && typeof window !== 'undefined' && window.innerWidth >= 640) ? cloudPattern : 'none',
           backgroundSize: '800px 800px'
         }}
       >
@@ -180,6 +181,7 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-grow pt-[64px] sm:pt-0">
+        {/* Ẩn Hero Section trên Mobile */}
         <section className={cn("hidden sm:flex relative h-[250px] lg:h-[300px] items-center justify-center overflow-hidden", themeBgColor)}>
           <div className="absolute inset-0 opacity-100" style={{ backgroundImage: cloudPattern, backgroundSize: '800px 800px' }} />
           <div className="max-w-7xl mx-auto px-4 text-center relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000 mt-12 sm:mt-16">
@@ -232,6 +234,7 @@ export default function LandingPage() {
                               <p className="text-sm sm:text-base font-black text-slate-800">{plan.duration}</p>
                             </div>
                           </div>
+                          {/* Trường Số thiết bị được bổ sung */}
                           <div className="flex items-center gap-3 sm:gap-4 bg-slate-50 p-3 sm:p-4 rounded-[1.5rem] sm:rounded-3xl">
                             <Smartphone className={cn("w-5 h-5 sm:w-6 sm:h-6", styles.icon)} />
                             <div className="text-left">

@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
 
 export const viewport: Viewport = {
-  themeColor: '#FFFFFF',
+  themeColor: '#FFFFFF', // Đã đổi sang màu trắng đồng bộ Appbar
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

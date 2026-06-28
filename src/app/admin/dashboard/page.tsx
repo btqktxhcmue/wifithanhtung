@@ -52,7 +52,7 @@ import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { getMikroTikSystemStats, syncMikroTikAutomation } from '@/actions/mikrotik';
 import { useToast } from '@/hooks/use-toast';
 
-// BẢN CHUẨN ON-LOGIN
+// BẢN CHUẨN ON-LOGIN TUYỆT ĐỐI
 const ON_LOGIN_SCRIPT = `:local u $user;
 :local id [/ip hotspot user find where name=$u];
 :local c [/ip hotspot user get $id comment];
@@ -63,7 +63,7 @@ const ON_LOGIN_SCRIPT = `:local u $user;
 /system scheduler remove [find name=("exp-" . $u)];
 }`;
 
-// BẢN CHUẨN SYSTEM SCRIPT
+// BẢN CHUẨN SYSTEM SCRIPT TUYỆT ĐỐI
 const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 :local yy; :local mm; :local dd;
 
@@ -121,16 +121,14 @@ const SYSTEM_SCRIPT_CONTENT = `:local today [/system clock get date]
 /**
  * Hàm chuẩn hóa tuyệt đối:
  * - Xóa \r (CR)
- * - Xóa khoảng trắng ở cuối mỗi dòng
- * - Xóa các dòng trống hoàn toàn
- * - Cắt bỏ khoảng trắng ở đầu/cuối khối mã
+ * - Xóa các dòng trống và khoảng trắng thừa ở mỗi dòng
  */
 function strictNormalize(str: string): string {
   if (!str) return "";
   return str
     .replace(/\r/g, "")
     .split('\n')
-    .map(line => line.trimEnd())
+    .map(line => line.trim())
     .filter(line => line !== "")
     .join('\n')
     .trim();
@@ -218,19 +216,16 @@ export default function AdminDashboard() {
           const txMbps = timeDiff > 0 ? ((txBytes - prev.tx) * 8) / timeDiff / (1024 * 1024) : 0;
           prevTrafficMapRef.current[r.id] = { rx: rxBytes, tx: txBytes, time: now };
           
-          // 1. So khớp On-Login (Mọi Profile trừ default)
           const targetOnLoginNorm = strictNormalize(ON_LOGIN_SCRIPT);
           const nonDefaultProfiles = result.profiles?.filter((p: any) => p.name !== 'default') || [];
           const allOnLoginMatch = nonDefaultProfiles.length > 0 && nonDefaultProfiles.every((p: any) => {
              return strictNormalize(p['on-login'] || '') === targetOnLoginNorm;
           });
 
-          // 2. So khớp System Script
           const targetSystemScriptNorm = strictNormalize(SYSTEM_SCRIPT_CONTENT);
           const scriptFound = result.scripts?.find((s: any) => s.name === 'KiemTraHetHan');
           const systemScriptOk = !!scriptFound && (strictNormalize(scriptFound.source || '') === targetSystemScriptNorm);
 
-          // 3. So khớp Scheduler
           const schedFound = result.schedulers?.find((s: any) => s.name === 'Lich_Quet_Hang_Ngay');
           const interval = (schedFound?.['interval'] || '').toString();
           const intervalValid = interval === '1d 00:00:00' || interval === '24:00:00' || interval === '1d';
@@ -320,7 +315,6 @@ export default function AdminDashboard() {
       });
     }
     toast({ title: "Đã đồng bộ kịch bản chuẩn." });
-    // Quét lại ngay lập tức sau khi cấu hình
     await fetchAllHealth();
     setIsUpdatingScript(false);
   };
@@ -455,15 +449,15 @@ export default function AdminDashboard() {
                           <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-50 text-[10px]"><div className="flex items-center gap-2 font-bold text-emerald-600 bg-emerald-50/50 p-2 rounded-lg truncate"><ArrowDown className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải về:</span> {h.rx}</div><div className="flex items-center gap-2 font-bold text-blue-600 bg-blue-50/50 p-2 rounded-lg truncate"><ArrowUp className="w-3.5 h-3.5" /> <span className="text-slate-400 uppercase text-[8px] mr-1">Tải lên:</span> {h.tx}</div></div>
                           
                           <div className="flex justify-around pt-2 text-[9px] font-bold uppercase text-muted-foreground bg-slate-50/30 p-2 rounded-xl border border-dashed">
-                            <div className="flex flex-col items-center gap-1" title="So khớp On-Login tuyệt đối cho từng Profile">
+                            <div className="flex flex-col items-center gap-1">
                               <span>On-Login</span>
                               {h.onLoginOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
                             </div>
-                            <div className="flex flex-col items-center gap-1" title="Script KiemTraHetHan phải khớp tuyệt đối 100%">
+                            <div className="flex flex-col items-center gap-1">
                               <span>System Script</span>
                               {h.systemScriptOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
                             </div>
-                            <div className="flex flex-col items-center gap-1" title="Scheduler phải đúng tên, interval và on-event">
+                            <div className="flex flex-col items-center gap-1">
                               <span>Scheduler</span>
                               {h.schedulerOk ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircleIcon className="w-4 h-4 text-red-500" />}
                             </div>
